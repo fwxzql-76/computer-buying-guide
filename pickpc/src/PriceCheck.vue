@@ -23,8 +23,13 @@ import { busy, sync, refresh } from './priceSync.js';
 import second from '../data/crosscheck.json';
 import ReferenceQuote from './ReferenceQuote.vue';
 const summary = ref(null);
-const tabs = ['逐件核价', '第二份报价', '来源与覆盖'];
+import StorePlanner from './StorePlanner.vue';
+const tabs = ['逐件核价', '第二份报价', '多店比价', '来源与覆盖'];
 const tab = ref(s.priceTab || 0);
+const plannerOpened = ref(tab.value === 2);
+watch(tab, (v) => {
+  if (v === 2) plannerOpened.value = true;
+});
 s.priceTab = 0;
 const ledger = computed(() => priceLedger(parts.value, own.value, history, second.rows, desk));
 const checks = computed(() => data.value.audit);
@@ -110,7 +115,7 @@ const archiveCount = computed(() =>
         {{ name }}
       </button>
     </div>
-    <div class="dateline">
+    <div class="dateline" v-if="tab !== 2">
       <div>
         <span class="signal"></span>电脑报价网 · {{ data.updated.slice(0, 16) }} 更新
         <span class="since">{{ events }}</span> <small>未税渠道参考价，非最终售价</small>
@@ -119,7 +124,14 @@ const archiveCount = computed(() =>
         <RefreshCw :class="{ spin: busy }" />{{ busy ? '同步中' : '同步报价' }}
       </button>
     </div>
-    <p class="guide" v-if="checks.warning || sync" role="status">{{ checks.warning || sync }}</p>
+    <div v-else class="dateline personalOnly">
+      <div>
+        <span class="signal"></span>门店到手价 · 仅用你录入的金额 <small>不自动引用渠道价或历史低点</small>
+      </div>
+    </div>
+    <p class="guide" v-if="tab !== 2 && (checks.warning || sync)" role="status">
+      {{ checks.warning || sync }}
+    </p>
     <button v-if="tab === 0" class="receiptCompact" @click="summary?.scrollIntoView({ block: 'center' })">
       <span
         >{{ partial ? '已知小计' : '采购参考合计' }}　<strong>{{ money(ledger.subtotal) }}</strong></span
@@ -296,7 +308,8 @@ const archiveCount = computed(() =>
         显示更多 · 还有 {{ matched.length - pageSize }} 条
       </button>
     </section>
-    <section v-else class="sheet sources">
+    <StorePlanner v-if="plannerOpened" v-show="tab === 2" />
+    <section v-if="tab === 3" class="sheet sources">
       <div class="sheetHead">
         <div>
           <h2>{{ data.items.length.toLocaleString() }} 个条目，{{ priced.toLocaleString() }} 个有价</h2>
@@ -894,6 +907,17 @@ button.sourceLine:hover {
   }
   .priceDesk .priceFilters {
     margin-block: 6px;
+  }
+}
+@media (max-width: 539px) {
+  .priceDesk .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .priceDesk .tabs button {
+    min-height: 38px;
+    padding: 7px;
   }
 }
 </style>

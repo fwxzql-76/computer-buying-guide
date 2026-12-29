@@ -69,7 +69,8 @@ const list = computed(() =>
         (!only.value || x.verified) &&
         (!type.value || x.brand === type.value) &&
         matchQuery(x, s.search) &&
-        (!market || (!x.custom && x.channel > 0 && !x.ask && !x.priceHold && !x.used)) &&
+        (!market ||
+          (!x.custom && x.channel > 0 && !x.ask && !x.priceHold && !x.used && !x.bulk && !x.jump)) &&
         (!market ||
           !mstat.value ||
           (mstat.value === '低点'
@@ -97,7 +98,7 @@ const brandScores = computed(() => {
   const rows = brandList.value
     .map((n) => {
       let items = category.value.filter(
-        (x) => x.brand === n && !x.used && !x.priceHold && x.channel > 0 && !x.ask
+        (x) => x.brand === n && !x.used && !x.bulk && !x.jump && !x.priceHold && x.channel > 0 && !x.ask
       );
       const prices = items.map((x) => x.channel);
       return {
@@ -159,7 +160,9 @@ const featured = computed(
 );
 const series = computed(() => (featured.value ? history[featured.value.id] || [] : []));
 const change = computed(() => {
-  const rows = category.value.filter((x) => x.prev && x.channel && !x.used);
+  const rows = category.value.filter(
+    (x) => x.prev && x.channel && !x.used && !x.bulk && !x.jump && !x.priceHold
+  );
   return [
     rows.filter((x) => x.prev > x.channel).length,
     rows.filter((x) => x.prev < x.channel).length,
@@ -459,7 +462,9 @@ const family = computed(() =>
               <b>{{ x.name }}</b>
               <p>
                 {{ x.brand }} · {{ x.verified ? '可查适配' : '报价条目' }}
-                {{ x.used ? '· 拆封或成色待核' : x.jump ? '· 大幅变价待核' : '' }}
+                {{
+                  x.used ? '· 拆封或成色待核' : x.bulk ? '· 工包，需核保修' : x.jump ? '· 大幅变价待核' : ''
+                }}
               </p>
             </div>
           </button>

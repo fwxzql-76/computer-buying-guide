@@ -70,7 +70,9 @@ export function evidenceFor(x, own, history, refs, desk) {
         ? '较上次变价达到 30%，先确认实际售价。'
         : x.used
           ? '含拆封或二手提示，需核对成色和保修。'
-          : x.note || ''),
+          : x.bulk
+            ? '工包，须向商家核对保修与附件。'
+            : x.note || ''),
   }
 }
 export function priceLedger(parts, own, history, refs, desk) {
@@ -94,7 +96,7 @@ export function priceLedger(parts, own, history, refs, desk) {
     baseline,
     diff,
     coverage: purchases.filter((x) => x.refs.some((r) => r.price)).length,
-    warning: purchases.filter((r) => r.x.priceHold || r.x.used || r.x.jump || r.selected == null),
+    warning: purchases.filter((r) => r.x.priceHold || r.x.used || r.x.bulk || r.x.jump || r.selected == null),
   }
 }
 // Only public model information is needed for asking a store. No price, seller or personal information.

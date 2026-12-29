@@ -224,3 +224,16 @@ test('跨多件备选保留所有日期和用户锁定要求，预算充足不�
   const locks = Object.fromEntries(Object.entries(ctx.parts).map(([k, x]) => [k, x.id]))
   assert.equal(alternativePlan(stress, { ...ctx, locks }), null)
 })
+test('名称末尾拆字和工包不混入普通零售，缺货记录不能当免费商品', () => {
+  const stripped = all.filter((x) => /野兽.*拆$/.test(x.name))
+  assert.ok(stripped.length && stripped.every((x) => x.used))
+  const oem = all.filter((x) => /工包/.test(x.name))
+  assert.ok(oem.length && oem.every((x) => x.bulk && x.auto === false))
+  const unavailable = all.filter((x) => x.ask)
+  assert.ok(unavailable.every((x) => x.price === 0))
+  for (const x of unavailable) {
+    const ledger = priceLedger({ [x.cat]: x }, {}, history, refs, {})
+    assert.equal(ledger.missing.length, 1)
+    assert.equal(ledger.lines[0].selected, null)
+  }
+})

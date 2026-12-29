@@ -11,7 +11,7 @@ function observed(x, history, asOf) {
   const end = Date.parse(asOf)
   const map = new Map(),
     seen = new Set()
-  if (x.used || x.priceHold || x.jump || x.ask || !validUnit(x.channel)) return map
+  if (x.used || x.bulk || x.priceHold || x.jump || x.ask || !validUnit(x.channel)) return map
   for (const [day, value] of historyFor(x.id, history) || []) {
     if (!validDate(day) || day > asOf || end - Date.parse(day) >= 90 * dayMs) continue
     if (seen.has(day)) {

@@ -1,9 +1,10 @@
 <script setup>
 import { readTextFile } from './input.js';
 import { computed, ref, watch } from 'vue';
-import { parts, own, desk, today, download, note, queue, flush, status } from './state';
+import { parts, own, desk, today, download, note, queue, flush, status, s, go } from './state';
 import { names, money } from './engine';
 import { parseSeller, sellerTemplate, storeBaskets, offerState } from './offers.js';
+defineProps({ expandable: Boolean });
 const file = ref(),
   rows = ref([]),
   error = ref(''),
@@ -56,7 +57,7 @@ async function add() {
 }
 </script>
 <template>
-  <details class="storeBook">
+  <details class="storeBook" :open="expandable">
     <summary>
       整单门店比价 <small>{{ complete.length }} 家报全 · {{ active.length }} 件待购</small>
     </summary>
@@ -101,6 +102,16 @@ async function add() {
         </p>
       </details>
     </div>
+    <button
+      class="text"
+      v-if="!expandable"
+      @click="
+        s.priceTab = 2;
+        go('prices');
+      "
+    >
+      <Scale />分店买会更省吗？ <ArrowRight />
+    </button>
     <p class="fine" v-if="shops.length">
       金额按当前待购件统计，不包含未列的装机服务。过期、无货、缺件或未确认库存时只显示小计。
     </p>

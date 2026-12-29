@@ -14,7 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def checks(page, root, t):
+def checks(page, root, t, scratch):
     errors = []
     count = 0
 
@@ -94,6 +94,41 @@ def checks(page, root, t):
             "未标报价日期" in loc(".otherQuotes").inner_text()
             and "¥" not in loc(".quotePair .other").inner_text(),
             "无日期来源仅可查看链接",
+        )
+        click("多店比价")
+        verify(
+            not loc(".winner").count() and "还缺" in loc(".orderPending").inner_text(), "缺门店报价不拼渠道价"
+        )
+        columns = [[665, 4750, 430, 1140, 615, 255, 83, 106], [710, 4630, 480, 1150, 605, 268, 79, 125]]
+        for index, amounts in enumerate(columns):
+            loc(".orderRow:not(.orderHead)").first.locator("input").nth(index).evaluate(
+                """(el,text)=>{const data=new DataTransfer();data.setData('text/plain',text);
+                el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));}""",
+                "\r\n".join(map(str, amounts)),
+            )
+        expect(loc(".winner strong")).to_contain_text("8,044")
+        verify(not loc(".splitControls").count(), "导入两列金额，确认可拆之前只算一家买齐")
+        loc(".splitConfirm input").check()
+        page.get_by_label("每多一家额外开销").fill("30")
+        verify(
+            "7,940" in loc(".winner").inner_text()
+            and "104" in loc(".winner").inner_text()
+            and loc(".orderLines").count() == 2,
+            "分店成本包含额外费用并给出节省额",
+        )
+        with page.expect_download() as split_order:
+            click("下载采购草稿")
+        order = Path(split_order.value.path()).read_text("utf8")
+        verify("店铺 A" in order and "店铺 B" in order and "7,940" in order, "分店采购草稿含两家拆分及合计")
+        page.get_by_label("每多一家额外开销").fill("134")
+        verify(
+            loc(".orderLines").count() == 1 and "8,044" in loc(".winner").inner_text(),
+            "拆单成本抵消优惠时优先单店",
+        )
+        click("来源与覆盖")
+        click("多店比价")
+        verify(
+            page.get_by_label("第1家处理器到手价").input_value() == "665", "切换核价页内部选项可保留临时试填"
         )
         click("来源与覆盖")
         verify(loc("button.sourceLine").count() == 10, "十类价格覆盖可查")
@@ -177,7 +212,7 @@ def checks(page, root, t):
             click("Excel 表格")
         import openpyxl
 
-        file_path = t / "export-test.xlsx"
+        file_path = scratch / "export-test.xlsx"
         book.value.save_as(file_path)
         wt = openpyxl.load_workbook(file_path, read_only=True, data_only=False)
         ws = wt.active
@@ -293,6 +328,7 @@ def checks(page, root, t):
         click("导出")
         with page.expect_download() as book:
             click("Excel 表格")
+        file_path = scratch / "extended-list.xlsx"
         book.value.save_as(file_path)
         for title, term in [("替换机箱", "PA401 木艺版"), ("替换显卡", "GAMING TRIO")]:
             loc('[title="' + title + '"]').first.click()
@@ -403,7 +439,7 @@ def checks(page, root, t):
         verify("数据" in loc("main").inner_text(), "数据设置")
         with page.expect_download() as backup:
             click("导出清单与偏好备份")
-        backup_file = t / "desk-qa.json"
+        backup_file = scratch / "desk-qa.json"
         backup.value.save_as(backup_file)
         data_copy = json.loads(backup_file.read_text("utf8"))
         data_copy["desk"]["builds"][0]["title"] = "恢复后名称"
@@ -580,7 +616,7 @@ def checks(page, root, t):
             r[7] = str((index + 1) * 100)
             r[11] = "有货"
             sheet.writerow(r)
-        sheet_file = t / "mock-seller.csv"
+        sheet_file = scratch / "mock-seller.csv"
         sheet_file.write_text(out.getvalue(), encoding="gb18030", newline="")
         loc('[aria-label="选择门店 CSV"]').set_input_files(sheet_file)
         expect(loc(".quoteList")).to_be_visible()
@@ -597,7 +633,13 @@ def checks(page, root, t):
         expect(loc("dialog")).to_be_visible()
         close()
         verify(True, "全局搜索快捷键")
-        nav("prices")
+        click("分店买会更省吗？")
+        expect(loc(".winner")).to_contain_text("一家买齐")
+        verify(
+            "课堂测试店" in loc(".orderLines").inner_text()
+            and f"{sum(range(1, len(rows))) * 100:,}" in loc(".winner strong").inner_text(),
+            "已存全套报价可按同店独立重算",
+        )
         click("来源与覆盖")
         with page.expect_download() as packet:
             click("导出公开数据")
@@ -726,7 +768,7 @@ if __name__ == "__main__":
             try:
                 pg = b.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
                 pg.set_default_timeout(7500)
-                checks(pg, root, t)
+                checks(pg, root, t, Path(path))
             finally:
                 b.close()
         finally:

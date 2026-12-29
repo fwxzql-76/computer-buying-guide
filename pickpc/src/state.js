@@ -609,7 +609,15 @@ export function gotoList(x) {
 }
 export const daily = computed(() =>
   catalog.value.filter(
-    (x) => x.price > 0 && !x.custom && x.prev > 0 && x.prev !== x.price && !x.used && !x.priceHold && !x.jump
+    (x) =>
+      x.price > 0 &&
+      !x.custom &&
+      x.prev > 0 &&
+      x.prev !== x.price &&
+      !x.used &&
+      !x.bulk &&
+      !x.priceHold &&
+      !x.jump
   )
 )
 export function compareAdd(x) {

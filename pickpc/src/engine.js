@@ -50,7 +50,9 @@ export const initial = {
   quiet: false,
 }
 export const money = (v) =>
-  Number.isFinite(v) ? '¥' + v.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—'
+  Number.isFinite(v)
+    ? (v < 0 ? '−¥' : '¥') + Math.abs(v).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+    : '—'
 export const gpuSource = 'https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html'
 export const cpuSource = 'https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html'
 export const sourceId = (id) => id.replace(/-x2$/, '')
@@ -107,9 +109,11 @@ export function inventory(data, custom = {}) {
       custom: !!custom[row.id],
     }
     x.price = x.custom ? custom[x.id] : x.ask ? 0 : row.price
-    x.used = /二手|拆机|冲新|充新|翻新|拆卡|拆封|矿卡|拆包|(?:^|\s)拆(?:$|\s)/.test(row.name + ' ' + row.note)
+    const description = [row.name, row.brand, row.spec, row.note].join(' ')
+    x.used = /二手|拆机|冲新|充新|翻新|拆卡|拆封|矿卡|拆包|返修|官翻|拆(?=$|[\s）)])/u.test(description)
+    x.bulk = /工包/.test(description)
     x.jump = !row.ask && row.prev > 0 && Math.abs(row.price / row.prev - 1) >= 0.3
-    if (x.jump) x.auto = false
+    if (x.jump || x.bulk) x.auto = false
     x.short =
       x.code && x.cat === 'cpu'
         ? x.code
@@ -284,6 +288,7 @@ export function conflicts(c, o = {}) {
   for (const x of Object.values(c).filter(Boolean)) {
     if (!x.verified) warnings.push(names[x.cat] + '仅有报价，需人工核对 ' + x.name)
     if (x.priceHold) warnings.push(x.priceHold)
+    if (x.bulk) warnings.push(names[x.cat] + '为工包，请单独确认配件、保修与成色。')
     if (x.jump) warnings.push('单项渠道报价较上次变化至少 30%，请向商家复核后再购买。')
     if (x.used) warnings.push('来源含拆封、拆机或二手等提示，请核对成色和保修。')
   }

@@ -76,6 +76,7 @@ const brief = computed(() =>
         !x.channel ||
         x.priceHold ||
         x.used ||
+        x.bulk ||
         x.jump ||
         arr.length < 2 ||
         arr.at(-1)[0] !== data.value.date

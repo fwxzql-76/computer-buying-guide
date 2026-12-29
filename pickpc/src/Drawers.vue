@@ -551,6 +551,15 @@ function apply(m) {
             >
           </div>
         </div>
+        <p class="warning" v-if="x.used || x.bulk || x.jump">
+          {{
+            x.used
+              ? '原文有拆封或二手提示，请先确认成色、来源和保修。'
+              : x.bulk
+                ? '工包与零售盒装的售后可能不同，请向商家核对。'
+                : '与上次相比，渠道报价变化达到 30%，请先核实。'
+          }}
+        </p>
         <div class="row">
           <button
             class="primary"
@@ -789,7 +798,7 @@ function apply(m) {
         <button
           class="soft"
           @click="
-            s.priceTab = 2;
+            s.priceTab = 3;
             go('prices');
           "
         >
