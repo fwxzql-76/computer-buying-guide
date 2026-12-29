@@ -66,6 +66,8 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ## 协作与验证
 
+2026-12-29 从 GitHub 全新克隆复测，[204 项检查通过](docs/TEST_REPORT.md)，包括 123 项浏览器流程与视口检查。付费云接口、真实 Docker 引擎与实体手机尚未验收。
+
 | 位置 | 维护范围 |
 |---|---|
 | [pickpc](pickpc) | 融合版 Vue 页面、Python 本机服务、3D、OCR、报价快照、选配规则、版本清单 |

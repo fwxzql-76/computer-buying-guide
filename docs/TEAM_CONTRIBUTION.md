@@ -14,6 +14,8 @@
 | 顾问、界面、回归测试与部署 | xiaoai | [工具](https://github.com/fwxzql-76/computer-buying-guide/commit/8bf9f64b670e2d32cc413fca9bd11ebc70b5cb20)、[界面](https://github.com/fwxzql-76/computer-buying-guide/commit/f06b7d47d702843c2fbf598b86d75108d75fe2a5)、[启动](https://github.com/fwxzql-76/computer-buying-guide/commit/86a3e35e69b7f993d7189d25934f431fed51c531) |
 | 性能复核、可见编号、迁移与离线分发 | xiaoai | [复核](https://github.com/fwxzql-76/computer-buying-guide/commit/1c64b91003e6714e9904e7df3b4e7caf7451bf4e)、[体验包工具](https://github.com/fwxzql-76/computer-buying-guide/commit/c6026f34a1d0564fdfa5bb4b467b5ed914632f12) |
 
+与上述基线配套的后续增量包括[专业卡与模型显存](https://github.com/fwxzql-76/computer-buying-guide/commit/bdaf648ba30446da92e3c0d7d259c1c71fe75f86)、[DXGI 专用显存识别](https://github.com/fwxzql-76/computer-buying-guide/commit/bb63cb71f89a4c5c39fdd27de1e958a71a2c98a0)和[门店整单比价](https://github.com/fwxzql-76/computer-buying-guide/commit/f18bb736146d9423811ad9260a8c2df2b5c965ea)。这些功能的主要手动验收点是专业卡必须单独授权、显存不能重复累加、缺报门店不能以小计参加整机排名。
+
 本轮使用 AI 辅助阅读评审材料、编写与重构代码、生成测试和核对界面。团队仍需理解并能解释关键代码、复现实验及其限制。报价、实测与模块许可不依赖模型口述。
 
 ## 两边如何继续开发

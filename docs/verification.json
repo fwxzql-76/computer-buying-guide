@@ -1,10 +1,10 @@
 {
   "date": "2026-12-29",
-  "commit": "c6026f34a1d0564fdfa5bb4b467b5ed914632f12",
+  "commit": "f18bb736146d9423811ad9260a8c2df2b5c965ea",
   "platform": "Windows x64",
   "environment": "clean clone, isolated venv, Chrome headless",
   "command": "py -3 -B scripts/verify.py --standalone --browser",
-  "tests": 193,
+  "tests": 204,
   "failed": 0,
   "cleanAfterRun": true,
   "suites": [
@@ -23,7 +23,7 @@
     },
     {
       "suite": "pickpc",
-      "passed": 53,
+      "passed": 59,
       "checks": [
         "dialogue keeps prior conditions and asks for missing monitor and resolution",
         "comparison uses the actual delta instead of the base price and requires no model",
@@ -38,6 +38,7 @@
         "backtest uses trailing calendar week and refuses stale coverage",
         "report filters identifying lines and accepts common field names",
         "candidate lookup distinguishes CPU suffix and GPU board revisions",
+        "dedicated memory rejects incorrect VRAM variant for an otherwise matching chip",
         "quote ids unique, prices traceable, no unpriced item in candidates",
         "series contain only dated, sorted observations",
         "blank and partial quotes yield intervals, no invented 100",
@@ -63,6 +64,8 @@
         "multibrand graphics card dimensions and URLs are explicitly recorded",
         "new product rules do not automatically survive a renamed channel listing",
         "monetary sums are exact to fen for a fully custom quote",
+        "workstation GPU requires a separate opt-in, respects the budget and has no invented FPS",
+        "model memory estimate responds to weight width and reserve; does not promise throughput",
         "Chinese quantities, shorthand and thousands separators",
         "explicit 2K and 4K budgets never alter screen resolution",
         "models and screen dimensions are never silently used as budgets",
@@ -77,17 +80,21 @@
         "GPU brand and negative AMD preferences do not contaminate CPU choice",
         "retail prices combine exact cents and only explicit discounts",
         "dated, sold-out and used observations cannot leak into automatic selections",
-        "CSV skips blank template lines and rejects duplicate and unknown SKUs"
+        "CSV skips blank template lines and rejects duplicate and unknown SKUs",
+        "whole build only uses compatible stock from a single merchant, never an expired or used entry",
+        "seller table roundtrips commas and quotes; stale SKU, repeated rows and unmatched titles block the import",
+        "different packages require review and a newer named quote cannot silently change an adopted price"
       ]
     },
     {
       "suite": "service",
-      "passed": 14,
+      "passed": 15,
       "checks": [
         "test_agent_schema",
         "test_cloud_config_and_limits",
         "test_container_api",
         "test_failed_sync",
+        "test_graphics_memory",
         "test_hardware_consent",
         "test_hardware_filter",
         "test_history_cache",
@@ -102,7 +109,7 @@
     },
     {
       "suite": "browser",
-      "passed": 119,
+      "passed": 123,
       "checks": [
         "首页有真实行情入口",
         "需求约束与合价",
@@ -152,6 +159,8 @@
         "深色模式",
         "数据设置",
         "个人备份恢复后版本可查",
+        "工作站卡须明确同意",
+        "模型估算与工作站预算联动",
         "小测给出原因",
         "验机进度随清单记录",
         "小屏首屏显示总价和操作栏",
@@ -221,6 +230,8 @@
         "顾问多轮澄清与工具记录",
         "修改前必须确认",
         "换件和价格查询串联",
+        "整单报价预览不自动采用",
+        "同店同区域报齐后才展示合计",
         "全局搜索快捷键",
         "无脚本和请求错误"
       ]

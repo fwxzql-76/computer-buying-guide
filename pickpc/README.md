@@ -2,13 +2,13 @@
 
 从团队仓库根目录双击 **启动装机雷达.cmd**，或者进入 pickpc 后执行 npm ci、npm run build，再用 Python 启动服务。新环境需 Node.js 24 和 Python 3.14，先运行 pickpc/安装识图依赖.cmd。Windows 入口复用本机已有实例。
 
-统一入口使用机选的清单、实际渠道快照与约束规则，直接导入同仓 frontend/src/chartMath.ts 和 backend/src/build.mjs。构建时经 radar.mjs 调用团队 backend/src/market.mjs，以仓库报价日期为样例锚点，从临时内存库生成 radar-demo.json。融合版只加载 Vue，不再运行 React 或拉起 Node 子进程。请保留同仓目录结构。模拟价格不会自动带入真实清单。匹配实际 SKU 后才可重算；无解时提示放宽条件，须用户确认后应用。
+统一入口使用装机雷达的清单、实际渠道快照与约束规则，直接导入同仓 frontend/src/chartMath.ts 和 backend/src/build.mjs。构建时经 radar.mjs 调用团队 backend/src/market.mjs，以仓库报价日期为样例锚点，从临时内存库生成 radar-demo.json。融合版只加载 Vue，不再运行 React 或拉起 Node 子进程。请保留同仓目录结构。模拟价格不会自动带入真实清单。匹配实际 SKU 后才可重算；无解时提示放宽条件，须用户确认后应用。
 
 开发时在本目录运行 npm run dev 监听源文件，另开终端运行 server.py。团队原有的 React 和 Node 开发命令仍可独立运行，未改动它们的入口或数据库。
 
 ## 使用
 
-在 Windows 电脑上双击「启动机选.cmd」。启动脚本优先使用本目录的 .venv，首次运行会检查依赖并构建前端。默认打开 http://127.0.0.1:8456/ 。如被其他应用占用，以窗口显示的地址为准。重复启动会尝试复用本机实例。设置页底部可关闭服务。
+在 Windows 上双击仓库根目录的「启动装机雷达.cmd」。本目录的「启动机选.cmd」会转到根目录入口，以兼容已有快捷方式。启动脚本优先使用本目录的 .venv，首次运行会检查依赖并构建前端。默认打开 http://127.0.0.1:8456/ 。如被其他应用占用，以窗口显示的地址为准。重复启动会尝试复用本机实例。设置页底部可关闭服务。
 
 ## 推荐先试
 
