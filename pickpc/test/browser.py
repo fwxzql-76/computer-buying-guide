@@ -83,6 +83,14 @@ def checks(page, root, t):
         gpu_cost = int(re.sub(r"[^\d]", "", loc(".billrow").nth(1).locator(".val b").inner_text()))
         loc(".billrow").nth(1).get_by_text("标为已有").click()
         verify(amount() == old - gpu_cost and "已持有" in loc(".bill").inner_text(), "复用显卡扣款")
+        click("导出")
+        with page.expect_download() as held:
+            click("分享 JSON")
+        document = json.loads(Path(held.value.path()).read_bytes())
+        verify(
+            document["owned"]["gpu"] == document["items"]["gpu"] and "stores" not in document,
+            "分享保留复用件标记且不含个人报价",
+        )
         click("撤销")
         verify(amount() == old, "撤销还原")
         click("导出")
@@ -131,6 +139,13 @@ def checks(page, root, t):
         click("现在买还是等")
         verify("平衡点" in loc("main").inner_text(), "等待成本")
         nav("check")
+        with page.expect_response(lambda r: r.url.endswith("/api/ocr"), timeout=45000) as ocr:
+            loc("input[type=file]").set_input_files(ROOT.parent / "docs" / "examples" / "export.png")
+        expect(loc(".model select")).to_have_count(8, timeout=12000)
+        verify(
+            ocr.value.status == 200 and len([x for x in loc(".model select").all() if x.input_value()]) == 8,
+            "长图 OCR 样例回读八项",
+        )
         click("试一份完整报价")
         verify(len([x for x in loc(".model select").all() if x.input_value()]) == 8, "完整报价自动匹配八项")
         verify("需调整" not in loc(".grade").inner_text(), "独立评估报价，不串工作台外观要求")
@@ -273,6 +288,19 @@ def checks(page, root, t):
         click("切换明暗模式")
         nav("setup")
         verify("数据" in loc("main").inner_text(), "数据设置")
+        with page.expect_download() as backup:
+            click("导出清单与偏好备份")
+        backup_file = t / "desk-qa.json"
+        backup.value.save_as(backup_file)
+        data_copy = json.loads(backup_file.read_text("utf8"))
+        data_copy["desk"]["builds"][0]["title"] = "恢复后名称"
+        backup_file.write_text(json.dumps(data_copy, ensure_ascii=False), "utf8")
+        page.once("dialog", lambda d: d.accept())
+        loc('[aria-label="恢复个人备份文件"]').set_input_files(backup_file)
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_timeout(700)
+        nav("saved")
+        verify("恢复后名称" in loc("main").inner_text(), "个人备份恢复后版本可查")
         nav("learn")
         click("选购小测")
         click("8 GB 还是 16 GB，以及具体型号")

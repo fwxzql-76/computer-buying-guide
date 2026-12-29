@@ -134,6 +134,18 @@ export function matchQuery(x, s) {
     )
 }
 export function parseWish(s) {
+  s = s.normalize('NFKC')
+  if (
+    /(?:^|[^\d零〇一二两三四五六七八九十百千万])[一二两三四五六七八九]{2}[千万]/.test(s) ||
+    /(?:\d{3,6}|\d+(?:\.\d+)?[k千万]|[一二两三四五六七八九][千万][零一二三四五六七八九]?)\s*(?:元|块)?\s*(?:到|至|[~\-—])\s*(?:\d{3,6}|\d+[k千万]|[一二两三四五六七八九][千万])/i.test(
+      s
+    )
+  )
+    return { unsupported: '预算是一个区间，请只写最高可接受金额，例如 6000 元。' }
+  if (/(?:不要|不用|排除|拒绝|不考虑)\s*(?:rtx|gtx|rx|i[3579]|r[3579]|[34]0[6789]0|50[56789]0)/i.test(s))
+    return { unsupported: '请到「详细需求」选择需要的系列，暂不自动判断排除的具体型号。' }
+  if (/(?:想|要|配|接受|可以用|考虑|来一套)(?:用)?二手/.test(s) && !/不要二手|不接受二手|不考虑二手/.test(s))
+    return { unsupported: '自动方案不使用未核实的二手报价。可去行情雷达比较二手记录或使用模拟区。' }
   const price = findMoney(s)
   const request = intent(price.text)
   const t = request.text.replace(/[，。]/g, ' '),
@@ -141,19 +153,17 @@ export function parseWish(s) {
   if (price.conflict != null) return { unsupported: '发现多个预算金额，请保留一个总预算，或直接填写数字。' }
   if (price.budget != null) o.budget = price.budget
   if (
-    /(?:我有|已有|已经有|手上有|自带|复用|保留).{0,16}(?:显卡|rtx|rx\s*\d|内存|主板|处理器|cpu|硬盘|电源|机箱)/i.test(
+    /(?:我有|已有|已经有|手上有|自带|复用|保留)[^，。！？,;]{0,16}(?:显卡|rtx|rx\s*\d|内存|主板|处理器|cpu|硬盘|电源|机箱)/i.test(
       s
     )
   )
     return { unsupported: '已有配件需要核对具体型号，去「升级旧电脑」勾选保留项，避免重复计费。' }
-  if (/(?:预算|总价).*(?:至|到|[-~])\s*\d{3,}/.test(s) && !/(?:i[3579]|r[3579]|rtx|rx)-\d/i.test(s))
-    return { unsupported: '预算范围请按最高可接受金额填写。' }
   if (price.budget == null && /(?:预算|总价)\s*(?:为|约|是|在)?\s*[\d一二两三四五六七八九十]/.test(t))
     return { unsupported: '没读懂预算，请用数字填写，例如 6000 元。' }
   if (/1080|(?:^|\D)[24]k|1440|2160/.test(t))
     o.res = /(?:^|\D)4k|2160/.test(t) ? 2 : /(?:^|\D)2k|1440/.test(t) ? 1 : 0
   if (/显示器|屏幕|只要主机|仅主机/.test(t))
-    o.monitor = !/不.{0,4}(屏幕|显示器)|已有.{0,3}显示器|只要主机|仅主机/.test(t)
+    o.monitor = !/(?:屏幕|显示器)\s*(?:已经|我)?有|只要主机|仅主机/.test(t)
   if (/wi-?fi|无线|蓝牙/.test(t)) o.wifi = !/不要无线|不需.*wifi/.test(t)
   if (/白色|纯白|全白/.test(t)) o.white = true
   if (/黑色/.test(t)) {
@@ -185,10 +195,14 @@ export function parseWish(s) {
   if (hz) o.monitorHz = +hz[1]
   const disk = t.replace(hdd?.[0] || '', '').match(/(?:^|\D)([124])\s*t(?:b|\b|固态|硬盘)/),
     m = t.match(/(?:内存|ram)\s*(16|32|64)\s*g|(16|32|64)\s*g(?:b)?\s*内存/),
-    v = t.match(/显存\s*(8|12|16)\s*g|(8|12|16)\s*g(?:b)?\s*显存/),
+    v = t.match(/显存\s*(8|12|16|24|32)\s*g|(8|12|16|24|32)\s*g(?:b)?\s*显存/),
     fps = t.match(/(\d{2,3})\s*(帧|fps)/)
   if (disk) o.ssd = +disk[1] * 1000
   if (m) o.ram = +(m[1] || m[2])
+  else {
+    const bareRam = t.match(/(?:^|[ ,、+])(16|32|64)\s*gb?(?=\s*[,、+]|$)/)
+    if (bareRam && !/(?:rtx|rx|gtx|显卡|显存|[na]\s*卡|50[5-9]0|40[6-9]0)/.test(t)) o.ram = +bareRam[1]
+  }
   if (v) o.vram = +(v[1] || v[2])
   if (fps) o.fps = +fps[1]
   if (/性价比|省钱/.test(t)) o.style = 1
@@ -302,7 +316,7 @@ export function conflicts(c, o = {}) {
     warnings.push('显卡与机箱标称余量只有 ' + (b.limit - g.length) + ' mm，请确认风扇及前置冷排位置。')
   if (r?.verified && !r.kit && !r.quantity)
     warnings.push('当前内存为单条。核显和部分游戏更看重带宽，可比较同容量双条套装并核对插槽。')
-  if (o.use === 3 && o.cuda !== false && g && !/^RTX|^GTX/.test(g.chip || ''))
+  if (o.use === 3 && o.cuda !== false && g && !/^(RTX|GTX)/.test(g.chip || ''))
     fail(['gpu'], '未确认支持 CUDA，请选 NVIDIA 显卡或关闭 CUDA 限制。')
   if (o.wifi && m?.verified && !m.wifi) fail(['mb'], '当前主板没有满足内置 Wi-Fi 要求。')
   if (o.black && b?.verified && b.white) fail(['case'], '机箱不符合黑色要求。')
@@ -329,7 +343,8 @@ export function conflicts(c, o = {}) {
   return { errors, warnings, missing }
 }
 export const cost = (x, own = {}) =>
-  Object.entries(x).reduce((s, [k, r]) => s + (r && own[k] !== r.id ? r.price : 0), 0)
+  Object.entries(x).reduce((s, [k, r]) => s + (r && own[k] !== r.id ? Math.round(r.price * 100) : 0), 0) / 100
+const addPrice = (a, b) => (Math.round(a * 100) + Math.round(b * 100)) / 100
 const boardMax = (m) => [0, 155, 205, 260][m?.boardClass] || 0
 const cap = (n) => Math.min(1, Math.max(0, n))
 export function benefit(c, o) {
@@ -466,7 +481,8 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
   function join(a, b) {
     const rows = []
     for (const x of a)
-      for (const y of b) rows.push({ cost: x.cost + y.cost, u: x.u + y.u, parts: { ...x.parts, ...y.parts } })
+      for (const y of b)
+        rows.push({ cost: addPrice(x.cost, y.cost), u: x.u + y.u, parts: { ...x.parts, ...y.parts } })
     return skyline(rows)
   }
   const mem = groups.ram.map((x) =>
@@ -498,7 +514,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
         for (const r of mem)
           if (r.parts.ram.ddr === m.ddr && supportsMemory(m, r.parts.ram))
             rows.push({
-              cost: r.cost + expense(m),
+              cost: addPrice(r.cost, expense(m)),
               u: r.u + merit + pref(m),
               parts: { mb: m, ram: r.parts.ram },
             })
@@ -507,7 +523,11 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
     }
     return basis.get(key)
   }
-  const all = []
+  // The rest of the build depends on clearance classes, not on the exact
+  // millimetre length. Memoize each legal case set and merge it with PSU once.
+  const lengths = [...new Set(groups.case.map((b) => b.limit))].sort((a, b) => a - b)
+  const assemblies = new Map()
+  const bestAtCost = new Map()
   let combos = 0
   for (const a of groups.cpu)
     for (const g of groups.gpu) {
@@ -526,7 +546,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
         )
       const supplies = power.get(pkey)
       if (!supplies.length) continue
-      const ckey = [a.socket, a.watts, g?.length || 0].join('-')
+      const ckey = [a.socket, a.watts, lengths.findIndex((n) => n >= (g?.length || 0))].join('-')
       if (!cases.has(ckey)) {
         const sides = []
         for (const b of groups.case) {
@@ -549,23 +569,35 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
               )
             )
           for (const v of join(parts, cool.get(ckey2)))
-            sides.push({ parts: { ...v.parts, case: b }, u: v.u + pref(b), cost: v.cost + expense(b) })
+            sides.push({
+              parts: { ...v.parts, case: b },
+              u: v.u + pref(b),
+              cost: addPrice(v.cost, expense(b)),
+            })
         }
         cases.set(ckey, skyline(sides))
       }
       const b = cases.get(ckey)
       if (!b.length) continue
       const util = benefit({ cpu: a, gpu: g }, o).score + pref(a) + pref(g) - (o.quiet ? draw(a, g) / 55 : 0)
-      const fixed = expense(a) + expense(g)
-      for (const combo of join(join(b, supplies), misc)) {
+      const fixed = addPrice(expense(a), expense(g))
+      const key = ckey + '|' + pkey
+      if (!assemblies.has(key)) assemblies.set(key, join(join(b, supplies), misc))
+      for (const combo of assemblies.get(key)) {
         combos++
-        const parts = { ...combo.parts, cpu: a, gpu: g }
-        for (const k of Object.keys(parts)) if (!parts[k]) delete parts[k]
-        all.push({ parts, cost: combo.cost + fixed, u: combo.u + util })
+        const price = addPrice(combo.cost, fixed),
+          u = combo.u + util
+        if ((bestAtCost.get(price)?.u ?? -Infinity) >= u) continue
+        bestAtCost.set(price, { combo, a, g, cost: price, u })
       }
     }
+  const list = skyline([...bestAtCost.values()]).map(({ combo, a, g, cost, u }) => {
+    const parts = { ...combo.parts, cpu: a, gpu: g }
+    for (const k of Object.keys(parts)) if (!parts[k]) delete parts[k]
+    return { parts, cost, u }
+  })
   return {
-    list: skyline(all),
+    list,
     combos,
     reason: !combos ? '没有同时满足接口、供电、空间及锁定条件的组合。试试解锁配件或放宽品牌限制。' : '',
   }
@@ -677,6 +709,21 @@ export function assess(c, o, quoted = 0, own = {}, best = null) {
   }
 }
 export function suggest(line, list) {
+  const printed = line.match(/#([a-z]{2,7}-[a-f0-9]{10}(?:-x2)?)$/i)
+  if (printed) {
+    const x = list.find((item) => item.id === printed[1].toLowerCase())
+    const label = line.slice(0, printed.index)
+    const text = clean(label).toLowerCase()
+    if (
+      x &&
+      label.includes(names[x.cat]) &&
+      (text.includes(clean(x.name).slice(-6)) || text.includes(clean(x.name).slice(0, 6)))
+    ) {
+      return [{ r: x, score: 999, exact: true }]
+    }
+    line = label
+  }
+  line = line.replace(/\s*[￥¥]\s*\d[\d.,]*\s*元?\s*$/, '')
   const s = clean(line).replace(/(\d+)gb/g, '$1g')
   if (!s) return []
   const direct = line.match(/diannaobaojia\.com\/p\/([a-z]+-[a-z0-9]+)\.html/i)

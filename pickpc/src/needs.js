@@ -98,9 +98,9 @@ export const profiles = {
   infer: { label: '本地推理', use: 3, hint: '优先显存容量，仍需核对量化方式、上下文长度和软件支持。' },
 }
 const jobs = [
-  ['esports', /三角洲|瓦[罗洛]兰特|无畏契约|lol\b|英雄联盟|电竞|高帧|cs\s*2|永劫|吃鸡|守望先锋/],
+  ['esports', /三角洲|打瓦|瓦[罗洛]兰特|无畏契约|lol\b|英雄联盟|电竞|高帧|cs\s*2|永劫|吃鸡|守望先锋/],
   ['aaa', /黑神话|3a|赛博朋克|荒野大镖客|高画质|单机游戏/],
-  ['code', /写代码|编程|编译|虚拟机|开发软件|软件开发|多开/],
+  ['code', /计算机专业|写代码|编程|编译|虚拟机|开发软件|软件开发|多开/],
   ['edit', /剪辑|剪片|剪映|剪视频|premiere|达芬奇|影视/],
   ['render', /建模|渲染|blender|c4d|3ds\s*max/],
   ['infer', /推理|大模型|深度学习|机器学习|stable diffusion|pytorch|训练|ollama|本地\s*ai/],
@@ -108,10 +108,30 @@ const jobs = [
 export function intent(text) {
   const flags = {}
   // Strip only the negated phrase, retaining other preferences within the same clause.
-  const without = text.replace(
-    /(?:不需要|不考虑|不想要?|不打算|不喜欢|不用|不要|不带|不含|不要用|不买|不配|不|拒绝|无须|无需|排除|别|去掉|已有|自带|有了)\s*(?:再|另外|买|开|玩|打|带|装|用|选|含|加|配|任何|玩儿|需要|考虑|购买|待机|支持|一台|的|包含|内置|独立的|2k|4k|\s){0,6}(白色|纯白|全白|黑色|海景房?|光追|wi-?fi|无线|蓝牙|显示器|屏幕|独显|独立显卡|amd|intel|锐龙|英特尔|游戏|剪辑|办公|静音|低功耗|cuda|n卡|a卡|笔记本|游戏本|轻薄本)/gi,
+  const ownedScreen = text.match(
+    /(?:我|已|自己|手上|家里)?有(?:了|一个|台|一台)?\s*(?:\d+寸\s*)?([24])k\s*(?:显示器|屏幕)/
+  )
+  if (ownedScreen) flags.res = ownedScreen[1] === '2' ? 1 : 2
+  const normalized = text
+    .replace(/显卡\s*(?:要|用|选|指定|偏好|想要|选择)\s*(amd|nvidia|英伟达)/g, (_, b) =>
+      b === 'amd' ? 'a卡' : 'n卡'
+    )
+    .replace(/(?:amd|英伟达|nvidia)\s*(?:的)?显卡/g, (m) => (m.startsWith('amd') ? 'a卡' : 'n卡'))
+    .replace(
+      /显卡\s*(不考虑|不想买|不要|排除|不买)\s*(amd|nvidia|英伟达)/g,
+      (_, verb, b) => verb + (b === 'amd' ? 'a卡' : 'n卡')
+    )
+    .replace(/(?:还)?没有(?:买)?(?:显示器|屏幕)/g, '含显示器')
+    .replace(
+      /(?:已经|自己|手上|家里|本来|我)?有(?:了|一个|台|一台)?\s*(?:\d+寸\s*)?(?:[24]k\s*)?(显示器|屏幕)(?:了)?/g,
+      (_, v) => '已有' + v
+    )
+  const without = normalized.replace(
+    /(?:不需要|不考虑|不想要?|不打算|不喜欢|不用|不要|不带|不含|不要用|不买|不配|不|拒绝|无须|无需|排除|别|去掉|已有|自带|有了)\s*(?:再|另外|买|开|玩|打|带|装|用|选|含|加|配|任何|玩儿|需要|考虑|购买|待机|支持|一台|的|包含|内置|独立的|2k|4k|再买|\s){0,6}(白色|纯白|全白|黑色|海景房?|光追|wi-?fi|无线|蓝牙|显示器|屏幕|独显|独立显卡|amd|intel|锐龙|英特尔|游戏|剪辑|办公|静音|低功耗|水冷|风冷|cuda|n\s*卡|a\s*卡|笔记本|游戏本|轻薄本)/gi,
     (whole, word) => {
-      const key = word.toLowerCase()
+      const key = word.toLowerCase().replace(/\s/g, '')
+      if (key === '风冷' || key === '水冷') flags.cooler = key === '水冷' ? 'air' : 'liquid'
+      if (key === '游戏') flags.use = 1
       if (/白|黑/.test(key)) {
         flags.white = key.includes('黑')
         flags.black = !flags.white
@@ -144,6 +164,10 @@ export function intent(text) {
   }
   const main = detect(primary),
     other = detect(rest.join(' '))
+  if (main.use == null && flags.use != null && other.use == null) {
+    flags.workload = ''
+    flags.secondary = -1
+  }
   if (main.use !== undefined)
     flags.secondary = other.use !== undefined && other.use !== main.use ? other.use : -1
   return { text: without, flags: { ...flags, ...(main.use === undefined ? other : main) } }

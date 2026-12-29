@@ -12,7 +12,9 @@ const labels = computed(() => describeNeeds(read.value));
     <template v-if="read.unsupported"
       >{{ read.unsupported }}
       <button v-if="read.unsupported.includes('已有配件')" type="button" class="text" @click="go('upgrade')">
-        去确认已有配件
+        去确认已有配件</button
+      ><button type="button" class="text" v-if="read.unsupported.includes('二手')" @click="go('radar')">
+        去行情雷达
       </button></template
     >
     <template v-else>

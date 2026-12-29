@@ -455,7 +455,7 @@ const reasons = computed(() => {
             >
             <label
               >显存下限<select v-model="o.vram" @change="modify">
-                <option v-for="n in [0, 8, 12, 16]" :value="n">{{ n ? n + ' GB' : '不限' }}</option>
+                <option v-for="n in [0, 8, 12, 16, 24, 32]" :value="n">{{ n ? n + ' GB' : '不限' }}</option>
               </select></label
             >
             <label
@@ -757,6 +757,9 @@ const reasons = computed(() => {
           <button v-if="front.list.length" class="primary" @click="o.budget = front.list[0].cost">
             改用最低可行预算 {{ money(front.list[0].cost) }}
           </button>
+          <button v-if="o.vram > 16" class="outline" @click="o.vram = 16">接受 16 GB 后重算</button>
+          <button v-if="o.monitorHz" class="outline" @click="o.monitorHz = 0">取消刷新率下限</button>
+          <button v-if="o.glass" class="outline" @click="o.glass = false">放宽海景房要求</button>
           <button class="outline" @click="reset">重置条件</button>
         </div>
       </section>

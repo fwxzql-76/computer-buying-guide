@@ -735,7 +735,7 @@ function apply(m) {
         </form></template
       >
       <template v-else-if="s.panel === 'export'"
-        ><p>选择导出格式。分享文件只含型号编号、用途和预算。PDF 会打开系统打印窗口。</p>
+        ><p>选择导出格式。分享文件只含型号编号、用途、分辨率、预算和已有件标记。PDF 会打开系统打印窗口。</p>
         <div class="two gapTop">
           <button
             class="outline"

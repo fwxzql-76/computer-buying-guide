@@ -313,8 +313,9 @@ const missing = computed(() =>
           </div>
         </div>
         <p class="fine">
-          支持电脑报价网单品链接。图片仅在本机 OCR。也可导入 TXT、CSV、XLSX 首张表或本站
-          JSON。请逐行确认识别结果。
+          支持电脑报价网单品链接。{{
+            data.ocr ? '图片仅在本机 OCR。' : '未安装识图依赖，可直接粘贴文字。'
+          }}也可导入 TXT、CSV、XLSX 首张表或本站 JSON。请逐行确认识别结果。
         </p>
         <div class="row spaced">
           <label

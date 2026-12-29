@@ -58,3 +58,14 @@ test('new product rules do not automatically survive a renamed channel listing',
   const row = e.inventory({ items: [{ ...item, name: '新版本' + item.name }], rules: raw('rules') })[0]
   assert.equal(row.verified, false)
 })
+test('monetary sums are exact to fen for a fully custom quote', () => {
+  const row = run({ budget: 9000 })
+  const fees = [100.11, 200.22, 300.33, 400.44, 500.55, 600.66, 700.77, 800.88]
+  const locks = Object.fromEntries(Object.entries(row.parts).map(([k, r]) => [k, r.id]))
+  const custom = Object.fromEntries(Object.values(row.parts).map((x, i) => [x.id, fees[i]]))
+  const subset = e.inventory({ ...raw('quotes'), rules: raw('rules') }, custom)
+  const f = e.frontier(subset, e.initial, locks)
+  const limit = fees.reduce((a, b) => a + Math.round(b * 100), 0) / 100
+  assert.equal(e.choose(f, limit - 0.01), null)
+  assert.equal(e.cost(e.choose(f, limit).parts), limit)
+})

@@ -343,7 +343,10 @@ def ask(request):
 def spreadsheet(raw):
     import zipfile
 
-    import openpyxl
+    try:
+        import openpyxl
+    except ImportError as error:
+        raise ValueError("未安装 Excel 依赖，请导入 CSV 或直接粘贴文字。") from error
 
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         if len(z.infolist()) > 400 or sum(f.file_size for f in z.infolist()) > 20000000:

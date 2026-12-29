@@ -10,6 +10,7 @@ export function parseQuote(input) {
   const raw = input.normalize('NFKC').trim()
   if (!raw) throw Error('先粘贴文字或上传图片。')
   if (raw.length > 15000) throw Error('报价内容过长，请只保留配件和金额。')
+  const internal = /装机雷达/.test(raw) && /采购参考合计|电脑报价网.*未税/.test(raw)
   const lines = raw
     .replace(
       /[,、|]\s*(?=(?:CPU|GPU|显卡|处理器|内存|主板|固态|电源|硬盘|机箱|显示器|SSD|散热|总价|总计|合计|报价|商家总价)(?:\s|:|\d))/gi,
@@ -21,7 +22,22 @@ export function parseQuote(input) {
   if (lines.length > 50) throw Error('一次最多核对 50 行。')
   const items = [],
     values = new Set()
-  for (const line of lines) {
+  for (let line of lines) {
+    if (
+      internal &&
+      /^(?:装机雷达|游戏娱乐|学习办公|剪辑创作|本地\s*AI|采购参考|已有配件|电脑报价网|有冲突|信息待补全|核对\s*BIOS|渠道参考)/i.test(
+        line
+      )
+    )
+      continue
+    if (internal && /^(?:ID|1D|编号|商品编号|[a-z]{2,7}[-—])/i.test(line) && items.length) {
+      const code = line
+        .toLowerCase()
+        .replace(/[—–_]/g, '-')
+        .match(/(cpu|gpu|mb|ram|ssd|hdd|psu|case|cooler|monitor)\s*-\s*([0-9a-f]{10})(-x2)?/)
+      if (code) items[items.length - 1] += ' #' + code[1] + '-' + code[2] + (code[3] || '')
+      continue
+    }
     const found = line.match(totalPattern)
     if (found) {
       const n = +found[1].replaceAll(',', '')
@@ -34,7 +50,10 @@ export function parseQuote(input) {
       )
     )
       continue
-    const item = line.slice(0, found?.index ?? line.length).trim()
+    const item = line
+      .slice(0, found?.index ?? line.length)
+      .replace(/((?:处理器|CPU)\s*(?:intel\s*)?)[1Il](?=[3579][- ]?\d{4,5}[kf]?\b)/i, '$1i')
+      .trim()
     if (item) items.push(item)
   }
   return {

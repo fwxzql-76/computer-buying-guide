@@ -123,7 +123,7 @@ export const allBrands = computed(() => [...new Set(picks.value.map((x) => x.bra
 export const status = ref(''),
   rev = ref(0)
 let timer,
-  writing = false,
+  writing = null,
   queued = '',
   noticeTimer,
   loaded = false,
@@ -194,29 +194,47 @@ export function queue() {
 }
 export async function flush() {
   clearTimeout(timer)
-  if (writing || !queued) return
-  writing = true
-  const raw = queued
-  queued = ''
+  if (writing) return writing
+  writing = (async () => {
+    while (queued) {
+      const raw = queued
+      queued = ''
+      try {
+        const saved = await api('save', { desk: JSON.parse(raw), rev: rev.value })
+        rev.value = saved.rev
+        status.value = '已保存到本机'
+      } catch (e) {
+        note(e.message)
+        status.value = '未保存 · ' + e.message
+        lastData = ''
+        // A stale revision requires a new read. Do not retry over another tab.
+        queued = ''
+        break
+      }
+    }
+  })()
   try {
-    const saved = await api('save', { desk: JSON.parse(raw), rev: rev.value })
-    rev.value = saved.rev
-    status.value = '已保存到本机'
-  } catch (e) {
-    note(e.message)
-    status.value = '未保存 · ' + e.message
-    lastData = ''
+    await writing
   } finally {
-    writing = false
-    if (queued) flush()
+    writing = null
   }
+}
+export async function replaceDesk(next) {
+  queue()
+  await flush()
+  if (status.value.startsWith('未保存')) throw Error('当前修改尚未保存。请先导出备份并刷新。')
+  const saved = await api('save', { desk: next, rev: rev.value })
+  rev.value = saved.rev
+  loaded = false
+  // Reload only after the whole replacement has committed to SQLite.
+  location.reload()
 }
 watch(() => [desk, o, manual.value, locks.value, own.value, s.edit, s.quoted], queue, { deep: true })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) flush()
 })
 window.addEventListener('beforeunload', (e) => {
-  if (writing || queued) {
+  if (writing || queued || status.value.startsWith('未保存')) {
     flush()
     e.preventDefault()
     e.returnValue = true
@@ -377,6 +395,8 @@ export function start() {
   if (change.unsupported) return note(change.unsupported)
   if (s.explicitBudget && change.budget != null && change.budget !== o.budget)
     return note('请先确认采用哪一个预算。')
+  if (s.q.trim() && !Object.keys(change).length)
+    return note('没有识别出条件。请改写需求，或清空文字后使用表单。')
   const budget = change.budget ?? o.budget
   if (!(budget >= 500 && budget <= 100000)) return note('请设置 500 到 100,000 元之间的预算')
   remember()
@@ -446,6 +466,10 @@ export function download(content, name, type = 'text/plain') {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 3000)
 }
+export function share(items, pref, owned = {}) {
+  const existing = Object.fromEntries(Object.entries(owned).filter(([k, v]) => items[k] === v))
+  return { version: 1, items, budget: +pref.budget, use: pref.use, res: pref.res, owned: existing }
+}
 export function exportParts(fmt) {
   const c = parts.value,
     rows = Object.entries(c).map(([k, v]) => [
@@ -458,7 +482,7 @@ export function exportParts(fmt) {
     ])
   if (fmt === 'json')
     return download(
-      JSON.stringify({ version: 1, items: setIds(c), budget: +o.budget, use: o.use }, null, 2),
+      JSON.stringify(share(setIds(c), o, own.value), null, 2),
       '装机雷达配置.json',
       'application/json'
     )
@@ -516,7 +540,11 @@ export function exportParts(fmt) {
     ctx.fillStyle = '#d9d9cb'
     ctx.fillRect(55, y - 58, 970, 2)
     write(k, 55, y, 23, '#567466')
-    write(n, 204, y, 26, '#182f28', 633)
+    write(n, 204, y - 6, 26, '#182f28', 633)
+    ctx.font = '21px Consolas,monospace'
+    ctx.fillStyle = '#526d60'
+    ctx.fillText('ID ' + id, 204, y + 28)
+
     write(typeof p === 'number' ? money(p) : p, 866, y, 27, '#a04d31', 172)
   })
   write(
@@ -593,7 +621,18 @@ export function importBuild(x) {
     )
   )
     throw Error('需要装机雷达导出的有效 JSON 配置')
+  const held = x.owned || {}
+  if (
+    typeof held !== 'object' ||
+    Array.isArray(held) ||
+    Object.entries(held).some(([k, v]) => !cats.includes(k) || !v || x.items[k] !== v)
+  )
+    throw Error('已有配件与型号不符，未改动清单。')
   blank()
+  Object.assign(o, initial)
+  if ([0, 1, 2].includes(x.res)) o.res = x.res
+  locks.value = { ...held }
+  own.value = { ...held }
   manual.value = { ...x.items }
   o.monitor = !!x.items.monitor
   if (Number.isFinite(x.budget) && x.budget >= 500 && x.budget <= 100000) o.budget = x.budget

@@ -1,4 +1,5 @@
 <script setup>
+import { readBackup } from './backup.js';
 import GuideMode from './GuideMode.vue';
 import { fromCsv } from './offers.js';
 import { ref, computed, markRaw } from 'vue';
@@ -19,7 +20,11 @@ import {
   download,
   useBuild,
   importBuild,
+  share,
   saveLocalPrice,
+  status,
+  replaceDesk,
+  snap,
   currentPrices,
   history,
   boot,
@@ -28,7 +33,9 @@ import { cats, names, money, round, scenes, benefit, cost, rawURL } from './engi
 async function closeApp() {
   if (!confirm('将停止装机雷达本机服务，所有已打开的页面都会断开。下次双击启动装机雷达即可。')) return;
   try {
+    queue();
     await flush();
+    if (status.value.startsWith('未保存')) return note('当前修改尚未保存，请先导出备份。');
     await api('close', {});
     s.error = '本机服务已停止。请双击「启动装机雷达.cmd」重新打开。';
     data.value = null;
@@ -117,15 +124,43 @@ const exportCSV = () =>
     '个人报价模板.csv',
     'text/csv'
   );
+const recovery = ref();
+const restoring = ref(false);
 function backup() {
-  download(JSON.stringify({ ...desk }, null, 2), '装机雷达个人清单备份.json', 'application/json');
-}
-function saveCopy(b) {
   download(
-    JSON.stringify({ version: 1, items: b.ids, budget: b.pref.budget, use: b.pref.use }, null, 2),
-    '装机雷达分享.json',
+    JSON.stringify({ format: 'radar-backup-v1', desk: { ...desk, last: snap() } }),
+    '装机雷达个人清单备份.json',
     'application/json'
   );
+}
+async function restoreFile(e) {
+  try {
+    const f = e.target.files?.[0];
+    if (!f || restoring.value) return;
+    if (f.size > 3500000) throw Error('请选择小于 3.5 MB 的个人备份。');
+    const next = readBackup(await f.text());
+    const n = Object.values(next.stores).reduce((s, rows) => s + rows.length, 0);
+    if (
+      !confirm(
+        '恢复这份备份的 ' +
+          next.builds.length +
+          ' 个已存方案、' +
+          n +
+          ' 笔报价和偏好？将替换本机当前清单与个人数据，请确认已导出原备份。'
+      )
+    )
+      return;
+    restoring.value = true;
+    await replaceDesk(next);
+  } catch (err) {
+    note(err instanceof SyntaxError ? '文件不是有效的个人 JSON 备份。' : err.message);
+  } finally {
+    restoring.value = false;
+    e.target.value = '';
+  }
+}
+function saveCopy(b) {
+  download(JSON.stringify(share(b.ids, b.pref, b.own), null, 2), '装机雷达分享.json', 'application/json');
 }
 </script>
 <template>
@@ -284,7 +319,22 @@ function saveCopy(b) {
           ><button title="恢复渠道价" @click="saveLocalPrice(k, '')"><RotateCcw /></button>
         </div>
         <div class="rule" />
-        <button @click="backup" class="text"><Download />导出清单与偏好备份</button>
+        <h3>个人备份</h3>
+        <p class="fine gapTop">包含清单、偏好与个人到手价，请私密保存。同步的渠道历史需另外备份数据库。</p>
+        <div class="row gapTop">
+          <button @click="backup" class="text"><Download />导出清单与偏好备份</button>
+          <button @click="recovery.click()" class="text push" :disabled="restoring">
+            <Upload />恢复个人备份
+          </button>
+          <input
+            ref="recovery"
+            hidden
+            aria-label="恢复个人备份文件"
+            type="file"
+            accept=".json"
+            @change="restoreFile"
+          />
+        </div>
       </div>
       <div class="surface">
         <div class="row">
