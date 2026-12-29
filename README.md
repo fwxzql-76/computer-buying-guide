@@ -48,7 +48,7 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ![融合版行情雷达，当前清单与实际观测记录](docs/market.png)
 
-**比较预算。** 在「决策模拟」选择加 2,000 元、少 1,000 元、历史回放或等待情景。综合显卡基准只作选购参考。想看具体游戏，可在「游戏实测」比较 16 款游戏中 RTX 5060 Ti 两种显存版本的平均帧率和低帧表现。
+**比较预算。** 在「决策模拟」选择加 2,000 元、少 1,000 元、历史回放或等待情景。曲线标出最低可行价、取得本次效用增量 80% 和 95% 的参考点。若预算内还有更高主指标的选项，可切换对照。综合显卡基准只作选购参考。想看具体游戏，可在「游戏实测」比较 16 款游戏中 RTX 5060 Ti 两种显存版本的平均帧率和低帧表现。
 
 ![预算变化与收益曲线](docs/decision.png)
 
@@ -57,7 +57,7 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 | 位置 | 维护范围 |
 |---|---|
 | [pickpc](pickpc) | 融合版 Vue 页面、Python 本机服务、3D、OCR、报价快照、选配规则、版本清单 |
-| [frontend](frontend/README.md) | React 界面与共用的 [走势图](frontend/src/Chart.tsx) |
+| [frontend](frontend/README.md) | 独立 React 界面与两版共用的[图表计算](frontend/src/chartMath.ts) |
 | [backend](backend/README.md) | 共享的 [模拟行情](backend/src/market.mjs) 和 [新旧件选配](backend/src/build.mjs)，也可作为独立 Node 服务运行 |
 | [docs](docs) | [运行入口](docs/DEPLOY.md) · [数据存储](docs/STORAGE.md) · [进度与后续](docs/ROADMAP.md) · [图片来源](docs/ART.md) |
 

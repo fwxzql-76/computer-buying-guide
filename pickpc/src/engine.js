@@ -763,27 +763,52 @@ export function trend(arr) {
                 : '接近常见区间',
   }
 }
-// Backtest only the past at each origin, use the previous price as a naive baseline.
+// Use only actual observations from each seven-calendar-day window.
+// Compare to the same target day for both rules. Never infer a missing future price.
 export function forecast(arr, horizon = 7) {
-  if (arr.length < 20) return null
-  const day = (d) => Date.parse(d) / 86400000
-  const mapped = new Map(arr.map(([d, v]) => [day(d), v]))
-  const errs = [],
+  if (arr.length < 20 || !Number.isInteger(horizon) || horizon < 1) return null
+  const days = arr.map(([d]) => Date.parse(d) / 86400000)
+  const mapped = new Map(days.map((d, i) => [d, arr[i][1]]))
+  const errors = [],
     naive = []
-  for (let i = 6; i < arr.length; i++) {
-    const truth = mapped.get(day(arr[i][0]) + horizon)
-    if (truth == null) continue
-    const guess = med(arr.slice(i - 6, i + 1).map((z) => z[1]))
-    errs.push(Math.abs(guess - truth))
+  let near = 0,
+    at = 0,
+    latest = [],
+    exactImprovement = 0
+  for (let i = 0; i < arr.length; i++) {
+    while (days[at] < days[i] - 6) at++
+    latest = arr.slice(at, i + 1).map((x) => x[1])
+    if (latest.length < 3) continue
+    const target = days[i] + horizon
+    const shift = [0, -1, 1].find((diff) => target + diff > days[i] && mapped.has(target + diff))
+    if (shift == null || target > days.at(-1)) continue
+    if (shift !== 0) near++
+    const truth = mapped.get(target + shift)
+    errors.push(Math.abs(med(latest) - truth))
     naive.push(Math.abs(arr[i][1] - truth))
+    if (!shift) exactImprovement += naive.at(-1) - errors.at(-1)
   }
-  if (errs.length < 8) return null
+  if (errors.length < 8) return null
   const mean = (a) => round(a.reduce((s, x) => s + x, 0) / a.length)
-  const mae = mean(errs),
+  const mae = mean(errors),
     base = mean(naive)
-  const delta = errs.sort((a, b) => a - b)[Math.ceil(errs.length * 0.9) - 1]
-  const point = med(arr.slice(-7).map((x) => x[1]))
-  return { n: errs.length, mae, base, point, delta, ok: mae < base && delta > 0 }
+  const delta = errors.sort((a, b) => a - b)[Math.ceil(errors.length * 0.9) - 1]
+  return {
+    n: errors.length,
+    near,
+    mae,
+    base,
+    point: latest.length >= 3 ? med(latest) : null,
+    delta,
+    observed: latest.length,
+    ok:
+      latest.length >= 3 &&
+      mae < base &&
+      delta > 0 &&
+      errors.length - near >= 6 &&
+      exactImprovement > 0 &&
+      near * 2 <= errors.length,
+  }
 }
 export function unionHistory(keys, hist) {
   if (!keys.length) return []

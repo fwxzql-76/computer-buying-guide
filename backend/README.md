@@ -2,7 +2,7 @@
 
 **运行整个产品请看[融合版入口](../README.md)。** 8456 的 Python 服务从 [pickpc/data](../pickpc/data) 加载渠道快照，提供报价查询、识图、清单和个人报价服务。浏览器内的真实选配由 [engine.js](../pickpc/src/engine.js) 计算。
 
-本目录的 [market.mjs](src/market.mjs) 通过 [radar.mjs](../pickpc/radar.mjs) 供融合版 `/api/radar` 使用，[build.mjs](src/build.mjs) 供模拟区计算全新和混搭两种方案。模拟转实价时只带入明确条件，金额重新计算。
+本目录的 [market.mjs](src/market.mjs) 在 Vite 构建时由 [radar.mjs](../pickpc/radar.mjs) 生成静态四平台样例，融合版的 `/api/radar` 只读该文件，运行时无需另起 Node 进程，[build.mjs](src/build.mjs) 供模拟区计算全新和混搭两种方案。模拟转实价时只带入明确条件，金额重新计算。
 
 ## 独立模拟 API · 8787
 

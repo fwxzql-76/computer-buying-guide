@@ -2,21 +2,21 @@
 
 ## 融合版 · 本机使用
 
-在完整仓库根目录运行。融合版由 Python 提供网页和 API，Vite 构建时会引用同仓 React 组件和选配算法，四渠道模拟启动时需要 Node。只复制 pickpc 目录会丢失依赖。
+在完整仓库根目录运行。融合版由 Python 提供网页和 API，Vite 构建时引用同仓图表计算和选配算法，调用 Node 24 生成独立模拟快照。构建完成后 Python 可以单独提供服务。只复制 pickpc 目录会丢失依赖。
 
 首次运行建议使用 Windows x64、Python 3.14、Node.js 24 和 npm。以下命令与根目录双击入口对应。
 
 ~~~powershell
 py -3 -m venv pickpc\.venv
 .\pickpc\.venv\Scripts\python.exe -m pip install -r pickpc\requirements.txt
-npm --prefix pickpc ci
-npm --prefix pickpc run build
+npm.cmd --prefix pickpc ci
+npm.cmd --prefix pickpc run build
 .\pickpc\.venv\Scripts\python.exe -B -X utf8 pickpc\server.py --port 8456
 ~~~
 
 日常双击 [启动装机雷达.cmd](../启动装机雷达.cmd)。默认地址为 http://127.0.0.1:8456/ 。启动脚本会检测共享模块变更，必要时重新构建。若服务已经在运行，更新 Python 代码后应先关闭原实例再重启。数据路径和迁移见 [存储说明](STORAGE.md)。
 
-- 行情雷达的实际数据来自随仓库提供的快照和本机增量。模拟行情由 [radar.mjs](../pickpc/radar.mjs) 调用 Node 模块，无需单独启动 8787。
+- 行情雷达的实际数据来自随仓库提供的快照和本机增量。模拟行情由 [radar.mjs](../pickpc/radar.mjs) 在构建时调用 Node 模块，无需单独启动 8787。
 - 识图依赖缺失时可双击 [安装识图依赖.cmd](../pickpc/安装识图依赖.cmd)。默认规则不要求模型。可选云设置从 [pickpc/.env.example](../pickpc/.env.example) 复制到同目录的 `.env`，实际密钥不要入库。
 - 本机服务校验来源并且不提供公网用户隔离。不要把它直接暴露到公网。若误打开 5173 或 8080，请改用上面的融合入口。
 

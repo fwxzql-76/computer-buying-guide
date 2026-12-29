@@ -37,20 +37,21 @@ import {
   frontier,
   rawURL,
 } from './engine';
+import { profileLabels, metric, landmarks, verdict, opportunity, explainTrade } from './decision.js';
 const tabs = ['预算变化', '历史回放', '持有成本', '现在买还是等'];
 const exact = ref(false);
-const changed = computed(() =>
-  choose(front.value, Math.max(0, +o.budget + (+s.sim || 0)), exact.value ? 2 : o.style)
-);
+const changed = computed(() => choose(front.value, cap.value, exact.value ? 2 : o.style));
 const point = computed(() => front.value.list.map((x) => [x.cost, round(x.u)]));
-const current = computed(() => benefit(parts.value, o)),
-  after = computed(() => benefit(changed.value?.parts || {}, o));
-const profile = computed(() =>
-  o.use === 0 ? '显卡基准 FPS' : o.use === 3 ? '显存 GB' : o.use === 2 ? 'CPU 多线程参考点' : '用途参考分'
-);
-const val = (x, b) => [b.fps, b.score, b.multi, x.gpu?.vram][o.use];
-const oldScore = computed(() => val(parts.value, current.value)),
-  newScore = computed(() => val(changed.value?.parts || {}, after.value));
+const profile = computed(() => profileLabels[o.use]);
+const oldScore = computed(() => metric(parts.value, o));
+const newScore = computed(() => metric(changed.value?.parts || {}, o));
+const cap = computed(() => Math.min(100000, Math.max(500, +o.budget + (+s.sim || 0))));
+const steps = computed(() => landmarks(front.value.list, Math.max(o.budget, cap.value)));
+const better = computed(() => opportunity(front.value.list, parts.value, changed.value, cap.value, o));
+function useStep(cost) {
+  exact.value = true;
+  s.sim = cost - o.budget;
+}
 const delta = computed(() => changed.value?.cost - amount.value);
 const increase = computed(() =>
   oldScore.value && newScore.value ? round((newScore.value / oldScore.value - 1) * 100) : null
@@ -89,12 +90,12 @@ function apply() {
   remember();
   manual.value = setIds(changed.value.parts);
   s.edit = true;
-  o.budget = +o.budget + +s.sim;
+  o.budget = cap.value;
   s.quoted = 0;
   go('build');
 }
 const next = computed(() =>
-  front.value.list.find((x) => x.cost > o.budget && val(x.parts, benefit(x.parts, o)) > oldScore.value)
+  front.value.list.find((x) => x.cost > o.budget && metric(x.parts, o) > oldScore.value)
 );
 const res = ref({
   hours: 4,
@@ -166,6 +167,7 @@ const waitFields = {
           <div class="row pills gapTop">
             <button
               v-for="v in [-2000, -1000, 500, 1000, 2000]"
+              :disabled="+o.budget + v < 500 || +o.budget + v > 100000"
               :class="{ active: s.sim === v }"
               @click="s.sim = v"
             >
@@ -176,7 +178,7 @@ const waitFields = {
             aria-label="预算增量"
             type="range"
             :min="Math.max(-6000, 500 - o.budget)"
-            max="8000"
+            :max="Math.min(8000, 100000 - o.budget)"
             step="100"
             v-model.number="s.sim"
             :style="{
@@ -205,18 +207,20 @@ const waitFields = {
                 <p>{{ oldScore || '—' }} {{ profile }}</p>
               </div>
               <div>
-                <small>新预算 {{ money(+o.budget + +s.sim) }}</small>
+                <small>新预算 {{ money(cap) }}</small>
                 <h2 class="positive">{{ money(changed.cost) }}</h2>
                 <p>{{ newScore || '—' }} {{ profile }}</p>
               </div>
             </div>
-            <div class="guide">
+            <div class="guide" aria-live="polite">
+              <h3>{{ verdict(parts, changed.parts, delta, o) }}</h3>
+              <p v-if="changedKeys.length">{{ explainTrade(parts, changed.parts, o) }}</p>
               {{
                 !changedKeys.length
                   ? '同样的选择已满足本档目标，暂时可以把钱省下。'
                   : '实际' + (delta >= 0 ? '多花 ' : '节省 ') + money(Math.abs(delta)) + '。'
               }}
-              <span v-if="increase != null"
+              <span v-if="increase != null && increase !== 0"
                 >{{ profile }}
                 {{
                   increase > 0
@@ -227,11 +231,18 @@ const waitFields = {
                 }}。{{
                   increase > 0 && delta > 0 ? '每多 1% 约花 ' + money(round(delta / increase)) + '。' : ''
                 }}</span
-              ><span v-else>缺少可同比的基准，暂不评估增幅。</span>
-              <p v-if="increase === 0 && delta > 0">
-                如果只为提高这项指标，不建议追加这笔钱。查看下方差价，确认其他变化是否重要。
-              </p>
+              ><span v-else-if="increase == null">缺少可同比的基准，暂不评估增幅。</span>
             </div>
+            <button class="betterOption" v-if="better" @click="useStep(better.cost)">
+              <span
+                ><b>预算内还有 {{ money(better.cost) }} 的选择</b
+                ><small
+                  >{{ o.use === 0 ? better.parts.gpu?.code : better.parts.cpu.code }} · {{ profile }}
+                  {{ better.metric }}，比当前高 {{ better.gain }}%</small
+                ></span
+              >
+              <span>切换对比 <ArrowRight /></span>
+            </button>
             <button class="primary" @click="apply" :disabled="!changedKeys.length">
               采用新清单 <ArrowRight />
             </button>
@@ -240,9 +251,11 @@ const waitFields = {
         </div>
         <div class="surface">
           <h3>预算与综合收益</h3>
-          <p class="fine">保留同价更优、同分更便宜的组合。点击曲线，查看该预算下的建议。</p>
+          <p class="fine">点击曲线或下方金额，查看该档位的最高分可行方案。</p>
           <Chart
             :points="point"
+            :markers="steps"
+            :selected="changed?.cost"
             curve
             unit=" 分"
             @select="
@@ -252,9 +265,25 @@ const waitFields = {
               }
             "
           />
+          <div class="decisionSteps">
+            <button
+              v-for="(m, i) in steps"
+              :class="{ active: m.cost === changed?.cost }"
+              @click="useStep(m.cost)"
+            >
+              <small><i :class="'dot' + i"></i>{{ m.label }}</small
+              ><strong>{{ money(m.cost) }}</strong>
+            </button>
+          </div>
+          <details class="fine gapTop">
+            <summary>这些金额怎么选出来的？</summary>
+            从最低可行价到两份预算中较高的
+            {{ money(Math.max(o.budget, cap)) }}，按本次内部效用分的增量，分别取首次获得 80% 与 95%
+            增量的组合。重合时只保留一项。百分比用于选取参考点，不代表实际性能或最优购买价。
+          </details>
           <div class="rule"></div>
           <button
-            v-if="next"
+            v-if="next && !better"
             class="text"
             @click="
               exact = true;
@@ -366,6 +395,17 @@ const waitFields = {
         </div>
         <div class="surface" v-else>
           <h2>等待的盈亏平衡点</h2>
+          <p class="fine gapTop" v-if="amount > 0">
+            需要至少降低 {{ round((100 * res.months * res.value) / amount) }}%。{{
+              timeline.length >= 2
+                ? '当前清单在 ' +
+                  timeline.length +
+                  ' 个共同报价日的未税渠道低点为 ' +
+                  money(trend(timeline).low) +
+                  '。'
+                : '整机历史不足，可先试算等待的代价。'
+            }}
+          </p>
           <p class="guide">
             若晚 {{ res.months }} 个月购买，至少要降
             {{ money(res.months * res.value) }} 才能抵消失去的使用价值。
@@ -383,3 +423,82 @@ const waitFields = {
     </template>
   </div>
 </template>
+<style scoped>
+.decisionSteps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+  border-block: 1px solid var(--line);
+  padding: 9px 0;
+}
+.decisionSteps button {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 3px;
+  padding: 9px;
+  border-radius: 7px;
+  text-align: left;
+}
+.decisionSteps small {
+  font-size: 13px;
+}
+.decisionSteps strong {
+  font-size: 20px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+.decisionSteps i {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: #78948a;
+}
+.decisionSteps i.dot1 {
+  background: #237a59;
+}
+.decisionSteps i.dot2 {
+  background: #c56b39;
+}
+.decisionSteps button:hover,
+.decisionSteps button.active {
+  background: var(--tint);
+}
+.betterOption {
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  border-left: 3px solid var(--warn);
+  margin: 12px 0 18px;
+  padding: 12px 16px;
+  color: var(--warn);
+  background: var(--sand);
+  width: 100%;
+  border-radius: 0 10px 10px 0;
+}
+.betterOption small {
+  display: block;
+  color: var(--ink);
+  margin-top: 5px;
+}
+@media (max-width: 560px) {
+  .decisionSteps button {
+    padding: 6px 3px;
+  }
+  .decisionSteps small {
+    font-size: 12px;
+  }
+  .decisionSteps strong {
+    font-size: 16px;
+  }
+  .decisionSteps i {
+    margin-right: 3px;
+    width: 6px;
+    height: 6px;
+  }
+}
+</style>

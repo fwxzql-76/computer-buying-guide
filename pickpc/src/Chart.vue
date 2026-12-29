@@ -3,6 +3,8 @@ import { ref, computed } from 'vue';
 import { money, round } from './engine';
 const p = defineProps({
   points: Array,
+  markers: Array,
+  selected: Number,
   other: Array,
   mini: Boolean,
   curve: Boolean,
@@ -29,11 +31,33 @@ function pos(row) {
     b.value - ((row[1] - low.value) / (high.value - low.value)) * (b.value - t.value),
   ];
 }
+const xLabels = computed(() => {
+  const a = p.points;
+  if (!a?.length) return [];
+  const middle = a.reduce(
+    (best, v, i) => (Math.abs(pos(v)[0] - 352) < Math.abs(pos(a[best])[0] - 352) ? i : best),
+    0
+  );
+  return [...new Set([0, ...(Math.abs(pos(a[middle])[0] - 352) < 134 ? [middle] : []), a.length - 1])];
+});
 function path(rows) {
   return rows.map((v, i) => (i ? 'L' : 'M') + pos(v).join(',')).join(' ');
 }
 const hover = ref(-1);
-const mark = computed(() => p.points[hover.value] || p.points.at(-1));
+const mark = computed(
+  () => p.points[hover.value] || p.points.find((x) => x[0] === p.selected) || p.points.at(-1)
+);
+function onKey(e) {
+  const current = p.points.indexOf(mark.value);
+  const keys = { Home: 0, End: p.points.length - 1, ArrowLeft: current - 1, ArrowRight: current + 1 };
+  if (Object.hasOwn(keys, e.key)) {
+    e.preventDefault();
+    hover.value = Math.max(0, Math.min(p.points.length - 1, keys[e.key]));
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    emit('select', mark.value);
+  } else if (e.key === 'Escape') hover.value = -1;
+}
 function track(e) {
   const r = e.currentTarget.getBoundingClientRect(),
     at = ((e.clientX - r.left) / r.width) * w;
@@ -51,6 +75,17 @@ function track(e) {
   <div
     v-if="points?.length >= 2"
     :class="['graph', { mini }]"
+    :tabindex="mini ? undefined : 0"
+    :role="mini ? undefined : 'slider'"
+    :aria-label="
+      mini ? undefined : curve ? '预算收益曲线，按方向键浏览，回车选定' : '历史报价曲线，按方向键浏览'
+    "
+    :aria-valuemin="mini ? undefined : 1"
+    :aria-valuenow="mini ? undefined : points.indexOf(mark) + 1"
+    :aria-valuemax="mini ? undefined : points.length"
+    :aria-valuetext="mini ? undefined : mark[0] + ' ' + mark[1] + unit"
+    @keydown="onKey"
+    @blur="hover = -1"
     @pointermove="track"
     @pointerleave="hover = -1"
     @click="
@@ -70,9 +105,9 @@ function track(e) {
           <text x="0" :y="25 + i * 60">{{ round(high - (i * (high - low)) / 3) }}</text>
         </g>
         <text
-          v-for="i in [...new Set([0, Math.floor(points.length / 2), points.length - 1])]"
+          v-for="i in xLabels"
           :key="i"
-          :x="i === 0 ? 53 : i === points.length - 1 ? 664 : 340"
+          :x="pos(points[i])[0]"
           :text-anchor="i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'"
           y="231"
         >
@@ -109,6 +144,16 @@ function track(e) {
           :cy="pos(a)[1]"
           :r="points.length > 65 ? 1 : 2.5"
           fill="currentColor"
+        />
+        <circle
+          v-for="(m, i) in markers"
+          :key="m.cost"
+          :cx="pos([m.cost, m.u])[0]"
+          :cy="pos([m.cost, m.u])[1]"
+          r="6.5"
+          stroke="var(--paper)"
+          stroke-width="2"
+          :fill="['#78948a', '#237a59', '#c56b39'][i]"
         />
         <line
           :x1="pos(mark)[0]"

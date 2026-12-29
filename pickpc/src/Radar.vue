@@ -24,7 +24,18 @@ import {
   setIds,
   data,
 } from './state';
-import { names, scenes, money, clean, round, frontier, choose, initial, trend } from './engine';
+import {
+  names,
+  scenes,
+  money,
+  clean,
+  round,
+  frontier,
+  choose,
+  initial,
+  trend,
+  forecast as evaluateForecast,
+} from './engine';
 import { recommend } from '../../backend/src/build.mjs';
 import { catalog as radarCatalog } from '../../backend/src/catalog.mjs';
 import RadarChart from './RadarChart.vue';
@@ -137,6 +148,13 @@ const series = computed(() => {
     .map((r) => [r.date, r.price]);
 });
 const stats = computed(() => trend(series.value));
+const test = computed(() => (s.sandbox ? null : evaluateForecast(series.value)));
+const lastTrade = computed(() => series.value.at(-1)?.[0]);
+const coverage = computed(() => {
+  const a = Object.values(history).filter((x) => x.length > 1);
+  const fits = a.map((x) => evaluateForecast(x)).filter(Boolean);
+  return { seen: a.length, fits: fits.length, qualified: fits.filter((x) => x.ok).length };
+});
 const change = computed(() => {
   const row = series.value.at(-1);
   if (!row) return null;
@@ -299,12 +317,13 @@ onMounted(() => {
           </div>
           <RadarChart
             v-if="series.length >= 2"
+            :key="[subject.id, days, source, forecast, s.sandbox].join('-')"
             :series="series"
             :future="s.sandbox && forecast && !source ? item.forecast : []"
           />
           <div class="blank" v-else>可用记录不足两条。</div>
           <p v-if="!s.sandbox" class="fine">
-            {{ series.length }} 个实际报价日 · 按观测点排列，缺日不插值。<button
+            {{ series.length }} 个实际报价日 · 按实际日期间隔显示，只能选中有记录的日期。<button
               class="text"
               @click="fillHistory(active.id)"
               :disabled="s.seriesBusy"
@@ -317,6 +336,38 @@ onMounted(() => {
             {{ forecast ? ' · 虚线用近 14 天的斜率外推，未经回测。' : '' }}
           </p>
           <template v-if="!s.sandbox">
+            <details class="priceEvidence">
+              <summary>
+                <span>{{ stats?.advice || '需补充记录' }}</span
+                ><small>{{ test?.ok ? '查看 7 天参考区间' : '不满足预测条件' }}</small>
+              </summary>
+              <p class="fine" v-if="stats">
+                截至 {{ lastTrade }}，区间中位价 {{ money(stats.mid) }}，{{ stats.percentile }}%
+                的观测日价格更低。
+              </p>
+              <p v-if="test" class="fine">
+                按过去 7 个自然日的观测中位数，回测 {{ test.n }} 次，其中
+                {{ test.near }} 次用相邻一天。平均绝对误差 {{ money(test.mae) }}，原价不变的误差
+                {{ money(test.base) }}。
+              </p>
+              <p v-if="test?.ok" class="fine">
+                以最近观测为起点，7 天后的误差参考区间 {{ money(Math.max(0, test.point - test.delta)) }} –
+                {{ money(test.point + test.delta) }}。区间取历史绝对误差九十分位，不能保证未来落在其中。
+              </p>
+              <p v-else class="fine">
+                {{
+                  test
+                    ? '未通过误差或日期覆盖要求，暂不预测。'
+                    : '当前周期回测样本不足。可切换 90 天或联网补取。'
+                }}
+              </p>
+              <p class="fine">
+                全部历史中，{{ coverage.seen }} 款有至少两个报价日，{{ coverage.fits }} 款可回测，{{
+                  coverage.qualified
+                }}
+                款通过区间展示条件。
+              </p>
+            </details>
             <div class="rule"></div>
             <h3>我找到的到手价</h3>
             <p class="fine gapTop">
@@ -549,6 +600,33 @@ onMounted(() => {
   }
   .radar .pagehead .push {
     margin: 0;
+  }
+}
+</style>
+<style scoped>
+.priceEvidence {
+  padding: 13px 15px;
+  background: var(--tint);
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.priceEvidence summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+.priceEvidence summary small {
+  float: right;
+  color: var(--accent);
+  font-weight: 500;
+}
+.priceEvidence p {
+  margin: 10px 0 0;
+}
+@media (max-width: 560px) {
+  .priceEvidence summary small {
+    float: none;
+    display: block;
+    margin: 5px 0 0 18px;
   }
 }
 </style>

@@ -13,7 +13,6 @@ import os
 import re
 import secrets
 import sqlite3
-import subprocess
 import threading
 import webbrowser
 from datetime import date
@@ -337,33 +336,6 @@ def spreadsheet(raw):
         book.close()
 
 
-radar_lock = threading.Lock()
-radar_data = None
-
-
-def radar_snapshot():
-    # Read the team's Node engine without requiring a second listening port.
-    global radar_data
-    with radar_lock:
-        if radar_data and radar_data[0] == date.today():
-            return radar_data[1]
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("AI_", "OPENAI_", "PAPER_"))}
-        result = subprocess.run(
-            ["node", "--no-warnings", str(ROOT / "radar.mjs"), str(USER / "radar-demo.sqlite")],
-            cwd=ROOT,
-            env=env,
-            capture_output=True,
-            timeout=20,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            check=True,
-        )
-        data = json.loads(result.stdout)
-        if not data.get("demo") or not data.get("details"):
-            raise ValueError("样例行情不可用")
-        radar_data = (date.today(), data)
-        return data
-
-
 class Page(BaseHTTPRequestHandler):
     def handle(self):
         try:
@@ -414,11 +386,9 @@ class Page(BaseHTTPRequestHandler):
             return self.send_data({"error": "请打开正确的本机地址并刷新。"}, code=403)
         if self.path == "/api/radar":
             try:
-                return self.send_data(radar_snapshot())
-            except (OSError, subprocess.SubprocessError, ValueError):
-                return self.send_data(
-                    {"error": "请检查 Node.js 24 和同仓 backend 目录。真实渠道查询仍可用。"}, code=503
-                )
+                return self.send_data((DIST / "radar-demo.json").read_bytes())
+            except OSError:
+                return self.send_data({"error": "模拟资料缺失，请重新构建。渠道实价仍可用。"}, code=503)
         if self.path == "/api/data":
             return self.send_data(index())
         if self.path == "/api/sync":

@@ -2,7 +2,7 @@
 
 从团队仓库根目录双击 **启动装机雷达.cmd**，或者进入 pickpc 后执行 npm ci、npm run build，再用 Python 启动服务。新环境需 Node.js 24 和 Python 3.14，先运行 pickpc/安装识图依赖.cmd。Windows 入口复用本机已有实例。
 
-统一入口使用机选的清单、实际渠道快照与约束规则，直接导入同仓 frontend/src/Chart.tsx 和 backend/src/build.mjs。行情雷达的多平台模拟通过 radar.mjs 调用团队 backend/src/market.mjs，使用独立的 radar-demo.sqlite。请保留同仓目录结构。模拟价格不会自动带入真实清单。匹配实际 SKU 后才可重算；无解时提示放宽条件，须用户确认后应用。
+统一入口使用机选的清单、实际渠道快照与约束规则，直接导入同仓 frontend/src/chartMath.ts 和 backend/src/build.mjs。构建时经 radar.mjs 调用团队 backend/src/market.mjs，以仓库报价日期为样例锚点，从临时内存库生成 radar-demo.json。融合版只加载 Vue，不再运行 React 或拉起 Node 子进程。请保留同仓目录结构。模拟价格不会自动带入真实清单。匹配实际 SKU 后才可重算；无解时提示放宽条件，须用户确认后应用。
 
 开发时在本目录运行 npm run dev 监听源文件，另开终端运行 server.py。团队原有的 React 和 Node 开发命令仍可独立运行，未改动它们的入口或数据库。
 
@@ -26,7 +26,7 @@
 
 [Tom’s Hardware 显卡榜](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html) 与 [处理器榜](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html) 取同测试套件的部分数值。同核心显卡对应测试参考，不承诺某台整机实际帧率。CPU 未直接对齐评测的数值为规则分档，仅供排序，不参加实测榜。实测专题依据 [ComputerBase 的两款 RTX 5060 Ti 对照](https://www.computerbase.de/artikel/grafikkarten/nvidia-geforce-rtx-5060-ti-8-gb-test.92401/seite-3)，2025-05-02，驱动 575.94，选取 16 项游戏。来源条件见页面链接。
 
-预算求解在浏览器执行。按板卡、内存、机箱、散热和电源约束对可替换子组合分组，在同一组中剔除更贵又不增益的选项，最后对处理器、显卡及其他组合保留成本与效用前沿。游戏主项中 GPU 按对应测试上界归一化后开方，通用游戏权重 72%，CPU 分档权重 28%。竞技模式提高 CPU 权重至 46%，高画质单机降至 20%。第二用途按 20% 混合，权重是启发式选择，不能推导指定游戏实测帧率。创作、办公与本地模型分别使用不同的目标。方案效用与配置体检是两种不同的指标，规则见 src/engine.js。7 天价格外推使用滚动回测与原价基线对照，样本少或没有优势就不输出预测。中长期等待用手动情景计算。
+预算求解在浏览器执行。按板卡、内存、机箱、散热和电源约束对可替换子组合分组，在同一组中剔除更贵又不增益的选项，最后对处理器、显卡及其他组合保留成本与效用前沿。游戏主项中 GPU 按对应测试上界归一化后开方，通用游戏权重 72%，CPU 分档权重 28%。竞技模式提高 CPU 权重至 46%，高画质单机降至 20%。第二用途按 20% 混合，权重是启发式选择，不能推导指定游戏实测帧率。创作、办公与本地模型分别使用不同的目标。方案效用与配置体检是两种不同的指标，规则见 src/engine.js。7 天价格外推用过去 7 个自然日至少 3 次实际观测的中位数。至少 20 个记录、8 次滚动验证，目标日缺价则取相邻 1 日，两种方法比较同一个实际价格。至少 6 次严格同日命中，近似日期不能超过一半，全体和严格同日误差都优于原价基线才展示区间。区间宽度参考过去绝对误差的第 90 百分位。中长期等待用手动情景计算。
 
 ## 运行环境
 
@@ -43,4 +43,4 @@
 
 ## 授权与参考
 
-前端使用 Vue、React、Three.js、Vite（MIT）、Lucide（ISC 与相应图标许可）、fflate（MIT）。OCR 使用 [RapidOCR](https://github.com/RapidAI/RapidOCR) 及其随包推理资产，具体许可在使用的包内。图示和提示词见 public/图示说明.txt。主机造型、三维渲染、素材和本机规则属于本项目实现。重用先前自有项目的 Windows 子进程托管与模型启动代码。参考过 [pc-part-dataset](https://github.com/docyx/pc-part-dataset) 与 [OR-Tools](https://github.com/google/or-tools) 的分类和约束求解思路，没有使用这两个项目的代码或报价数据。数据供本地评估，公开发布前需另核对报价、实测与素材再分发范围。
+前端使用 Vue、Three.js、Vite（MIT）、Lucide（ISC 与相应图标许可）、fflate（MIT）。OCR 使用 [RapidOCR](https://github.com/RapidAI/RapidOCR) 及其随包推理资产，具体许可在使用的包内。图示和提示词见 public/图示说明.txt。主机造型、三维渲染、素材和本机规则属于本项目实现。重用先前自有项目的 Windows 子进程托管与模型启动代码。参考过 [pc-part-dataset](https://github.com/docyx/pc-part-dataset) 与 [OR-Tools](https://github.com/google/or-tools) 的分类和约束求解思路，没有使用这两个项目的代码或报价数据。数据供本地评估，公开发布前需另核对报价、实测与素材再分发范围。

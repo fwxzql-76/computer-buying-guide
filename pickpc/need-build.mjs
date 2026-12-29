@@ -8,15 +8,22 @@ const changes = (p) => {
   const info = statSync(p)
   if (!info.isDirectory()) return info.mtimeMs > built
   return readdirSync(p)
-    .filter((n) => !n.includes('baiduyun'))
+    .filter((n) => !n.startsWith('.') && !/\.(tmp|swp|bak)$/i.test(n))
     .some((n) => changes(join(p, n)))
 }
 const shared = [
-  '../frontend/src/Chart.tsx',
+  '../frontend/src/chartMath.ts',
+  'radar.mjs',
+  'data/quotes.json',
+  '../backend/src/market.mjs',
+  '../backend/src/demo-source.mjs',
   '../frontend/src/api.ts',
   '../backend/src/build.mjs',
   '../backend/src/catalog.mjs',
 ]
 if (!existsSync('node_modules/.package-lock.json') || changes('package-lock.json')) process.exitCode = 2
-else if (['src', 'public', 'index.html', 'vite.config.js', 'package.json', ...shared].some(changes))
+else if (
+  !existsSync('dist/radar-demo.json') ||
+  ['src', 'public', 'index.html', 'vite.config.js', 'package.json', ...shared].some(changes)
+)
   process.exitCode = 1

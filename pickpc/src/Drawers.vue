@@ -572,7 +572,8 @@ function apply(m) {
           <b>{{ prices.advice }}</b>　低点 {{ money(prices.low) }} · 中位 {{ money(prices.mid) }} · 高点
           {{ money(prices.high) }}。{{ prices.percentile }}% 的观测日低于最新记录。
           <p v-if="fc">
-            7 天滚动回测 {{ fc.n }} 次，七点中位法平均绝对误差 {{ money(fc.mae) }}，按原价不变为
+            7 天滚动回测 {{ fc.n }} 次（其中 {{ fc.near }} 次使用相邻一天的实际记录），最近 7 个自然日有
+            {{ fc.observed }} 条报价。中位法平均绝对误差 {{ money(fc.mae) }}，按原价不变为
             {{ money(fc.base) }}。{{
               fc.ok
                 ? '以过去误差九十分位作示意，七天后区间 ' +
@@ -580,7 +581,7 @@ function apply(m) {
                   ' 至 ' +
                   money(fc.point + fc.delta) +
                   '，并非概率保证。'
-                : '没有可靠的预测优势，不建议据此押注降价。'
+                : '未通过误差和日期覆盖要求，暂不预测。'
             }}
           </p>
           <p v-else>可回测样本不足，暂不预测。可在决策模拟里试算等待成本。</p>
