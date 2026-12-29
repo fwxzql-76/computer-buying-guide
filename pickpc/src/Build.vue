@@ -10,6 +10,7 @@ import { defineAsyncComponent, ref, shallowRef, computed, watch, nextTick } from
 import {
   desk,
   o,
+  budgetFloor,
   s,
   go,
   start,
@@ -209,7 +210,12 @@ const needs = computed(() =>
     o.prefer ? '偏好 ' + o.prefer : '',
   ].filter(Boolean)
 );
-const costPercent = computed(() => (amount.value / Math.max(1, +o.budget)) * 100);
+const gpuShare = computed(() => {
+  if (!parts.value.gpu) return '使用核显，省去独立显卡';
+  if (own.value.gpu) return '沿用原显卡，无需再买';
+  if (!parts.value.gpu.price || !amount.value) return '显卡价格待核对';
+  return '显卡占采购额 ' + Math.round((parts.value.gpu.price / amount.value) * 100) + '%';
+});
 const choices = computed(() => front.value.list.filter((x) => x.cost > +o.budget));
 function why(k) {
   const p = parts.value,
@@ -280,7 +286,7 @@ const reasons = computed(() => {
         >
           <Activity />清单比价</button
         ><button class="text" @click="go('upgrade')"><Wrench />旧机升级</button
-        ><button class="outline" @click="blank"><Plus />从空清单开始</button
+        ><button class="outline" @click="blank"><Plus />{{ narrow ? '新建清单' : '从空清单开始' }}</button
         ><button class="soft" @click="go('check')"><ScanLine />导入报价</button>
       </div>
     </div>
@@ -306,15 +312,16 @@ const reasons = computed(() => {
     <div class="work" :class="{ auto: s.page === 'auto' }">
       <section class="toolpanel" v-if="s.page === 'auto' && (!narrow || mobileTab === 'needs')">
         <label v-if="narrow" class="row"
-          >整机预算（元）<input
+          >{{ budgetFloor ? '整机预算' : '新增预算' }}（元）<input
             type="number"
             aria-label="输入预算上限"
             class="push"
             v-model.number="o.budget"
-            min="500"
+            step="0.01"
+            :min="budgetFloor"
             max="100000"
             @input="s.explicitBudget = true"
-            @change="o.budget = Math.max(500, Math.min(100000, +o.budget))"
+            @change="o.budget = Math.max(budgetFloor, Math.min(100000, Math.round(+o.budget * 100) / 100))"
         /></label>
         <div class="row">
           <h3>装机需求</h3>
@@ -556,28 +563,30 @@ const reasons = computed(() => {
         <div class="billBudget">
           <div class="row">
             <label
-              >预算 ¥
+              >{{ budgetFloor ? '预算' : '新增预算' }} ¥
               <input
                 aria-label="调整预算金额"
                 type="number"
-                min="500"
+                :min="budgetFloor"
                 max="100000"
-                step="100"
+                step="0.01"
                 v-model.number="o.budget"
                 @input="s.explicitBudget = true"
-                @change="o.budget = Math.max(500, Math.min(100000, +o.budget))"
+                @change="
+                  o.budget = Math.max(budgetFloor, Math.min(100000, Math.round(+o.budget * 100) / 100))
+                "
             /></label>
             <span class="push">{{ o.use === 1 ? '办公' : resolutions[o.res] + ' · ' + scenes[o.use] }}</span>
           </div>
           <input
             type="range"
             aria-label="预算"
-            min="2000"
+            :min="budgetFloor ? 2000 : 0"
             max="25000"
             step="100"
             v-model.number="o.budget"
             @input="s.explicitBudget = true"
-            :style="{ '--fill': percent(o.budget, 2000, 25000) }"
+            :style="{ '--fill': percent(o.budget, budgetFloor ? 2000 : 0, 25000) }"
           />
           <div class="row pills" v-if="!s.edit">
             <button v-for="(t, i) in styles" :class="{ active: o.style === i }" @click="fast(i)">
@@ -647,7 +656,7 @@ const reasons = computed(() => {
             <div>
               <span>采购参考合计</span><strong>{{ money(amount) }}</strong>
             </div>
-            <b :class="{ negative: costPercent > 100 }"
+            <b :class="{ negative: amount > o.budget }"
               >{{ amount <= o.budget ? '剩余 ' : '超出 ' }}{{ money(Math.abs(o.budget - amount)) }}</b
             >
           </div>
@@ -666,13 +675,7 @@ const reasons = computed(() => {
           </div>
           <div v-else class="guide">
             <template v-if="!desk.expert && parts.cpu && !report.missing.length">
-              <b>{{
-                parts.gpu
-                  ? '显卡占采购额 ' +
-                    Math.round(((own.gpu ? 0 : parts.gpu.price) / Math.max(1, amount)) * 100) +
-                    '%'
-                  : '使用核显，省去独立显卡'
-              }}</b>
+              <b>{{ gpuShare }}</b>
               <span v-if="parts.gpu">　{{ parts.gpu.code }}</span>
               <p v-if="parts.ram?.quantity === 2">含两条同型号内存，请下单前核实套条和主板支持。</p>
               <p v-else-if="o.use === 3">显存和软件环境都要核对，尤其是 CUDA 支持。</p>
@@ -700,11 +703,7 @@ const reasons = computed(() => {
               {{ money(minimum) }}。
             </p>
             <p v-if="parts.gpu">
-              显卡占采购预算
-              {{ Math.round(((own.gpu ? 0 : parts.gpu.price) / Math.max(1, amount)) * 100) }}%，{{
-                parts.gpu.length
-              }}
-              mm 卡长在 {{ parts.case.limit }} mm 的上限内，理论余量
+              {{ gpuShare }}。{{ parts.gpu.length }} mm 卡长在 {{ parts.case.limit }} mm 的上限内，理论余量
               {{ round(parts.case.limit - parts.gpu.length) }} mm，前置冷排等可能占用空间。
             </p>
             <p>

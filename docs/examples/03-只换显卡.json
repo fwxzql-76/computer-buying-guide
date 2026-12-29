@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "items": {
+    "mb": "mb-815ac99da5",
+    "ram": "ram-bcebc51866",
+    "cooler": "cooler-7519f3e34a",
+    "case": "case-df135752fa",
+    "psu": "psu-e6c252ed29",
+    "ssd": "ssd-5451181d2b",
+    "cpu": "cpu-b5ec219953",
+    "gpu": "gpu-cf71f3623f"
+  },
+  "budget": 3500,
+  "use": 0,
+  "res": 1,
+  "owned": {
+    "cpu": "cpu-b5ec219953",
+    "mb": "mb-815ac99da5",
+    "ram": "ram-bcebc51866",
+    "case": "case-df135752fa",
+    "psu": "psu-e6c252ed29",
+    "cooler": "cooler-7519f3e34a",
+    "ssd": "ssd-5451181d2b"
+  }
+}

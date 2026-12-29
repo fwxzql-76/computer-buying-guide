@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "items": {
+    "mb": "mb-815ac99da5",
+    "ram": "ram-f8b4e2f14c",
+    "cooler": "cooler-aeaec650c5",
+    "case": "case-897e6f1d61",
+    "psu": "psu-e6c252ed29",
+    "ssd": "ssd-d392c083cc",
+    "cpu": "cpu-161fb4102b",
+    "gpu": "gpu-dd88b62597"
+  },
+  "budget": 8000,
+  "use": 0,
+  "res": 1,
+  "owned": {}
+}

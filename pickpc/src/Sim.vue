@@ -4,6 +4,7 @@ import { percent } from './input.js';
 import { ref, computed, watch } from 'vue';
 import {
   o,
+  budgetFloor,
   s,
   data,
   parts,
@@ -42,15 +43,17 @@ import {
 import { profileLabels, metric, landmarks, verdict, opportunity, explainTrade } from './decision.js';
 const tabs = ['预算变化', '预算压力测试', '历史回放', '持有成本', '现在买还是等'];
 const exact = ref(false);
-s.sim = Math.min(100000 - o.budget, Math.max(500 - o.budget, +s.sim || 0));
-const sliderMin = computed(() => Math.max(-6000, 500 - o.budget));
+s.sim = Math.min(100000 - o.budget, Math.max(budgetFloor.value - o.budget, +s.sim || 0));
+const sliderMin = computed(() => Math.max(-6000, budgetFloor.value - o.budget));
 const sliderMax = computed(() => Math.min(8000, 100000 - o.budget));
 const changed = computed(() => choose(front.value, cap.value, exact.value ? 2 : o.style));
 const point = computed(() => front.value.list.map((x) => [x.cost, round(x.u)]));
 const profile = computed(() => profileLabels[o.use]);
 const oldScore = computed(() => metric(parts.value, o));
 const newScore = computed(() => metric(changed.value?.parts || {}, o));
-const cap = computed(() => Math.min(100000, Math.max(500, +o.budget + (+s.sim || 0))));
+const cap = computed(() =>
+  Math.min(100000, Math.max(budgetFloor.value, Math.round((+o.budget + (+s.sim || 0)) * 100) / 100))
+);
 const steps = computed(() => landmarks(front.value.list, Math.max(o.budget, cap.value)));
 const better = computed(() => opportunity(front.value.list, parts.value, changed.value, cap.value, o));
 function useStep(cost) {
@@ -184,7 +187,7 @@ const waitFields = {
           <div class="row pills gapTop">
             <button
               v-for="v in [-2000, -1000, 500, 1000, 2000]"
-              :disabled="+o.budget + v < 500 || +o.budget + v > 100000"
+              :disabled="+o.budget + v < budgetFloor || +o.budget + v > 100000"
               :class="{ active: s.sim === v }"
               @click="s.sim = v"
             >
@@ -206,9 +209,10 @@ const waitFields = {
             >自定义差额<input
               type="number"
               v-model.number="s.sim"
-              :min="500 - o.budget"
+              :min="budgetFloor - o.budget"
+              step="0.01"
               :max="100000 - o.budget"
-              @change="s.sim = Math.min(100000 - o.budget, Math.max(500 - o.budget, +s.sim))"
+              @change="s.sim = Math.round((cap - o.budget) * 100) / 100"
             />
             元</label
           >

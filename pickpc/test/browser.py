@@ -426,6 +426,59 @@ def checks(page, root, t, scratch):
         page.reload()
         expect(page.get_by_text("验收 A", exact=True).first).to_be_visible()
         verify(page.get_by_text("验收 B", exact=True).count() > 0, "刷新后版本仍在")
+        # Replay real exported lists against the receiving browser's own prices.
+        demos = ROOT.parent / "docs" / "examples"
+        for filename, expected, owned in [
+            ("01-八千元游戏主机", 8, 0),
+            ("02-显卡过长", 10, 0),
+            ("03-只换显卡", 8, 7),
+        ]:
+            sample = demos / (filename + ".json")
+            obj = json.loads(sample.read_bytes())
+            loc("main input[type=file]").set_input_files(sample)
+            expect(loc(".billrow").first).to_be_visible()
+            click("导出")
+            with page.expect_download() as downloaded:
+                click("分享 JSON")
+            repeated = json.loads(downloaded.value.path().read_bytes())
+            verify(
+                obj == repeated and len(obj["items"]) == expected and len(obj["owned"]) == owned,
+                filename + " 导入再分享时保留型号、预算和已有标记",
+            )
+            if filename.startswith("02"):
+                expect(loc(".fitLegend")).to_contain_text("超出 23 mm")
+            nav("saved")
+
+        def import_share(value):
+            loc("main input[type=file]").set_input_files(
+                {"name": "reuse.json", "mimeType": "application/json", "buffer": json.dumps(value).encode()}
+            )
+
+        # A small CPU swap must not be rounded up to a full-machine budget.
+        swap = json.loads((demos / "01-八千元游戏主机.json").read_bytes())
+        swap["items"]["cpu"] = "cpu-20ab800960"
+        swap["owned"] = {k: v for k, v in swap["items"].items() if k != "cpu"}
+        swap.update(budget=490.25, use=1)
+        import_share(swap)
+        cap = page.get_by_label("调整预算金额")
+        expect(cap).to_have_value("490.25")
+        verify(
+            amount() == 485 and "5.25" in loc(".costbar").inner_text(),
+            "已有七件时保留低于五百元的新增预算和分角",
+        )
+        verify("沿用原显卡，无需再买" in loc(".bill").inner_text(), "复用显卡不显示零占比")
+        cap.fill("490.50")
+        cap.press("Tab")
+        verify(float(cap.input_value()) == 490.5, "小额升级修改预算后不跳回整机下限")
+        nav("sim")
+        click("预算变化")
+        loc(".page-sim input[type=number]").first.fill("0")
+        expect(loc("main")).to_contain_text("新预算 ¥490.5")
+        verify("当前预算 ¥490.5" in loc("main").inner_text(), "零差额模拟不把小额预算提高到五百")
+        nav("saved")
+        import_share({**swap, "budget": 490.253})
+        expect(loc(".toast")).to_contain_text("分享文件的预算无效")
+        verify(loc(".page-saved").is_visible(), "异常分享文件先校验再应用，保留当前工作台")
         loc("input[type=file]").set_input_files(
             {"name": "recipe.json", "mimeType": "application/json", "buffer": js}
         )

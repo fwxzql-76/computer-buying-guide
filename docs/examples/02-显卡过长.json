@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "items": {
+    "mb": "mb-f04a1e16e1",
+    "ram": "ram-04c2f0ee33-x2",
+    "cooler": "cooler-775ff0fb3c",
+    "case": "case-bd8c88894e",
+    "psu": "psu-d45338ba45",
+    "ssd": "ssd-cb312cde7c",
+    "monitor": "monitor-2a5bee2dfc",
+    "hdd": "hdd-7ccbeab85a",
+    "cpu": "cpu-b2e0b1df48",
+    "gpu": "gpu-29e823eb1d"
+  },
+  "budget": 25000,
+  "use": 0,
+  "res": 1,
+  "owned": {}
+}

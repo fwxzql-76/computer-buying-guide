@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue';
 import {
   s,
   o,
+  budgetFloor,
   desk,
   data,
   go,
@@ -158,15 +159,15 @@ const hotspots = [
             </button>
           </div>
           <div class="budget">
-            <b>整机预算</b>
+            <b>{{ budgetFloor ? '整机预算' : '新增预算' }}</b>
             <div>
               <span>¥</span
               ><input
-                aria-label="整机预算"
+                :aria-label="budgetFloor ? '整机预算' : '新增预算'"
                 type="number"
-                min="500"
+                :min="budgetFloor"
                 max="100000"
-                step="100"
+                step="0.01"
                 v-model.number="o.budget"
                 @input="s.explicitBudget = true"
               />
@@ -175,7 +176,7 @@ const hotspots = [
           </div>
           <input
             type="range"
-            min="2000"
+            :min="budgetFloor ? 2000 : 0"
             max="25000"
             step="100"
             :value="o.budget"
@@ -184,9 +185,11 @@ const hotspots = [
               o.budget = +$event.target.value;
               s.explicitBudget = true;
             "
-            :style="{ '--fill': percent(o.budget, 2000, 25000) }"
+            :style="{ '--fill': percent(o.budget, budgetFloor ? 2000 : 0, 25000) }"
           />
-          <div class="scale"><span>¥2,000</span><span>¥25,000</span></div>
+          <div class="scale">
+            <span>{{ budgetFloor ? '¥2,000' : '¥0' }}</span><span>¥25,000</span>
+          </div>
           <form class="wish" @submit.prevent="start">
             <input
               v-model="s.q"

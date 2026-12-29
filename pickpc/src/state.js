@@ -107,6 +107,8 @@ export const o = reactive({ ...initial }),
   manual = ref({}),
   locks = ref({}),
   own = ref({})
+// Reusing hardware changes the budget from a full build to the additional purchase.
+export const budgetFloor = computed(() => (Object.keys(own.value).length ? 0 : 500))
 export const today = ref(localDate())
 export function refreshDate() {
   today.value = localDate()
@@ -276,7 +278,7 @@ function route() {
 window.addEventListener('hashchange', route)
 export function openBudget(change = 2000) {
   s.simTab = '预算变化'
-  s.sim = Math.min(100000 - o.budget, Math.max(500 - o.budget, change))
+  s.sim = Math.min(100000 - o.budget, Math.max(budgetFloor.value - o.budget, change))
   go('sim')
 }
 export function go(page) {
@@ -409,7 +411,8 @@ export function start() {
   if (s.q.trim() && !Object.keys(change).length)
     return note('没有识别出条件。请改写需求，或清空文字后使用表单。')
   const budget = change.budget ?? o.budget
-  if (!(budget >= 500 && budget <= 100000)) return note('请设置 500 到 100,000 元之间的预算')
+  if (!validUnit(budget, true) || budget < budgetFloor.value || budget > 100000)
+    return note('请设置 ' + budgetFloor.value + ' 到 100,000 元之间的预算，最多两位小数')
   remember()
   if (change.use != null) selectUse(change.use)
   Object.assign(o, change)
@@ -660,13 +663,21 @@ export function importBuild(x) {
     Object.entries(held).some(([k, v]) => !cats.includes(k) || !v || x.items[k] !== v)
   )
     throw Error('已有配件与型号不符，未改动清单。')
+  const min = Object.keys(held).length ? 0 : 500
+  if (
+    x.budget !== undefined &&
+    (!Number.isFinite(x.budget) || !validUnit(x.budget, true) || x.budget < min || x.budget > 100000)
+  )
+    throw Error('分享文件的预算无效，未改动清单。')
   blank()
+  s.q = ''
+  s.explicitBudget = false
   Object.assign(o, initial)
   if ([0, 1, 2].includes(x.res)) o.res = x.res
   locks.value = { ...held }
   own.value = { ...held }
   manual.value = { ...x.items }
   o.monitor = !!x.items.monitor
-  if (Number.isFinite(x.budget) && x.budget >= 500 && x.budget <= 100000) o.budget = x.budget
+  if (x.budget !== undefined) o.budget = x.budget
   if ([0, 1, 2, 3].includes(x.use)) o.use = x.use
 }
