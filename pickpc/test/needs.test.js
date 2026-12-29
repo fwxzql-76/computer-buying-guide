@@ -1,0 +1,113 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { parseWish, inventory, frontier, choose, initial, conflicts, benefit, assess } from '../src/engine.js'
+import { describeNeeds } from '../src/needs.js'
+import { parseQuote, inquiry } from '../src/quotes.js'
+const data = (f) => JSON.parse(readFileSync('data/' + f + '.json'))
+const items = inventory({ ...data('quotes'), rules: data('rules') })
+const solve = (options) => {
+  const o = { ...initial, ...options }
+  return choose(frontier(items, o), o.budget)
+}
+test('Chinese quantities, shorthand and thousands separators', () => {
+  for (const [t, n] of [
+    ['七千', 7000],
+    ['一万五', 15000],
+    ['两千五百块', 2500],
+    ['预算六千五', 6500],
+    ['7,500 元', 7500],
+    ['1.5万', 15000],
+    ['一万二千三百四十五元', 12345],
+    ['8500玩游戏', 8500],
+    ['预算 6.5k', 6500],
+    ['预算八千五百', 8500],
+  ])
+    assert.equal(parseWish(t).budget, n, t)
+})
+test('explicit 2K and 4K budgets never alter screen resolution', () => {
+  for (const n of [2, 4]) {
+    const x = parseWish('预算 ' + n + 'K 办公')
+    assert.equal(x.budget, n * 1000)
+    assert.equal(x.res, undefined)
+    assert.ok(!solve(x) || solve(x).cost <= n * 1000)
+  }
+  assert.equal(parseWish('预算 4K，2K 游戏').res, 1)
+  assert.equal(parseWish('4K 剪辑').budget, undefined)
+  assert.equal(parseWish('8千 4K 剪辑').res, 2)
+  assert.equal(parseWish('预算 6000，最多花 7000').budget, undefined)
+})
+test('models and screen dimensions are never silently used as budgets', () => {
+  for (const t of [
+    'RTX 5070',
+    '5060 Ti 16G',
+    '显卡 4060',
+    'DDR5 6000',
+    '1080p 游戏',
+    'i5-12400F',
+    '电源 750W',
+    '2K 游戏，144 帧',
+  ])
+    assert.equal(parseWish(t).budget, undefined, t)
+})
+test('negated options remain off and excluded CPU brand never appears', () => {
+  const w = parseWish('预算4500 办公不玩游戏，不要白色，不需要Wi-Fi，不要光追，不含显示器')
+  assert.equal(w.use, 1)
+  for (const k of ['white', 'wifi', 'rt', 'monitor']) assert.equal(w[k], false, k)
+  assert.equal(solve(w).parts.gpu, undefined)
+  const r = solve(parseWish('不要 AMD，想用 N 卡，预算 12000'))
+  assert.equal(r.parts.cpu.brand, 'Intel')
+  assert.match(r.parts.gpu.chip, /^RTX/)
+  assert.ok(!/false|true|[{}]/.test(describeNeeds(w).join()))
+})
+test('secondary use and game-specific priorities survive classification', () => {
+  const w = parseWish('写代码，偶尔玩黑神话，已有显示器')
+  assert.equal(w.workload, 'code')
+  assert.equal(w.secondary, 0)
+  assert.equal(w.monitor, false)
+  const a = parseWish('预算 8000 三角洲'),
+    b = parseWish('预算 8000 黑神话')
+  assert.equal(a.workload, 'esports')
+  assert.equal(b.workload, 'aaa')
+  const r = solve(a)
+  assert.notEqual(benefit(r.parts, { ...initial, ...a }).score, benefit(r.parts, { ...initial, ...b }).score)
+  assert.ok(parseWish('我有一张 RTX 5060 显卡，预算6000').unsupported)
+})
+test('AI defaults to CUDA, allows explicit alternative', () => {
+  const v = solve({ ...parseWish('预算 16000 本地AI 16G显存') })
+  assert.ok(v.parts.gpu.chip.startsWith('RTX'))
+  assert.ok(v.parts.gpu.vram >= 16)
+  const a = solve({ use: 3, cuda: false, gpuBrand: 'RX', budget: 20000 })
+  assert.ok(a.parts.gpu.chip.startsWith('RX'))
+  assert.ok(conflicts(a.parts, { ...initial, use: 3 }).errors.some((e) => e.s.includes('CUDA')))
+})
+test('single modules trigger advisory and missing components have Chinese names', () => {
+  const ram = items.find((x) => x.cat === 'ram' && x.verified && !x.kit)
+  assert.ok(conflicts({ ram }).warnings.some((s) => s.includes('单条')))
+  assert.ok(assess({}, initial).missing.includes('电源'))
+})
+test('order ID or timestamp never substitutes for a total price', () => {
+  for (const t of [
+    '报价单号 20261229',
+    '报价 2026-12-29',
+    '订单 20261229',
+    '商家报价 单号20261229',
+    '日期：2026/12/29',
+  ])
+    assert.equal(parseQuote(t).total, '', t)
+  const q = parseQuote('商家报价 单号20261229\nCPU i5-12400F\n主板 华硕 B550M-K\n电源 750W\n总价 7999')
+  assert.equal(q.total, 7999)
+  assert.equal(q.items.length, 3)
+  assert.equal(parseQuote(q.items.join('\n')).total, '')
+  assert.equal(parseQuote('合计 ￥9,099.50 元').total, 9099.5)
+  assert.ok(parseQuote('合计 5000\n总价 5200').problem)
+  assert.equal(parseQuote('商家总价 199999').total, '')
+})
+test('quote input limits and checklist preserve relevant details only', () => {
+  assert.throws(() => parseQuote('   '))
+  assert.throws(() => parseQuote('型号\n'.repeat(51)))
+  const q = parseQuote('订单号123456\n电源 750W\n总价 7000')
+  const content = inquiry(q.items, ['核对品牌', '核对品牌'])
+  assert.ok(content.includes('750W') && !content.includes('123456'))
+  assert.equal(content.match(/核对品牌/g).length, 1)
+})

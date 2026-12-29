@@ -1,4 +1,6 @@
 <script setup>
+import NeedsPreview from './NeedsPreview.vue';
+import { profiles } from './needs.js';
 import { defineAsyncComponent, ref, computed, watch } from 'vue';
 import {
   desk,
@@ -6,7 +8,8 @@ import {
   s,
   go,
   start,
-  solve,
+  unlockAll,
+  selectUse,
   blank,
   setAuto,
   reset,
@@ -72,8 +75,7 @@ function fast(i) {
   modify();
 }
 function onUse(i) {
-  o.use = i;
-  if (i !== 1) o.integrated = false;
+  selectUse(i);
   modify();
 }
 function compensate() {
@@ -120,6 +122,9 @@ const kitChoices = computed(() =>
 const needs = computed(() =>
   [
     o.monitor ? '含显示器' : '仅主机',
+    profiles[o.workload]?.label,
+    o.secondary >= 0 ? '兼顾' + scenes[o.secondary] : '',
+    o.use === 3 && o.cuda ? 'CUDA' : '',
     o.ram + 'GB 内存起',
     o.ssd + 'GB 固态起',
     o.wifi ? 'Wi-Fi' : '',
@@ -218,15 +223,38 @@ const reasons = computed(() => {
           <textarea
             rows="2"
             v-model="s.q"
+            aria-label="用文字填写装机需求"
             placeholder="例如 8500 玩游戏，白色海景房，32G 内存"
             maxlength="200"
           ></textarea
           ><button class="soft full">识别并生成 <ArrowRight /></button>
         </form>
+        <NeedsPreview />
         <div class="eyeline">常用场景</div>
         <div class="two pills">
           <button v-for="(t, i) in scenes" :class="{ active: o.use === i }" @click="onUse(i)">{{ t }}</button>
         </div>
+        <label class="column gapTop"
+          >具体用途
+          <select v-model="o.workload" @change="modify">
+            <option value="">通用</option>
+            <option
+              v-for="[key, v] in Object.entries(profiles).filter(([, p]) => p.use === o.use)"
+              :value="key"
+            >
+              {{ v.label }}
+            </option>
+          </select>
+        </label>
+        <label v-if="o.use === 3" class="gapTop"
+          ><input type="checkbox" v-model="o.cuda" @change="modify" />需要 NVIDIA CUDA</label
+        >
+        <label class="column gapTop"
+          >兼顾的用途<select v-model="o.secondary" @change="modify">
+            <option :value="-1">只考虑主要用途</option>
+            <option v-for="(v, i) in scenes" :value="i" :disabled="i === o.use">{{ v }}</option>
+          </select></label
+        >
         <div class="eyeline">显示分辨率</div>
         <div class="pills row">
           <button
@@ -382,6 +410,7 @@ const reasons = computed(() => {
                 max="100000"
                 step="100"
                 v-model.number="o.budget"
+                @input="s.explicitBudget = true"
                 @change="o.budget = Math.max(500, Math.min(100000, +o.budget))"
             /></label>
             <span class="push">{{ o.use === 1 ? '办公' : resolutions[o.res] + ' · ' + scenes[o.use] }}</span>
@@ -393,6 +422,7 @@ const reasons = computed(() => {
             max="25000"
             step="100"
             v-model.number="o.budget"
+            @input="s.explicitBudget = true"
             :style="{ '--fill': Math.min(100, Math.max(0, (o.budget - 2000) / 230)) + '%' }"
           />
           <div class="row pills" v-if="!s.edit">
@@ -408,17 +438,12 @@ const reasons = computed(() => {
         <div class="row">
           <button @click="back()" :disabled="!s.undo.length" class="text"><RotateCcw />撤销</button
           ><button @click="back(true)" :disabled="!s.redo.length" class="text"><RotateCw />重做</button
-          ><button
-            v-if="Object.keys(locks).length"
-            class="text push"
-            @click="
-              remember();
-              locks = {};
-              own = {};
-            "
-          >
-            解除全部锁定</button
+          ><button v-if="Object.keys(locks).length" class="text push" @click="unlockAll">解除全部锁定</button
           ><small v-else class="push">{{ data.date }} · 渠道未税，非最终售价</small>
+        </div>
+        <div class="guide" v-if="!s.edit && profiles[o.workload]?.use === o.use">
+          <b>{{ profiles[o.workload].label }}</b
+          >　{{ profiles[o.workload].hint }}
         </div>
         <div v-if="!s.edit && (o.integrated || o.ddr)" class="lockline">
           <button v-if="o.integrated" @click="o.integrated = false">仅核显 <X /></button

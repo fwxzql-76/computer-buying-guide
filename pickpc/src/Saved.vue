@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, markRaw } from 'vue';
 import {
   data,
   s,
@@ -56,7 +56,7 @@ async function refresh() {
     }
     if (response.state === 'ok') {
       const v = await api('data');
-      data.value = v;
+      data.value = markRaw(v);
       Object.assign(history, v.history);
       sync.value = '已同步至 ' + v.date + '，成功读取 ' + response.count + ' 条有价记录。';
     } else sync.value = response.message;

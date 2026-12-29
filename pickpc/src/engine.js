@@ -1,3 +1,4 @@
+import { findMoney, intent, profiles } from './needs.js'
 export const names = {
   cpu: '处理器',
   gpu: '显卡',
@@ -17,6 +18,9 @@ export const resolutions = ['1080p', '2K', '4K']
 export const initial = {
   budget: 8000,
   use: 0,
+  workload: '',
+  secondary: -1,
+  cuda: true,
   res: 1,
   monitor: false,
   wifi: false,
@@ -95,35 +99,22 @@ export function matchQuery(x, s) {
     )
 }
 export function parseWish(s) {
-  const t = s.replace(/[，。]/g, ' ').toLowerCase(),
-    o = {}
-  const cash = t.match(/(?:预算|大约|大概|^|\s)\s*([1-9]\d*\.?\d*)\s*(千|万|k)(?!屏|游戏|分辨率)/)
-  const direct = t.match(
-    /(?:预算|总价|花|准备|控制在)\D{0,5}(\d{4,5})|(\d{4,5})\s*(?:块|元|左右|以内)|^\s*(\d{4,5})(?![a-z\d])/
+  const price = findMoney(s)
+  const request = intent(price.text)
+  const t = request.text.replace(/[，。]/g, ' '),
+    o = { ...request.flags }
+  if (price.conflict != null) return { unsupported: '发现多个预算金额，请保留一个总预算，或直接填写数字。' }
+  if (price.budget != null) o.budget = price.budget
+  if (
+    /(?:我有|已有|已经有|手上有|自带|复用|保留).{0,16}(?:显卡|rtx|rx\s*\d|内存|主板|处理器|cpu|硬盘|电源|机箱)/i.test(
+      s
+    )
   )
-  if (direct && !/^\s*(?:50[5-9]0|40[6-9]0|90[67]0|30[5-9]0)\s*(?:ti|xt|gre|\d{1,2}\s*g)/.test(t))
-    o.budget = +(direct[1] || direct[2] || direct[3])
-  else if (cash && !['2k', '4k'].includes(cash[1] + cash[2]))
-    o.budget = +cash[1] * (cash[2] === '万' ? 10000 : 1000)
-  else if (/一万|八千|六千|五千|三千/.test(t))
-    o.budget = /一万/.test(t)
-      ? 10000
-      : /八千/.test(t)
-        ? 8000
-        : /六千/.test(t)
-          ? 6000
-          : /五千/.test(t)
-            ? 5000
-            : 3000
-  const main = t.split(/偶尔|兼顾|其次|有时/)[0]
-  const uses = [
-    /游戏|3a|黑神话|永劫|lol|瓦罗兰特|cs2|高帧|吃鸡|三角洲|电竞|fps/,
-    /办公|学习|上网课|写代码|上网|编程|文档/,
-    /剪辑|剪片|渲染|建模|影视|创作|剪视频|设计|blender|premiere|ps\b/,
-    /ai|模型|大语言|推理|深度学习|机器学习|stable diffusion|训练/,
-  ]
-  let u = uses.findIndex((x) => x.test(main))
-  if (u >= 0) o.use = u
+    return { unsupported: '已有配件需要核对具体型号，去「升级旧电脑」勾选保留项，避免重复计费。' }
+  if (/(?:预算|总价).*(?:至|到|[-~])\s*\d{3,}/.test(s) && !/(?:i[3579]|r[3579]|rtx|rx)-\d/i.test(s))
+    return { unsupported: '预算范围请按最高可接受金额填写。' }
+  if (price.budget == null && /(?:预算|总价)\s*(?:为|约|是|在)?\s*[\d一二两三四五六七八九十]/.test(t))
+    return { unsupported: '没读懂预算，请用数字填写，例如 6000 元。' }
   if (/1080|(?:^|\D)[24]k|1440|2160/.test(t))
     o.res = /(?:^|\D)4k|2160/.test(t) ? 2 : /(?:^|\D)2k|1440/.test(t) ? 1 : 0
   if (/显示器|屏幕|只要主机|仅主机/.test(t))
@@ -138,7 +129,7 @@ export function parseWish(s) {
   if (o.white) o.black = false
   if (/海景/.test(t)) {
     o.glass = true
-    if (!/黑色/.test(t)) {
+    if (!/黑色/.test(t) && !o.black) {
       o.white = true
       o.black = false
     }
@@ -147,8 +138,10 @@ export function parseWish(s) {
   if (/光追/.test(t)) o.rt = !/不开光追/.test(t)
   if (/英特尔|intel|锐龙|amd|am5/i.test(t))
     o.platform = /intel|英特尔/i.test(t) ? 'Intel' : /am5/.test(t) ? 'AM5' : 'AMD'
-  if (/英伟达|n卡|nvidia|cuda/.test(t)) o.gpuBrand = 'RTX'
-  if (/a卡/.test(t)) o.gpuBrand = 'RX'
+  if (/英伟达|n\s*卡|nvidia|cuda/.test(t)) o.gpuBrand = 'RTX'
+  if (/a\s*卡/.test(t)) o.gpuBrand = 'RX'
+  if (/cuda/.test(t)) o.cuda = true
+  if (o.gpuBrand === 'RX' || /rocm|vulkan/.test(t)) o.cuda = false
   const disk = t.match(/(?:^|\D)([124])\s*t(?:b|\b|固态|硬盘)/),
     m = t.match(/(?:内存|ram)\s*(16|32|64)\s*g|(16|32|64)\s*g(?:b)?\s*内存/),
     v = t.match(/显存\s*(8|12|16)\s*g|(8|12|16)\s*g(?:b)?\s*显存/),
@@ -181,14 +174,15 @@ export function parseWish(s) {
       .slice(wantGPU.index + wantGPU[0].length)
       .match(/^\s*[-/（(]?\s*(6|8|12|16|20|24|32)\s*g(?:b)?(?!\s*内存)/)
     o.gpuMemory = size ? +size[1] : 0
+    if (core.startsWith('RX')) o.cuda = false
     if (t.match(/amd\s*(显卡|rx)/)) o.platform = ''
   }
   const wantCPU = t.match(
     /(?:i[3579]|r[3579]|ryzen\s?[3579]|锐龙\s?[3579])\s*[- ]?(\d{4,5}(?:x3d|gt|kf|k|x|f|g)?)|(?:^|\D)(\d{4,5}(?:x3d|kf|x|f))(?=\s|[，。+]|$|[\u4e00-\u9fff])/i
   )
   if (wantCPU) o.modelCPU = (wantCPU[1] || wantCPU[2]).toUpperCase()
-  if (/(?:不要|不需要|不用|去掉)独显|核显办公/.test(t)) {
-    o.use = 1
+  if (o.integrated || /(?:只用|只要|使用)核显|核显办公/.test(t)) {
+    o.use ??= 1
     o.gpuBrand = ''
     o.modelGPU = ''
     o.gpuMemory = 0
@@ -244,6 +238,10 @@ export function conflicts(c, o = {}) {
   if (!g && a?.verified && !a.igpu) fail(['cpu', 'gpu'], '处理器没有核显，必须配独立显卡才有正常视频输出。')
   if (g && b && v(g, b) && b.limit >= g.length && b.limit - g.length <= 15)
     warnings.push('显卡与机箱标称余量只有 ' + (b.limit - g.length) + ' mm，请确认风扇及前置冷排位置。')
+  if (r?.verified && !r.kit)
+    warnings.push('当前内存为单条。核显和部分游戏更看重带宽，可比较同容量双条套装并核对插槽。')
+  if (o.use === 3 && o.cuda !== false && g && !/^RTX|^GTX/.test(g.chip || ''))
+    fail(['gpu'], '未确认支持 CUDA，请选 NVIDIA 显卡或关闭 CUDA 限制。')
   if (o.wifi && m?.verified && !m.wifi) fail(['mb'], '当前主板没有满足内置 Wi-Fi 要求。')
   if (o.black && b?.verified && b.white) fail(['case'], '机箱不符合黑色要求。')
   if (o.white && b?.verified && !b.white) fail(['case'], '机箱不符合指定的白色外观。')
@@ -278,10 +276,20 @@ export function benefit(c, o) {
     game = a?.game || 0,
     multi = a?.multi || 0
   const raster = g ? (fps ? Math.sqrt(fps / [166.9, 128.3, 77.4][o.res]) * 100 : 0) : 0
-  const ai = cap((g?.vram || 0) / 16) * 75 + 0.25 * raster
+  const gb = g?.vram || 0
+  const ai = cap(gb / 16) * 60 + cap((gb - 16) / 16) * 15 + 0.25 * raster
   const render = multi * 0.57 + raster * 0.23 + cap((g?.vram || 0) / 16) * 20
   const daily = Math.min(85, game * 1.6) + Math.min(15, multi * 0.55)
-  const main = [raster * 0.72 + game * 0.28, daily, render, ai * 0.85 + multi * 0.15][o.use]
+  const task = profiles[o.workload]?.use === o.use ? o.workload : ''
+  const cpuWeight = profiles[task]?.cpu ?? 0.28
+  const work = [
+    raster * (1 - cpuWeight) + game * cpuWeight,
+    task === 'code' ? daily * 0.65 + multi * 0.35 : daily,
+    task === 'render' ? multi * 0.25 + raster * 0.45 + cap(gb / 16) * 30 : render,
+    ai * 0.85 + multi * 0.15,
+  ]
+  const main =
+    o.secondary >= 0 && o.secondary !== o.use ? work[o.use] * 0.8 + work[o.secondary] * 0.2 : work[o.use]
   const mem = cap((c.ram?.capacity || 0) / (o.use === 1 ? 16 : 32)),
     disk = cap((c.ssd?.gb || 0) / (o.use === 1 ? 1000 : 2000))
   const platform = (m?.socket === 'AM5' ? 4 : 0) + (m?.wifi ? 1.2 : 0) + (m?.boardClass || 0) * 0.6
@@ -339,6 +347,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
   groups.gpu = valid(
     'gpu',
     (g) =>
+      (o.use !== 3 || o.cuda === false || /^(RTX|GTX)/.test(g.chip)) &&
       (!o.gpuMemory || o.gpuMemory === g.vram) &&
       (!o.modelGPU || g.chip === o.modelGPU) &&
       (!o.gpuBrand || g.chip.startsWith(o.gpuBrand)) &&
@@ -351,7 +360,15 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
   if (o.integrated && (o.fps || o.vram || o.gpuBrand))
     return { list: [], reason: '核显模式无法同时满足独立显卡的条件。' }
   if (o.integrated) groups.gpu = [null]
-  if (o.use === 1 && !locks.gpu && !o.gpuBrand && !o.modelGPU && !o.vram && !o.fps)
+  if (
+    o.use === 1 &&
+    ![0, 2, 3].includes(o.secondary) &&
+    !locks.gpu &&
+    !o.gpuBrand &&
+    !o.modelGPU &&
+    !o.vram &&
+    !o.fps
+  )
     groups.gpu = groups.cpu.some((a) => a.igpu) ? [null] : groups.gpu
   if (locks.hdd) groups.hdd = items.filter((x) => x.cat === 'hdd' && x.id === locks.hdd && x.price)
   for (let [k, rows] of Object.entries(groups))
@@ -513,12 +530,16 @@ export function assess(c, o, quoted = 0, own = {}, best = null) {
       (best ? Math.min(1, (b.score || 1) / (benefit(best.parts, o).score || 1)) : 1),
     '与预算、有效报价合计及可行备选比较，不含服务费'
   )
+  // This is a relative headroom indicator, never a claim about measured bottlenecks.
+  const raster = c.gpu?.fps?.[o.res] || 0
+  const gpuDemand = (raster / [166.9, 128.3, 77.4][o.res]) * [75, 62, 46][o.res]
+  const balance = !c.gpu ? 1 : raster ? cap(b.game / Math.max(1, gpuDemand)) : 0
   item(
     '搭配均衡',
     15,
-    full('cpu', 'gpu', 'mb', 'ssd'),
-    b.disk * 0.3 + 0.35 * cap(boardMax(c.mb) / c.cpu?.watts) + 0.35 * cap(b.game / (c.gpu?.vram * 4 || 32)),
-    '查看平台余量、容量和处理器分档'
+    full('cpu', 'gpu', 'mb', 'ssd') && (!c.gpu || !!raster),
+    b.disk * 0.3 + 0.35 * cap(boardMax(c.mb) / c.cpu?.watts) + 0.35 * balance,
+    '按板卡余量、存储及分辨率下的显卡参考与处理器分档估计，非瓶颈实测'
   )
   item(
     '规格适配',
@@ -556,7 +577,7 @@ export function assess(c, o, quoted = 0, own = {}, best = null) {
     unclear = rows.reduce((s, x) => s + (x.value == null ? x.max : 0), 0)
   return {
     ...check,
-    missing,
+    missing: missing.map((k) => names[k]),
     amount,
     b,
     rows,

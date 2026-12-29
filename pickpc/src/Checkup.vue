@@ -1,7 +1,9 @@
 <script setup>
+import { inquiry, parseQuote } from './quotes.js';
 import { computed, ref } from 'vue';
 import {
   data,
+  download,
   s,
   desk,
   byId,
@@ -22,7 +24,7 @@ import {
   performance,
   result,
 } from './state';
-import { names, cats, assess, cost, suggest, money, scenes, clean, frontier, choose } from './engine';
+import { names, initial, assess, suggest, money, scenes, clean, frontier, choose } from './engine';
 const windowPrint = () => window.print();
 const draft = ref(''),
   lines = ref([]),
@@ -36,7 +38,67 @@ const candidate = computed(() =>
 const duplicate = computed(
   () => lines.value.filter((z) => z.id).length !== Object.keys(candidate.value).length
 );
-const next = computed(() => choose(frontier(byIdList.value, o), +askPrice.value || o.budget, o.style));
+const problem = ref(''),
+  inquiryText = ref(''),
+  edited = ref(false);
+const invalidPrice = computed(
+  () =>
+    askPrice.value !== '' &&
+    (!(+askPrice.value > 0) || +askPrice.value > 100000 || !Number.isFinite(+askPrice.value))
+);
+const alternative = computed(() => ({
+  ...initial,
+  use: o.use,
+  workload: o.workload,
+  secondary: o.secondary,
+  res: o.res,
+  monitor: touched.value ? !!candidate.value.monitor : o.monitor,
+  budget: +askPrice.value || o.budget,
+  cuda: o.cuda,
+}));
+const next = computed(() =>
+  invalidPrice.value
+    ? null
+    : choose(frontier(byIdList.value, alternative.value), alternative.value.budget, alternative.value.style)
+);
+function openAlternative() {
+  if (!next.value) return;
+  remember();
+  Object.assign(o, alternative.value);
+  own.value = {};
+  locks.value = {};
+  s.quoted = 0;
+  s.edit = false;
+  s.q = '';
+  s.explicitBudget = false;
+  go('build');
+}
+function clearParsed() {
+  askPrice.value = '';
+  problem.value = '';
+  edited.value = false;
+  lines.value = [];
+  touched.value = true;
+  inquiryText.value = '';
+}
+function makeInquiry() {
+  const requested = touched.value
+    ? lines.value.map((line) => byId.value[line.id]?.name || line.t + '（型号待核对）')
+    : Object.values(view.value).map((x) => x.name);
+  inquiryText.value = inquiry(requested, [
+    ...score.value.errors.map((e) => e.s),
+    ...missing.value,
+    ...score.value.warnings,
+  ]);
+}
+async function copyInquiry() {
+  try {
+    await navigator.clipboard.writeText(inquiryText.value);
+    note('已复制，发送前请核对询价单');
+  } catch {
+    note('可直接选中文字复制，或下载询价单。');
+  }
+}
 const byIdList = computed(() => Object.values(byId.value).filter((x) => x.verified));
 const view = computed(() => (touched.value ? candidate.value : parts.value));
 const score = computed(() =>
@@ -44,7 +106,7 @@ const score = computed(() =>
     view.value,
     touched.value
       ? {
-          ...o,
+          ...alternative.value,
           white: false,
           black: false,
           glass: false,
@@ -63,35 +125,29 @@ const score = computed(() =>
           fps: 0,
         }
       : o,
-    +askPrice.value,
+    invalidPrice.value ? 0 : +askPrice.value,
     touched.value ? {} : own.value,
     touched.value ? next.value : result.value
   )
 );
 function parse() {
-  const rows = draft.value
-    .trim()
-    .replace(
-      /[,，、|]\s*(?=(?:CPU|GPU|显卡|处理器|内存|主板|固态|电源|硬盘|机箱|显示器|SSD|散热|总价|合计|报价|商家总价)\s*[:：\s])/gi,
-      '\n'
-    )
-    .split(/\r?\n|[；;]+/)
-    .filter((t) => t.trim());
-  if (!rows.length) return note('先粘贴文字或上传图片。');
-  if (rows.length > 50) return note('一次最多核对 50 行。');
-  let last = rows.find((t) => /合计|总价|报价|总计/.test(t));
-  if (last) {
-    let m = last.replaceAll(',', '').match(/\d{3,6}/);
-    if (m) askPrice.value = +m[0];
+  let parsed;
+  const manualPrice = edited.value ? askPrice.value : '';
+  clearParsed();
+  try {
+    parsed = parseQuote(draft.value);
+  } catch (e) {
+    problem.value = e.message;
+    return;
   }
-  lines.value = rows
-    .filter((t) => !/^(?:商家)?(合计|总价|报价|总计)/.test(t.trim()))
-    .map((t) => {
-      const options = suggest(t.slice(0, 160), Object.values(byId.value));
-      const best = options[0],
-        exact = best?.exact && (!options[1]?.exact || options[1].score < best.score);
-      return { t, options, id: exact ? best.r.id : '', matched: exact, search: '' };
-    });
+  askPrice.value = parsed.total || manualPrice;
+  problem.value = parsed.problem;
+  lines.value = parsed.items.map((t) => {
+    const options = suggest(t.slice(0, 160), Object.values(byId.value));
+    const best = options[0],
+      exact = best?.exact && (!options[1]?.exact || options[1].score < best.score);
+    return { t, options, id: exact ? best.r.id : '', matched: exact, search: '' };
+  });
   touched.value = true;
 }
 function searchAgain(line) {
@@ -102,6 +158,8 @@ function searchAgain(line) {
       .slice(0, 10)
       .map((r) => ({ r }));
   line.id = '';
+  line.matched = false;
+  inquiryText.value = '';
 }
 function sample() {
   const test = [
@@ -120,12 +178,14 @@ function sample() {
   parse();
 }
 function apply(upgrade = false) {
+  if (invalidPrice.value) return note('请先核对商家总价。');
   if (!Object.keys(candidate.value).length || duplicate.value) return note('请先确认型号，每类保留一个。');
   remember();
   manual.value = Object.fromEntries(Object.entries(candidate.value).map(([k, x]) => [k, x.id]));
   s.edit = true;
   s.quoted = +askPrice.value || 0;
   Object.assign(o, {
+    ...alternative.value,
     monitor: !!candidate.value.monitor,
     modelGPU: '',
     gpuMemory: 0,
@@ -149,7 +209,9 @@ function apply(upgrade = false) {
   go('build');
 }
 async function file(f) {
-  if (!f) return;
+  if (!f || busy.value) return;
+  clearParsed();
+  draft.value = '';
   busy.value = true;
   try {
     if (f.size > 9000000) throw Error('限 9 MB 以内');
@@ -158,7 +220,7 @@ async function file(f) {
     else if (/\.xlsx$/i.test(f.name)) draft.value = (await api('xlsx', f)).text;
     else if (/\.csv$/i.test(f.name)) {
       const rows = (await f.text()).split(/\r?\n/).filter(Boolean);
-      if (rows[0].includes('商品编号')) {
+      if (rows[0]?.includes('商品编号')) {
         draft.value = rows
           .map((r) => r.match(/(?:cpu|gpu|ram|ssd|mb|case|psu|cooler|monitor|hdd)-[a-z0-9]+/)?.[0])
           .filter((k) => byId.value[k])
@@ -233,10 +295,8 @@ const missing = computed(() =>
             placeholder="每行一件，例如&#10;处理器 i5-12400F&#10;主板 华硕 B760M-K D4&#10;显卡 RTX 5060 8G&#10;也可粘贴截图"
             v-model="draft"
             maxlength="5500"
-            @input="
-              lines = [];
-              touched = true;
-            "
+            @input="clearParsed"
+            :disabled="busy"
             aria-label="商家配置"
           ></textarea>
           <input
@@ -263,17 +323,37 @@ const missing = computed(() =>
               v-model.number="askPrice"
               min="0"
               placeholder="选填，元"
-              aria-label="商家总价" /></label
+              aria-label="商家总价"
+              :disabled="busy"
+              @input="
+                edited = true;
+                problem = '';
+                inquiryText = '';
+              "
+              :aria-invalid="invalidPrice"
+              max="100000"
+              step="0.01" /></label
           ><select v-model="o.use" aria-label="用途">
             <option v-for="(t, i) in scenes" :value="i">{{ t }}</option>
           </select>
         </div>
+        <p v-if="problem || invalidPrice" class="warning" role="alert">
+          {{ invalidPrice ? '请填写大于 0 且不超过 100,000 元的总价，或留空。' : problem }}
+        </p>
+        <p class="fine gapTop" v-else-if="touched && lines.length">
+          {{ lines.filter((l) => l.id).length }} / {{ lines.length }} 行已确认 · 请核对识别的总价与型号
+        </p>
         <div v-if="touched">
           <div class="model" v-for="(l, i) in lines">
             <small>{{ i + 1 }}　{{ l.t }}</small>
+            <p class="fine">{{ !l.id ? '待确认' : l.matched ? '明确匹配 · 请复核' : '手动确认' }}</p>
             <select
               style="width: 100%; margin-top: 7px"
               v-model="l.id"
+              @change="
+                l.matched = false;
+                inquiryText = '';
+              "
               :aria-label="'核对第' + (i + 1) + '行'"
             >
               <option value="">未确认 · 请选型号或忽略</option>
@@ -334,8 +414,8 @@ const missing = computed(() =>
           <div>
             <small>已识别采购小计</small><strong>{{ money(score.amount) }}</strong>
           </div>
-          <b v-if="askPrice > 0 && score.complete && !duplicate && !lines.some((z) => !z.id)"
-            >{{ diff > 0 ? '高出' : '低于' }} {{ money(Math.abs(diff)) }}</b
+          <b v-if="askPrice > 0 && !invalidPrice && score.complete && !duplicate && !lines.some((z) => !z.id)"
+            >{{ diff === 0 ? '差额' : diff > 0 ? '高出' : '低于' }} {{ money(Math.abs(diff)) }}</b
           >
         </div>
         <p class="fine">
@@ -357,18 +437,24 @@ const missing = computed(() =>
         <div v-if="next && askPrice > 0" class="guide">
           相同用途、以报价为预算，备选方案 {{ money(next.cost) }} · {{ next.parts.cpu.code }} /
           {{ next.parts.gpu?.code || '核显' }}。不同配置请比较后再决定。
-          <button
-            class="text"
-            @click="
-              remember();
-              o.budget = +askPrice;
-              own = {};
-              locks = {};
-              solve();
-            "
-          >
-            查看备选 <ArrowRight />
-          </button>
+          <button class="text" @click="openAlternative">查看备选 <ArrowRight /></button>
+        </div>
+        <button v-if="lines.length || Object.keys(view).length" class="soft full gapTop" @click="makeInquiry">
+          <ClipboardList />生成商家询价单
+        </button>
+        <div v-if="inquiryText" class="gapTop">
+          <textarea
+            rows="9"
+            style="width: 100%"
+            aria-label="发送前核对询价单"
+            v-model="inquiryText"
+          ></textarea>
+          <div class="row">
+            <button @click="copyInquiry" class="outline"><Copy />复制文字</button
+            ><button class="text push" @click="download(inquiryText, '装机雷达询价单.txt')">
+              下载询价单
+            </button>
+          </div>
         </div>
         <button class="outline full gapTop" @click="windowPrint">打印 / 存为 PDF</button>
       </div>

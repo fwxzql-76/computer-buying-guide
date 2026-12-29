@@ -1,4 +1,5 @@
 <script setup>
+import NeedsPreview from './NeedsPreview.vue';
 import { computed, ref, watch } from 'vue';
 import {
   s,
@@ -7,6 +8,7 @@ import {
   data,
   go,
   start,
+  selectUse,
   blank,
   history,
   byId,
@@ -112,9 +114,7 @@ const hotspots = [
               v-for="(m, i) in scenes"
               :class="{ active: o.use === i }"
               @click="
-                o.use = i;
-                o.integrated = false;
-                s.q = '';
+                selectUse(i);
                 if (i === 1) o.res = 0;
                 else if (o.res === 0) o.res = 1;
               "
@@ -133,6 +133,7 @@ const hotspots = [
                 max="100000"
                 step="100"
                 v-model.number="o.budget"
+                @input="s.explicitBudget = true"
               />
             </div>
             <label><input type="checkbox" v-model="o.monitor" />含显示器</label>
@@ -146,7 +147,7 @@ const hotspots = [
             aria-label="调整预算"
             @input="
               o.budget = +$event.target.value;
-              s.q = '';
+              s.explicitBudget = true;
             "
             :style="{ '--fill': Math.min(100, Math.max(0, (o.budget - 2000) / 230)) + '%' }"
           />
@@ -159,6 +160,7 @@ const hotspots = [
               maxlength="200"
             /><button class="primary">生成配置<ArrowRight /></button>
           </form>
+          <NeedsPreview />
           <div class="links">
             <button @click="go('auto')"><SlidersHorizontal />详细需求</button
             ><button @click="go('check')"><ScanLine />帮我看报价单</button

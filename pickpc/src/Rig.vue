@@ -11,9 +11,7 @@ const root = ref(),
   spread = ref(false),
   glass = ref(false),
   tint = ref('#f6c785'),
-  focus = ref(''),
-  color = ref('auto'),
-  frame = ref(0);
+  color = ref('auto');
 let renderer,
   camera,
   scene,
@@ -27,7 +25,6 @@ let renderer,
   dist = 0,
   last = 0,
   active = true,
-  intensity = 1,
   startPos;
 const stationary = () => desk.reduced || matchMedia('(prefers-reduced-motion:reduce)').matches;
 function build() {

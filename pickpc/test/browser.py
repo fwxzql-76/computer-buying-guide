@@ -67,9 +67,7 @@ def checks(page, root, t):
         click("生成配置")
         expect(loc(".bill .costbar")).to_be_visible()
         verify(
-            0 < amount() <= 8000
-            and "AP202" in loc(".bill").inner_text()
-            or "GT502" in loc(".bill").inner_text(),
+            0 < amount() <= 8000 and any(x in loc(".bill").inner_text() for x in ("AP202", "GT502")),
             "需求约束与合价",
         )
         expect(loc(".rig canvas")).to_have_count(1, timeout=16000)
@@ -126,6 +124,51 @@ def checks(page, root, t):
         click("试一份完整报价")
         verify(len([x for x in loc(".model select").all() if x.input_value()]) == 8, "完整报价自动匹配八项")
         verify("需调整" not in loc(".grade").inner_text(), "独立评估报价，不串工作台外观要求")
+        draft = page.get_by_label("商家配置", exact=True)
+        total = page.get_by_label("商家总价", exact=True)
+        draft.fill("\n".join(draft.input_value().splitlines()[:-1]))
+        click("识别型号")
+        verify(
+            total.input_value() == "" and "高出" not in loc(".costbar").inner_text(), "新报价不沿用上一张总价"
+        )
+        draft.fill("商家报价 单号20261229\nCPU i5-12400F\n电源 750W\n总价 7999")
+        click("识别型号")
+        verify(total.input_value() == "7999", "单号不作总价")
+        click("生成商家询价单")
+        letter = page.get_by_label("发送前核对询价单").input_value()
+        verify("750W" in letter and "20261229" not in letter and "电源" in letter, "询价单保留待核型号")
+        click("查看备选")
+        expect(loc(".bill .costbar")).to_be_visible()
+        verify(
+            amount() <= 7999 and page.get_by_label("调整预算金额").input_value() == "7999",
+            "查看备选并重新核价",
+        )
+        loc('.billrow [title="替换显卡"]').click()
+        known = loc("dialog .rankrow").count()
+        page.get_by_label("仅有规则").uncheck()
+        verify(
+            loc("dialog .rankrow").count() > known or loc("dialog").get_by_text("显示更多").count(),
+            "取消仅有规则后可查未核型号",
+        )
+        close()
+        nav("home")
+        page.get_by_label("补充需求").fill("预算七千，玩游戏")
+        click("生成配置")
+        expect(loc(".bill .costbar")).to_be_visible()
+        verify(
+            amount() <= 7000 and page.get_by_label("调整预算金额").input_value() == "7000",
+            "中文七千按七千计算",
+        )
+        nav("home")
+        page.get_by_label("整机预算", exact=True).fill("6000")
+        page.get_by_label("补充需求").fill("预算八千 游戏")
+        click("生成配置")
+        verify(loc(".budgetChoice").is_visible() and not loc(".bill").count(), "两个预算冲突时停下确认")
+        loc(".budgetChoice .outline").click()
+        click("生成配置")
+        expect(loc(".bill .costbar")).to_be_visible()
+        verify(amount() <= 6000, "采用表单预算时没有被文字覆盖")
+        nav("check")
         click("试试模糊报价")
         verify(any(not i.input_value() for i in loc(".model select").all()), "模糊报价留空")
         loc(".drop textarea").fill("CPU i5-12400F，主板 华硕PRIME B650M-K (D5)，总价 7999 元")

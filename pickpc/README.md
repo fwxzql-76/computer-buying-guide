@@ -26,7 +26,7 @@
 
 [Tom’s Hardware 显卡榜](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html) 与 [处理器榜](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html) 取同测试套件的部分数值。同核心显卡对应测试参考，不承诺某台整机实际帧率。CPU 未直接对齐评测的数值为规则分档，仅供排序，不参加实测榜。实测专题依据 [ComputerBase 的两款 RTX 5060 Ti 对照](https://www.computerbase.de/artikel/grafikkarten/nvidia-geforce-rtx-5060-ti-8-gb-test.92401/seite-3)，2025-05-02，驱动 575.94，选取 16 项游戏。来源条件见页面链接。
 
-预算求解在浏览器执行。按板卡、内存、机箱、散热和电源约束对可替换子组合分组，在同一组中剔除更贵又不增益的选项，最后对处理器、显卡及其他组合保留成本与效用前沿。游戏主项中 GPU 按对应测试上界归一化后开方，权重 72%，CPU 分档权重 28%。创作、办公与本地模型分别使用不同的目标。方案效用与配置体检是两种不同的指标，规则见 src/engine.js。7 天价格外推使用滚动回测与原价基线对照，样本少或没有优势就不输出预测。中长期等待用手动情景计算。
+预算求解在浏览器执行。按板卡、内存、机箱、散热和电源约束对可替换子组合分组，在同一组中剔除更贵又不增益的选项，最后对处理器、显卡及其他组合保留成本与效用前沿。游戏主项中 GPU 按对应测试上界归一化后开方，通用游戏权重 72%，CPU 分档权重 28%。竞技模式提高 CPU 权重至 46%，高画质单机降至 20%。第二用途按 20% 混合，权重是启发式选择，不能推导指定游戏实测帧率。创作、办公与本地模型分别使用不同的目标。方案效用与配置体检是两种不同的指标，规则见 src/engine.js。7 天价格外推使用滚动回测与原价基线对照，样本少或没有优势就不输出预测。中长期等待用手动情景计算。
 
 ## 运行环境
 
@@ -39,7 +39,7 @@
 ## 回归检查
 
 在 pickpc 目录运行 `node snapshot.mjs --check` 核对报价统计。程序测试使用 npm test 和 .venv\Scripts\python.exe -B -X utf8 test/service.py。
-安装 Playwright 并配置 Chrome 后，运行 py -B -X utf8 test/browser.py，创建独立临时用户目录。浏览器测试不连接外部站点。
+在虚拟环境中安装 Playwright 并配置 Chrome 后，运行 `.venv\Scripts\python.exe -B -X utf8 test/browser.py`，创建独立临时用户目录。浏览器测试不连接外部站点。
 
 ## 授权与参考
 

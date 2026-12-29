@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, watch, onMounted, nextTick } from 'vue';
+import { describeNeeds } from './needs.js';
+import { computed, ref, watch, onMounted, nextTick, markRaw } from 'vue';
 import {
   desk,
   s,
@@ -90,7 +91,7 @@ const candidates = computed(() =>
         s.panel === 'search' ||
         (v.cat === s.cat &&
           v.price &&
-          (!localOnly || v.verified || v.cat === 'hdd') &&
+          (!localOnly.value || v.verified) &&
           (!s.filter || v.brand === s.filter))
     )
     .filter((v) => matchQuery(v, s.search))
@@ -202,13 +203,7 @@ function local(q) {
   if (value.unsupported) return { text: value.unsupported, fixed: true };
   if (/换成|改成|帮我配|改为|重配|预算是/.test(q) && Object.keys(value).length)
     return {
-      text:
-        '可以按以下要求重新计算。锁定的配件将保留。' +
-        JSON.stringify(value)
-          .replace(/"ram":/, '内存 GB ')
-          .replace(/"budget":/, '预算 ')
-          .replace(/"use":(\d)/, (_, i) => scenes[i])
-          .replace(/[{}]/g, ''),
+      text: '可以按以下要求重新计算。锁定的配件将保留。' + describeNeeds(value).join('、'),
       changes: value,
     };
   if (!a) return { text: '先选一份配置，再具体分析。你可以说“帮我配 8000 元的游戏电脑”。', url: 'auto' };
@@ -389,7 +384,8 @@ function local(q) {
 async function ask(v) {
   if (busy.value || !v?.trim()) return;
   const q = v.trim(),
-    mode = s.aiMode;
+    advice = local(q),
+    mode = advice.url === 'parts' && !advice.fixed ? s.aiMode : 'rule';
   if (
     mode === 'cloud' &&
     !confirm('仅发送本次问题以判断意图，接收方为 ' + data.value.ai.host + '，可能产生费用。确认继续？')
@@ -399,7 +395,6 @@ async function ask(v) {
   query.value = '';
   s.chat.push({ me: true, text: q });
   await scroll();
-  const advice = local(q);
   try {
     if (mode === 'rule' || advice.changes || advice.fixed) s.chat.push({ ...advice, via: '本机规则' });
     else {
@@ -413,7 +408,7 @@ async function ask(v) {
           (r.cached ? '缓存' : r.tokens + ' tokens') +
           ' · 清单规则核算',
       });
-      if (mode === 'cloud') data.value.ai = (await api('data')).ai;
+      if (mode === 'cloud') data.value = markRaw({ ...data.value, ai: (await api('data')).ai });
     }
   } catch (e) {
     s.chat.push({ ...advice, via: e.message + ' · 已用本机规则' });

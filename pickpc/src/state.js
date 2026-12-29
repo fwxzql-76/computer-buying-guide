@@ -51,6 +51,7 @@ export const s = reactive({
   info: '',
   error: '',
   q: '',
+  explicitBudget: false,
   selected: '',
   cat: 'gpu',
   search: '',
@@ -320,20 +321,30 @@ export function solve() {
   s.quoted = 0
   go('build')
 }
-export function start() {
+export function selectUse(i) {
+  o.use = i
+  o.workload = ''
+  o.secondary = -1
+  o.integrated = false
+  if (i === 3 && o.gpuBrand === 'RX') o.cuda = false
+}
+export function unlockAll() {
   remember()
-  if (s.q.trim()) {
-    const change = parseWish(s.q)
-    if (change.unsupported) {
-      note(change.unsupported)
-      return
-    }
-    Object.assign(o, change)
-  }
-  if (!(o.budget >= 500 && o.budget <= 100000)) {
-    note('请设置 500 到 100,000 元之间的预算')
-    return
-  }
+  locks.value = {}
+  own.value = {}
+}
+export function start() {
+  const change = s.q.trim() ? parseWish(s.q) : {}
+  if (change.unsupported) return note(change.unsupported)
+  if (s.explicitBudget && change.budget != null && change.budget !== o.budget)
+    return note('请先确认采用哪一个预算。')
+  const budget = change.budget ?? o.budget
+  if (!(budget >= 500 && budget <= 100000)) return note('请设置 500 到 100,000 元之间的预算')
+  remember()
+  if (change.use != null) selectUse(change.use)
+  Object.assign(o, change)
+  s.q = ''
+  s.explicitBudget = false
   s.edit = false
   s.quoted = 0
   go('build')
@@ -350,6 +361,7 @@ export function blank() {
 export function reset() {
   remember()
   s.q = ''
+  s.explicitBudget = false
   Object.assign(o, initial)
   locks.value = {}
   own.value = {}

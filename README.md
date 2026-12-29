@@ -36,11 +36,11 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ## 三分钟体验
 
-**按需求配主机。** 输入「预算 8000 元，2K 游戏，32GB 内存，白色海景房」。在工作台打开「为什么这样配」，查看卡长余量、预算和替代件。试着锁定显卡或点「标为已有」，看新增采购金额如何变化。
+**按需求配主机。** 输入「预算 8000 元，2K 游戏，32GB 内存，白色海景房」。输入时查看识别出的条件。若文字和手填预算不同，请先选定预算。在「详细需求」中可选竞技、单机、编程、渲染等细分用途，本地 AI 默认要求 CUDA。在工作台打开「为什么这样配」，查看卡长余量、预算和替代件。试着锁定显卡或点「标为已有」，看新增采购金额如何变化。
 
 ![装机工作台，3D 主机与清单](docs/build.png)
 
-**核对商家报价。** 在「配置体检」上传截图、粘贴文字或导入表格。试试只写「电源 750W」，再补具体型号。如果主板与 CPU 插槽不同，先解决冲突再比较总价。主机造型是结构示意，购买前仍需核对 BIOS、线材、空间和保修。
+**核对商家报价。** 在「配置体检」上传截图、粘贴文字或导入表格。可以生成商家询价单，复核后自行复制或下载。试试只写「电源 750W」，再补具体型号。如果主板与 CPU 插槽不同，先解决冲突再比较总价。主机造型是结构示意，购买前仍需核对 BIOS、线材、空间和保修。
 
 **查走势，记到手价。** 从「清单比价」进入行情雷达。方向键可逐点查价。在同一型号下各记一条全新价和二手价，确认全新价后查看整机重算。切到「多平台与二手模拟」可试四渠道和二手混搭。
 
@@ -63,11 +63,11 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ~~~powershell
 node pickpc/snapshot.mjs --check
-npm --prefix backend test
-npm --prefix pickpc test
+npm.cmd --prefix backend test
+npm.cmd --prefix pickpc test
 .\pickpc\.venv\Scripts\python.exe -B -X utf8 pickpc\test\service.py
-py -3 -m pip install playwright
-py -3 -B -X utf8 pickpc\test\browser.py
+.\pickpc\.venv\Scripts\python.exe -m pip install playwright
+.\pickpc\.venv\Scripts\python.exe -B -X utf8 pickpc\test\browser.py
 ~~~
 
 不要把个人数据库、报价原图、API 密钥、模型权重或本机环境提交到 Git。同步渠道价只会更新本机数据，仓库快照需要单独核对再发布。

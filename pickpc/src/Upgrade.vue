@@ -5,8 +5,7 @@ import { cost, benefit, money, frontier, choose, scenes, conflicts, names, round
 import { setIds } from './state';
 const old = ref(setIds(parts.value)),
   cash = ref(2000),
-  keeping = ref([]),
-  target = ref(0);
+  keeping = ref([]);
 const oldParts = computed(() =>
   Object.fromEntries(
     Object.entries(old.value)
@@ -74,7 +73,7 @@ const choices = computed(() =>
     const keep = { ...plan.keep };
     for (const [k, v] of Object.entries(row?.parts || {})) if (v.id === old.value[k]) keep[k] = v.id;
     const changes = Object.entries(row?.parts || {}).filter(([k, v]) => !keep[k]);
-    return { ...plan, keep, row, diff, changes };
+    return { ...plan, keep, row, diff, changes,repeat:Object.keys(keep).length>Object.keys(plan.keep).length };
   })
 );
 function sample() {
@@ -155,7 +154,7 @@ function sample() {
           </div>
           <template v-if="v.row"
             ><p>{{ v.changes.map(([k, x]) => x.title).join('、') || '全部保留' }}</p>
-            <p class="fine" v-if="v.repeat">含原有同款，建议锁定同款后再比较。</p>
+            <p class="fine" v-if="v.repeat">已自动复用同型号的旧件，本次不重复计费。</p>
             <div class="row">
               <span class="positive">{{
                 existing.missing.length || existing.errors.length
