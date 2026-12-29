@@ -1,4 +1,5 @@
 <script setup>
+import GuideMode from './GuideMode.vue';
 import NeedsPreview from './NeedsPreview.vue';
 import { computed, ref, watch } from 'vue';
 import {
@@ -51,6 +52,12 @@ function tryIt(i) {
   if (i === 3) o.vram = 16;
   start();
 }
+const tools = [
+  { icon: 'ScanLine', page: 'check', title: '帮我看报价单', desc: '上传截图，查型号与溢价' },
+  { icon: 'Monitor', page: 'device', title: '我的电脑', desc: '检测配置，试算旧机升级' },
+  { icon: 'Activity', page: 'radar', title: '查价格走势', desc: '看历史，记录实际到手价' },
+  { icon: 'Scale', page: 'sim', title: '加预算值吗？', desc: '比较差价和换件收益' },
+];
 const layouts = ['wood', 'grey', 'midnight'];
 const paint = ref(0),
   tooltip = ref(0);
@@ -103,15 +110,24 @@ const hotspots = [
             ><template v-else>当前条件没有可行组合</template>
           </div>
           <div class="caption">
-            <span>主机外观示意</span><button @click="go('build')"><Box />查看 3D 装机</button>
+            <span>主机外观示意</span
+            ><button
+              @click="
+                s.mobileTarget = 'preview';
+                go('build');
+              "
+            >
+              <Box />查看 3D 装机
+            </button>
           </div>
         </div>
         <div class="intro">
           <h1>这笔预算，<br />能配怎样的电脑？</h1>
-          <p>选用途，定预算，看看每一笔钱花在哪里。</p>
+          <p>按用途和预算挑配件，自动核对兼容性。</p>
           <div class="goals">
             <button
               v-for="(m, i) in scenes"
+              :aria-pressed="o.use === i"
               :class="{ active: o.use === i }"
               @click="
                 selectUse(i);
@@ -155,27 +171,49 @@ const hotspots = [
           <form class="wish" @submit.prevent="start">
             <input
               v-model="s.q"
-              placeholder="补充需求，例如白色海景房、32GB 内存…"
+              placeholder="比如 2K 游戏、32 GB 内存"
               aria-label="补充需求"
               maxlength="200"
             /><button class="primary">生成配置<ArrowRight /></button>
           </form>
           <NeedsPreview />
           <div class="links">
-            <button @click="go('auto')"><SlidersHorizontal />详细需求</button
-            ><button @click="go('check')"><ScanLine />帮我看报价单</button
-            ><button @click="go('device')"><Monitor />我的电脑</button>
-            <button @click="go('upgrade')"><Wrench />升级旧电脑</button>
+            <button @click="go('auto')"><SlidersHorizontal />详细需求</button>
+            <button @click="blank"><Plus />从空清单开始</button>
+            <GuideMode class="push" />
           </div>
+          <p v-if="desk.expert && result" class="expertPeek">
+            {{ preview.cpu.code }} · {{ preview.gpu?.code || '核显' }} · {{ preview.ram.capacity }} GB　参考
+            {{ money(result.cost) }}，渠道未税，个人价优先
+          </p>
         </div>
       </div>
     </div>
     <div class="max body">
-      <div class="shortcuts">
-        <button @click="go('lab')"><Gamepad2 />游戏实测 <ChevronRight /></button
-        ><button @click="go('rank')"><ChartNoAxesColumn />性能天梯 <ChevronRight /></button
-        ><button @click="go('brands')"><Layers />品牌研究室 <ChevronRight /></button
-        ><button @click="go('extra')"><Wallet />留出外设预算 <ChevronRight /></button>
+      <div class="taskRail">
+        <button
+          v-for="t in tools"
+          :key="t.page"
+          @click="
+            s.sandbox = false;
+            go(t.page);
+          "
+        >
+          <component :is="t.icon" />
+          <span
+            ><b>{{ t.title }}</b
+            ><small>{{ t.desc }}</small></span
+          >
+          <ChevronRight />
+        </button>
+      </div>
+      <div class="shortcuts secondaryLinks">
+        <button @click="go('lab')">游戏实测</button>
+        <button @click="go('rank')">性能天梯</button>
+        <button @click="go('brands')">品牌与售后</button>
+        <button @click="go('extra')">留出外设预算</button>
+        <button @click="go('upgrade')">升级旧电脑</button>
+        <button @click="go('learn')">装机与验机</button>
       </div>
       <div class="lineTitle">
         <h2>硬件行情速览</h2>

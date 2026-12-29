@@ -1,4 +1,6 @@
 <script setup>
+import { useNarrow } from './screen.js';
+import GuideMode from './GuideMode.vue';
 import NeedsPreview from './NeedsPreview.vue';
 import { profiles } from './needs.js';
 import { defineAsyncComponent, ref, computed, watch } from 'vue';
@@ -8,6 +10,7 @@ import {
   s,
   go,
   start,
+  solve,
   unlockAll,
   selectUse,
   blank,
@@ -52,6 +55,33 @@ import {
   round,
   unionHistory,
 } from './engine';
+const narrow = useNarrow();
+const mobileTab = ref(s.page === 'auto' ? 'needs' : 'list');
+const explainer = {
+  cpu: '影响计算和多任务',
+  gpu: '影响画质和游戏流畅度',
+  ram: '决定能同时打开多少程序',
+  mb: '连接配件，决定能否升级',
+  case: '容纳配件，影响散热',
+  cooler: '给处理器降温',
+  psu: '给整机供电',
+  ssd: '系统和常用软件装在这里',
+  hdd: '额外存放照片和素材',
+  monitor: '显示画面',
+};
+function chooseTab(t) {
+  if ((t === 'preview' && s.page === 'auto') || (t === 'needs' && s.page === 'build')) {
+    s.mobileTarget = t;
+    go(t === 'preview' ? 'build' : 'auto');
+  } else {
+    mobileTab.value = t;
+    window.scrollTo(0, 0);
+  }
+}
+if (s.mobileTarget) {
+  mobileTab.value = s.mobileTarget;
+  s.mobileTarget = '';
+}
 const Rig = defineAsyncComponent(() => import('./Rig.vue'));
 const list = computed(() => [
   ...base,
@@ -195,19 +225,21 @@ const reasons = computed(() => {
 });
 </script>
 <template>
-  <div class="max page">
-    <div class="row pagehead">
+  <div class="max page builder">
+    <div class="row pagehead buildHead">
       <div>
         <h1>{{ s.page === 'auto' ? '智能装机' : '装机工作台' }}</h1>
         <p>
           {{
             s.page === 'auto'
-              ? '按需求自动配好一台电脑。调整左侧条件，右边同步更新。'
-              : '点配件换型号，点锁头保留，再让机选补齐其他部件。'
+              ? '调整用途或预算，清单和总价会一起更新。'
+              : '点型号看详情，锁定想保留的配件，再试着换一件。'
           }}
         </p>
       </div>
-      <div class="row push">
+      <GuideMode v-if="narrow" class="push" />
+      <div class="row push buildMenu">
+        <GuideMode v-if="!narrow" />
         <button
           class="text"
           @click="
@@ -222,8 +254,38 @@ const reasons = computed(() => {
         ><button class="soft" @click="go('check')"><ScanLine />导入报价</button>
       </div>
     </div>
+    <div class="mobileTabs" v-if="narrow">
+      <button
+        v-for="[id, label] in [
+          ['needs', '需求'],
+          ['list', '配置清单'],
+          ['preview', '3D 整机'],
+        ]"
+        :aria-pressed="mobileTab === id"
+        @click="chooseTab(id)"
+      >
+        {{ label }}
+      </button>
+    </div>
+    <div v-if="narrow && mobileTab !== 'list'" class="jumpList">
+      <span
+        >采购参考 <b>{{ parts.cpu ? money(amount) : '待选' }}</b></span
+      >
+      <button class="primary" @click="chooseTab('list')">查看配置清单</button>
+    </div>
     <div class="work" :class="{ auto: s.page === 'auto' }">
-      <section class="toolpanel" v-if="s.page === 'auto'">
+      <section class="toolpanel" v-if="s.page === 'auto' && (!narrow || mobileTab === 'needs')">
+        <label v-if="narrow" class="row"
+          >整机预算（元）<input
+            type="number"
+            aria-label="输入预算上限"
+            class="push"
+            v-model.number="o.budget"
+            min="500"
+            max="100000"
+            @input="s.explicitBudget = true"
+            @change="o.budget = Math.max(500, Math.min(100000, +o.budget))"
+        /></label>
         <div class="row">
           <h3>装机需求</h3>
           <button class="text push" @click="reset"><RotateCcw />重置</button>
@@ -417,7 +479,7 @@ const reasons = computed(() => {
           </div>
         </details>
       </section>
-      <section class="preview" v-else>
+      <section class="preview" v-else-if="s.page === 'build' && (!narrow || mobileTab === 'preview')">
         <div class="row">
           <div class="pills row">
             <button v-for="v in ['3D', '平面']" @click="mode = v" :class="{ active: mode === v }">
@@ -433,11 +495,11 @@ const reasons = computed(() => {
           </button>
         </div>
       </section>
-      <section class="bill">
+      <section class="bill" v-show="!narrow || mobileTab === 'list'">
         <div class="row">
           <h2>{{ s.edit ? '我的搭配' : '推荐清单' }}</h2>
           <div class="row push" v-if="!s.edit">
-            <small v-if="front.combos">{{ front.list.length }} 个预算节点</small
+            <small v-if="desk.expert && front.combos">{{ front.list.length }} 个预算节点</small
             ><button class="text" @click="s.panel = 'source'"><Info />怎么算的</button>
           </div>
           <div v-else class="row push"><button class="text" @click="solve">按锁定项重新配</button></div>
@@ -540,7 +602,25 @@ const reasons = computed(() => {
             <div v-for="e in report.errors">{{ e.s }}</div>
             <button class="text" @click="compensate">保留其他配件，重新选配 <ArrowRight /></button>
           </div>
-          <div v-else class="guide">{{ reasons }}</div>
+          <div v-else class="guide">
+            <template v-if="!desk.expert && parts.cpu && !report.missing.length">
+              <b>{{
+                parts.gpu
+                  ? '显卡占采购额 ' +
+                    Math.round(((own.gpu ? 0 : parts.gpu.price) / Math.max(1, amount)) * 100) +
+                    '%'
+                  : '使用核显，省去独立显卡'
+              }}</b>
+              <span v-if="parts.gpu">　{{ parts.gpu.code }}</span>
+              <p v-if="parts.ram?.quantity === 2">含两条同型号内存，请下单前核实套条和主板支持。</p>
+              <p v-else-if="o.use === 3">显存和软件环境都要核对，尤其是 CUDA 支持。</p>
+              <p v-else-if="parts.gpu && parts.gpu.length && parts.case?.limit">
+                显卡装入后理论还剩
+                {{ round(parts.case.limit - parts.gpu.length) }} mm，另需留出线材和风扇空间。
+              </p>
+            </template>
+            <template v-else>{{ reasons }}</template>
+          </div>
           <details v-if="!s.edit" class="explainPlan">
             <summary>
               为什么这样配？<small>{{
@@ -579,11 +659,22 @@ const reasons = computed(() => {
               <Part :kind="k" />
             </button>
             <div class="desc">
-              <small>{{ names[k] }}</small><button @click="parts[k] ? see(parts[k]) : pick(k)">
+              <small
+                >{{ names[k] }}<span v-if="!desk.expert"> · {{ explainer[k] }}</span></small
+              ><button @click="parts[k] ? see(parts[k]) : pick(k)">
                 {{
                   parts[k]?.title || (k === 'gpu' && parts.cpu?.igpu ? '使用处理器核显' : '选择' + names[k])
                 }}</button
-              ><small v-if="parts[k]">{{ why(k) }}</small>
+              ><small
+                v-if="
+                  parts[k] &&
+                  (desk.expert ||
+                    !parts[k].verified ||
+                    parts[k].quantity === 2 ||
+                    ['ssd', 'hdd', 'monitor', 'cooler'].includes(k))
+                "
+                >{{ why(k) }}</small
+              >
             </div>
             <div v-if="parts[k]" class="val">
               <b>{{ own[k] ? '已持有' : parts[k].price ? money(parts[k].price) : '缺价' }}</b><button
@@ -614,7 +705,10 @@ const reasons = computed(() => {
               <Plus />{{ names[k] }}</button
             ><small class="push">{{ status }}</small>
           </div>
-          <details open class="rulebox">
+          <details
+            :open="desk.expert || report.errors.length > 0 || report.missing.length > 0"
+            class="rulebox"
+          >
             <summary>
               装机前检查 ·
               {{
@@ -628,6 +722,17 @@ const reasons = computed(() => {
             </p>
             <p v-for="w in report.warnings">{{ w }}</p>
           </details>
+          <div class="guide" v-if="parts.mb?.pcie">
+            主板标称 PCIe {{ parts.mb.pcie }}.0。实际速率取决于处理器和显卡。<button
+              class="text"
+              @click="
+                s.labBus = String(parts.mb.pcie);
+                go('lab');
+              "
+            >
+              看总线与显存实测
+            </button>
+          </div>
           <div v-if="performance.fps" class="guide">
             {{ parts.gpu.chip }} · {{ resolutions[o.res] }} Ultra {{ o.rt ? '光追' : '光栅' }}综合基准
             {{ performance.fps }} FPS，非本机实测。<button @click="go('rank')" class="text">看天梯</button>
@@ -655,8 +760,14 @@ const reasons = computed(() => {
           <button class="outline" @click="reset">重置条件</button>
         </div>
       </section>
-      <aside class="autoSide" v-if="s.page === 'auto'">
-        <button class="goRig" @click="go('build')">
+      <aside class="autoSide" v-if="s.page === 'auto' && (!narrow || mobileTab === 'list')">
+        <button
+          class="goRig"
+          @click="
+            s.mobileTarget = 'preview';
+            go('build');
+          "
+        >
           <img src="/studio.png" alt="概念机箱示意" /><span><Box />去 3D 工作台</span>
         </button>
         <h3>钱花在哪里</h3>

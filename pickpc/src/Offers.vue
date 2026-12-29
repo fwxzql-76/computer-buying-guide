@@ -278,6 +278,9 @@ function exportLocal() {
   gap: 12px;
   margin: 14px 0;
 }
+.offerDetail input[type='number'] {
+  width: 100%;
+}
 .offerDetail label {
   flex-direction: column;
   align-items: stretch;

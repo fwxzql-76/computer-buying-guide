@@ -1,4 +1,4 @@
-# 装机雷达 × 机选
+# 装机雷达
 
 从团队仓库根目录双击 **启动装机雷达.cmd**，或者进入 pickpc 后执行 npm ci、npm run build，再用 Python 启动服务。新环境需 Node.js 24 和 Python 3.14，先运行 pickpc/安装识图依赖.cmd。Windows 入口复用本机已有实例。
 

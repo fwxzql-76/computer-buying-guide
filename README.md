@@ -1,4 +1,4 @@
-# 装机雷达 × 机选
+# 装机雷达
 
 输入预算和用途，选一台装得下、买得起的电脑。也可以直接上传商家报价，检查型号、兼容性和预算，再比较多花 2,000 元能换来什么。
 
@@ -36,6 +36,8 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ## 三分钟体验
 
+**选择阅读方式。** 新手视图说明配件用途，专业视图展示规格与筛选依据。手机宽度可在需求、配置清单和 3D 整机之间切换。[窄屏预览](docs/mobile.png)
+
 **按需求配主机。** 输入「预算 8000 元，2K 游戏，32GB 内存，白色海景房」。输入时查看识别出的条件。若文字和手填预算不同，请先选定预算。在「详细需求」中可选竞技、单机、编程、渲染等细分用途，本地 AI 默认要求 CUDA。在工作台打开「为什么这样配」，查看卡长余量、预算和替代件。试着锁定显卡或点「标为已有」，看新增采购金额如何变化。
 
 ![装机工作台，3D 主机与清单](docs/build.png)
@@ -56,6 +58,8 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ![预算变化与收益曲线](docs/decision.png)
 
+**到货怎么验？** 进入「装机与验机」，可做选购小测、按当前清单勾选验机步骤和下载核对表。实际型号仍需以包装和厂商资料为准。
+
 ## 协作与验证
 
 | 位置 | 维护范围 |
@@ -69,6 +73,7 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ~~~powershell
 node pickpc/snapshot.mjs --check
+node pickpc/scripts/check-views.mjs
 npm.cmd --prefix backend test
 npm.cmd --prefix pickpc test
 .\pickpc\.venv\Scripts\python.exe -B -X utf8 pickpc\test\service.py

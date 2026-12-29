@@ -1,4 +1,5 @@
 <script setup>
+import GuideMode from './GuideMode.vue';
 import { fromCsv } from './offers.js';
 import { ref, computed, markRaw } from 'vue';
 import {
@@ -25,11 +26,11 @@ import {
 } from './state';
 import { cats, names, money, round, scenes, benefit, cost, rawURL } from './engine';
 async function closeApp() {
-  if (!confirm('将停止本机机选服务，所有已打开的页面都会断开。下次双击启动机选即可。')) return;
+  if (!confirm('将停止装机雷达本机服务，所有已打开的页面都会断开。下次双击启动装机雷达即可。')) return;
   try {
     await flush();
     await api('close', {});
-    s.error = '本机服务已停止。请双击「启动机选.cmd」重新打开。';
+    s.error = '本机服务已停止。请双击「启动装机雷达.cmd」重新打开。';
     data.value = null;
   } catch (e) {
     note(e.message);
@@ -117,12 +118,12 @@ const exportCSV = () =>
     'text/csv'
   );
 function backup() {
-  download(JSON.stringify({ ...desk }, null, 2), '机选个人清单备份.json', 'application/json');
+  download(JSON.stringify({ ...desk }, null, 2), '装机雷达个人清单备份.json', 'application/json');
 }
 function saveCopy(b) {
   download(
     JSON.stringify({ version: 1, items: b.ids, budget: b.pref.budget, use: b.pref.use }, null, 2),
-    '机选分享.json',
+    '装机雷达分享.json',
     'application/json'
   );
 }
@@ -194,8 +195,7 @@ function saveCopy(b) {
               <tr>
                 <th>保存时</th>
                 <td v-for="(b, i) in active">
-                  <b>{{ money(b.cost) }}</b
-                  ><small v-if="i"
+                  <b>{{ money(b.cost) }}</b><small v-if="i"
                     >{{ b.cost > active[0].cost ? '+' : '' }}{{ money(b.cost - active[0].cost) }}</small
                   >
                 </td>
@@ -203,8 +203,7 @@ function saveCopy(b) {
               <tr>
                 <th>按当前价</th>
                 <td v-for="b in active">
-                  <b>{{ money(reprice(b)) }}</b
-                  ><small>{{
+                  <b>{{ money(reprice(b)) }}</b><small>{{
                     reprice(b) == null
                       ? '有配件已缺价'
                       : '较保存时 ' + (reprice(b) > b.cost ? '+' : '') + money(reprice(b) - b.cost)
@@ -217,8 +216,9 @@ function saveCopy(b) {
               >
                 <th>{{ names[k] }}</th>
                 <td v-for="b in active">
-                  <span>{{ byId[b.ids[k]]?.title || b.ids[k] || '—' }}</span
-                  ><small v-if="b.ids[k]">{{ b.own?.[k] ? '已有' : money(b.prices?.[k]) }}</small>
+                  <span>{{ byId[b.ids[k]]?.title || b.ids[k] || '—' }}</span><small v-if="b.ids[k]">{{
+                    b.own?.[k] ? '已有' : money(b.prices?.[k])
+                  }}</small>
                 </td>
               </tr>
             </tbody>
@@ -251,7 +251,7 @@ function saveCopy(b) {
   <div class="max page" v-else>
     <div class="pagehead">
       <h1>偏好与数据</h1>
-      <p>清单保存在当前电脑的 PickPC 目录。默认离线，可以随时手动核对报价。</p>
+      <p>清单保存在本机用户数据目录。默认离线，可以随时手动核对报价。</p>
     </div>
     <div class="grid2 alignStart">
       <div class="surface">
@@ -287,7 +287,11 @@ function saveCopy(b) {
         <button @click="backup" class="text"><Download />导出清单与偏好备份</button>
       </div>
       <div class="surface">
-        <h2>我的偏好</h2>
+        <div class="row">
+          <h2>我的偏好</h2>
+          <GuideMode class="push" />
+        </div>
+        <p class="fine gapTop">新手模式解释配件作用，专业模式展示规格、筛选依据与详细检查。</p>
         <div class="checks gapTop">
           <label><input type="checkbox" v-model="desk.dark" />深色界面</label
           ><label><input type="checkbox" v-model="desk.reduced" />减少动态</label>
@@ -296,7 +300,7 @@ function saveCopy(b) {
         <h3>硬件顾问</h3>
         <p class="guide">
           规则解答始终可用。{{
-            data.ai.local ? '已找到本机 Qwen3-4B，可在问机选中选择。' : '未找到本机模型。'
+            data.ai.local ? '已找到本机 Qwen3-4B，可在装机顾问中选择。' : '未找到本机模型。'
           }}
           {{ data.ai.cloud ? '已配置云接口 ' + data.ai.host + ' · ' + data.ai.model : '没有配置付费接口。' }}
         </p>
@@ -305,7 +309,7 @@ function saveCopy(b) {
           {{ data.ai.usage[2] }} token。累计估算及待核预留 ¥{{ data.ai.usage[3].toFixed(5) }}。
         </p>
         <div class="row gapTop">
-          <button class="primary" @click="s.panel = 'assistant'">问机选</button
+          <button class="primary" @click="s.panel = 'assistant'">装机顾问</button
           ><button
             class="outline"
             @click="
@@ -328,7 +332,7 @@ function saveCopy(b) {
         </details>
         <button class="outline gapTop" @click="closeApp">关闭本机服务</button>
         <p class="fine gapTop">
-          OCR · {{ data.ocr ? '本机识别模块可用' : '此环境未安装' }}　/　机选 本机体验版
+          OCR · {{ data.ocr ? '本机识别模块可用' : '此环境未安装' }}　/　装机雷达 本机版
         </p>
       </div>
     </div>

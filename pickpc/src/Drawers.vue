@@ -68,7 +68,7 @@ const titles = {
   detail: '配件详情',
   compare: '并排对比',
   source: '报价与选配依据',
-  assistant: '问机选',
+  assistant: '装机顾问',
 };
 const editing = ref(''),
   target = ref(''),

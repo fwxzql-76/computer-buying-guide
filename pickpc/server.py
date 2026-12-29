@@ -494,7 +494,7 @@ if __name__ == "__main__":
     with instance as http:
         http.host = "127.0.0.1:" + str(http.server_port)
         site = "http://" + http.host + "/"
-        print("装机雷达 × 机选   " + site, flush=True)
+        print("装机雷达   " + site, flush=True)
         print("关闭时按 Ctrl+C，个人清单位于 " + str(USER), flush=True)
         if not a.no_browser:
             threading.Thread(target=webbrowser.open, args=(site,), daemon=True).start()

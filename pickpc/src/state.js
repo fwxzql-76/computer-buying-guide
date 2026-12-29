@@ -57,6 +57,8 @@ export const data = shallowRef(null),
 export const s = reactive({
   page: 'home',
   detectedIds: null,
+  mobileTarget: '',
+  labBus: '',
   radarId: '',
   sandbox: false,
   panel: '',
@@ -457,13 +459,13 @@ export function exportParts(fmt) {
   if (fmt === 'json')
     return download(
       JSON.stringify({ version: 1, items: setIds(c), budget: +o.budget, use: o.use }, null, 2),
-      'PickPC.json',
+      '装机雷达配置.json',
       'application/json'
     )
   if (fmt === 'excel')
     return download(
       sheet(rows, amount.value, data.value.date),
-      '机选配置.xlsx',
+      '装机雷达配置.xlsx',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     )
   if (fmt === 'csv')
@@ -488,7 +490,7 @@ export function exportParts(fmt) {
               .join(',')
           )
           .join('\r\n'),
-      '机选配置.csv',
+      '装机雷达配置.csv',
       'text/csv'
     )
   if (fmt === 'pdf') {
@@ -506,7 +508,7 @@ export function exportParts(fmt) {
     ctx.font = '600 ' + fs + 'px "Microsoft YaHei",sans-serif'
     ctx.fillText(t, x, y, max)
   }
-  write('机选  PickPC', 55, 78, 41)
+  write('装机雷达', 55, 78, 41)
   write(scenes[o.use] + '  /  ' + data.value.date, 55, 158, 26)
   write('采购参考合计   ' + money(amount.value), 55, 248, 55)
   rows.forEach(([k, n, id, t, p], i) => {
@@ -534,7 +536,7 @@ export function exportParts(fmt) {
     23,
     '#586861'
   )
-  canvas.toBlob((b) => download(b, '机选配置.png', 'image/png'))
+  canvas.toBlob((b) => download(b, '装机雷达配置.png', 'image/png'))
 }
 export async function fillHistory(id) {
   if (s.seriesBusy) return
@@ -590,7 +592,7 @@ export function importBuild(x) {
       ([k, id]) => !cats.includes(k) || typeof id !== 'string' || byId.value[id]?.cat !== k
     )
   )
-    throw Error('需要机选导出的有效 JSON 配置')
+    throw Error('需要装机雷达导出的有效 JSON 配置')
   blank()
   manual.value = { ...x.items }
   o.monitor = !!x.items.monitor

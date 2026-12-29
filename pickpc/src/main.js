@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import './base.css'
+import './experience.css'
 import Part from './Part.vue'
 import Chart from './Chart.vue'
 import {

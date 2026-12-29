@@ -1,4 +1,11 @@
 <script setup>
+import { useNarrow } from './screen.js';
+const narrow = useNarrow();
+const controls = ref(false);
+const batch = computed(() => (narrow.value ? 8 : 30));
+watch(batch, () => {
+  limit.value = batch.value;
+});
 import { support, summary, seriesList } from './support.js';
 import { computed, ref, watch } from 'vue';
 import {
@@ -42,7 +49,7 @@ const market = s.page === 'market',
 if ((market || rank) && !['gpu', 'cpu'].includes(s.cat)) s.cat = 'gpu';
 const type = ref(''),
   order = ref(market ? 'drop' : 'normal'),
-  limit = ref(30),
+  limit = ref(batch.value),
   cap = ref(''),
   only = ref(false),
   avail = ref(true),
@@ -85,7 +92,7 @@ const list = computed(() =>
     )
 );
 const delta = (x) => (x.prev && !x.custom ? x.price - x.prev : 0);
-watch([type, order, cap, only, avail, mstat, () => s.search], () => (limit.value = 30));
+watch([type, order, cap, only, avail, mstat, () => s.search], () => (limit.value = batch.value));
 const brandScores = computed(() => {
   const rows = brandList.value
     .map((n) => {
@@ -118,7 +125,7 @@ const highlights = computed(() => seriesList(currentBrand.value?.items || []));
 function categoryChange(k) {
   s.cat = k;
   s.search = '';
-  limit.value = 30;
+  limit.value = batch.value;
   cap.value = '';
   type.value = '';
   mstat.value = '';
@@ -398,7 +405,15 @@ const family = computed(() =>
         </div>
         <Chart :points="series" />
       </div>
-      <div class="filters row">
+      <div class="filters row" :class="{ folded: narrow && !controls }">
+        <button
+          class="outline foldToggle"
+          v-if="narrow"
+          @click="controls = !controls"
+          :aria-expanded="controls"
+        >
+          <SlidersHorizontal />{{ controls ? '收起筛选' : '筛选和排序' }} · {{ list.length }}
+        </button>
         <div class="searchbox">
           <Search /><input
             type="search"
@@ -497,8 +512,8 @@ const family = computed(() =>
             清除筛选
           </button>
         </div>
-        <button v-else-if="list.length > limit" class="text full pad" @click="limit += 40">
-          继续显示 {{ Math.min(40, list.length - limit) }} 项
+        <button v-else-if="list.length > limit" class="text full pad" @click="limit += batch">
+          继续显示 {{ Math.min(batch, list.length - limit) }} 项
         </button>
       </div></template
     >
