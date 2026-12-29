@@ -1,3 +1,4 @@
+import { processorCode } from './identity.js'
 import { clean } from './engine.js'
 
 const field =
@@ -64,22 +65,6 @@ function sameBoard(item, x) {
   const [maker, a] = boardIdentity(item.name, hardwareBrand)
   const [vendor, b] = boardIdentity(x.name, x.brand)
   return (!maker || !vendor || maker === vendor) && a.length >= 6 && a === b
-}
-// Keep the model suffix separated from a subsequent core count, clock or the word Processor.
-export function processorCode(name) {
-  const raw = String(name || '')
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/\(r\)|\(tm\)|®|™/g, ' ')
-    .replace(/amd|intel|英特尔|酷睿|core/g, ' ')
-    .replace(/ryzen|锐龙/g, 'r')
-    .replace(/[‐‑–—]/g, '-')
-  const found = raw.match(
-    /(?:^|[^a-z\d])((?:i|r|ultra)\s*[3579])[\s-]*(\d{3,5})(x3d|[a-z]{1,5})?(?![a-z\d])(?:\s+(x3d|kf|ks|hx|hk|hs|gt|k|f|g|x|u|h)\b)?(?:\s+(plus)\b)?/i
-  )
-  if (!found) return null
-  const family = found[1].replace(/\s+/g, '') + found[2]
-  return { family, full: family + (found[3] || found[4] || '') + (found[5] || '') }
 }
 export function memorySpec(name) {
   const text = name.normalize('NFKC')

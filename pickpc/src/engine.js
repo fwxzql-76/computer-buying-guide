@@ -1,3 +1,4 @@
+import { processorCode, identityKey, stripCategory, matchesPrint } from './identity.js'
 import { findMoney, intent, profiles, budgetChanges } from './needs.js'
 export const names = {
   cpu: '处理器',
@@ -76,6 +77,7 @@ export function memoryPairs(items, custom = {}) {
         prev: x.prev * 2,
         custom: !!custom[id] || x.custom,
         name: x.name + label,
+        matchName: identityKey(x.name + label),
         title: x.title + label,
         short: x.short + label,
         key: x.key + '64g64gb双条',
@@ -106,6 +108,7 @@ export function inventory(data, custom = {}) {
       verified,
       brand: row.brand.replace(/^Intel .*/, 'Intel').replace(/^AMD .*/, 'AMD') || '未标品牌',
       channel: row.price,
+      matchName: identityKey(row.name),
       custom: !!custom[row.id],
     }
     x.price = x.custom ? custom[x.id] : x.ask ? 0 : row.price
@@ -234,9 +237,20 @@ export function parseWish(s) {
     const n = wantGPU[1] || wantGPU[3],
       suffix = wantGPU[2] || wantGPU[4]
     const core =
-      (t.includes('gtx') ? 'GTX ' : n[0] === '9' || wantGPU[0].includes('rx') ? 'RX ' : 'RTX ') +
+      (wantGPU[0]
+        .trim()
+        .match(/^(rtx|gtx|rx)/i)?.[1]
+        .toUpperCase() || (n[0] === '9' ? 'RX' : 'RTX')) +
+      ' ' +
       n +
       (suffix ? ' ' + (suffix === 'ti' ? 'Ti' : suffix.toUpperCase()) : '')
+    const tail = t.slice(wantGPU.index + wantGPU[0].trimEnd().length)
+    if (
+      /^\s*(?:super|xtx|ti|gre)/.test(tail) ||
+      (/^[a-z0-9]/.test(tail) &&
+        !/^(?:(?:6|8|12|16|20|24|32)\s*g|[24]k|1080p|1440p|2160p|\d{2,3}hz|gpu)/.test(tail))
+    )
+      return { unsupported: '显卡完整后缀或容量未能核实，请保留准确的系列与版本。' }
     o.modelGPU = core
     o.integrated = false
     const size = t
@@ -254,10 +268,22 @@ export function parseWish(s) {
   }
   if (/(?:考虑|接受|允许|可以用|可以接受)专业卡/.test(t) && !/不.{0,6}专业卡/.test(t)) o.proGPU = true
   if (/不.{0,6}专业卡/.test(t)) o.proGPU = false
-  const wantCPU = t.match(
-    /(?:i[3579]|r[3579]|ryzen\s?[3579]|锐龙\s?[3579])\s*[- ]?(\d{4,5}(?:x3d|gt|kf|k|x|f|g)?)|(?:^|\D)(\d{4,5}(?:x3d|kf|x|f))(?=\s|[，。+]|$|[\u4e00-\u9fff])/i
-  )
-  if (wantCPU) o.modelCPU = (wantCPU[1] || wantCPU[2]).toUpperCase()
+  const cpuId = processorCode(t)
+  if (cpuId) {
+    const parts = cpuId.full.match(/^(i|r|ultra)([3579])(.+)$/)
+    o.modelCPU =
+      (parts[1] === 'i'
+        ? 'i' + parts[2] + '-'
+        : parts[1] === 'r'
+          ? 'R' + parts[2] + ' '
+          : 'Ultra ' + parts[2] + ' ') + parts[3].toUpperCase()
+  } else if (/(?:[ir][3579]|ryzen\s*[3579]|锐龙\s*[3579]|ultra\s*[579])\s*[- ]?\d{3,}/i.test(t)) {
+    return { unsupported: '处理器型号后缀未能核实，请检查完整型号。' }
+  } else {
+    const rest = wantGPU ? t.slice(0, wantGPU.index) + ' ' + t.slice(wantGPU.index + wantGPU[0].length) : t
+    const shortCPU = rest.match(/(?:^|\D)(\d{4,5}(?:x3d|kf|ks|gt|xt|x|k|f))(?=\s|[，。+]|$|[\u4e00-\u9fff])/i)
+    if (shortCPU) o.modelCPU = shortCPU[1].toUpperCase()
+  }
   if (o.integrated || /(?:只用|只要|使用)核显|核显办公/.test(t)) {
     o.use ??= 1
     o.gpuBrand = ''
@@ -274,6 +300,10 @@ export const rates = (g, o) => (o.rt ? g?.rt : g?.fps)?.[o.res] || 0
 export const draw = (a, g) => (a?.watts || 0) + (g?.watts || 0) + 65
 export const psNeed = (a, g) => Math.max(g?.power || 0, Math.ceil((draw(a, g) * 1.25) / 50) * 50)
 const v = (x, y) => x?.verified && y?.verified
+function fitsProcessor(code, requested) {
+  const full = processorCode(requested)
+  return full ? processorCode(code)?.full === full.full : code.split(/[- ]/).pop().toUpperCase() === requested
+}
 export function conflicts(c, o = {}) {
   const { cpu: a, gpu: g, mb: m, ram: r, case: b, psu: p, cooler: h, monitor: l } = c
   const errors = [],
@@ -360,8 +390,7 @@ export function conflicts(c, o = {}) {
   if (o.gpuMemory && g?.vram !== o.gpuMemory) fail(['gpu'], '显存容量与指定显卡版本不符。')
   if (o.ddr && r?.ddr !== o.ddr) fail(['ram'], '不符合指定内存代际。')
   if (o.modelGPU && g?.verified && g.chip !== o.modelGPU) fail(['gpu'], '与指定的显卡核心不符。')
-  if (o.modelCPU && a?.verified && a.code.split(/[- ]/).pop().toUpperCase() !== o.modelCPU)
-    fail(['cpu'], '与指定的处理器不符。')
+  if (o.modelCPU && a?.verified && !fitsProcessor(a.code, o.modelCPU)) fail(['cpu'], '与指定的处理器不符。')
   if (o.gpuBrand && g?.verified && !g.chip.startsWith(o.gpuBrand)) fail(['gpu'], '显卡系列不符。')
   if (o.vram && (!g || (g.verified && g.vram < o.vram))) fail(['gpu'], '显存不满足 ' + o.vram + ' GB 要求。')
   if (o.fps && rates(g, o) < o.fps) fail(['gpu'], '没有达到所选综合帧率门槛的依据。')
@@ -449,7 +478,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
     (x) =>
       (!o.integrated || x.igpu) &&
       (!o.platform || x.brand === o.platform || x.socket === o.platform) &&
-      (!o.modelCPU || x.code.split(/[- ]/).pop().toUpperCase() === o.modelCPU)
+      (!o.modelCPU || fitsProcessor(x.code, o.modelCPU))
   )
   groups.mb = valid('mb', (x) => (!o.wifi || x.wifi) && (!o.minM2 || x.m2 >= o.minM2))
   groups.ram = valid('ram', (x) => (!o.ddr || x.ddr === o.ddr) && x.capacity >= o.ram)
@@ -763,40 +792,52 @@ export function assess(c, o, quoted = 0, own = {}, best = null) {
   }
 }
 export function suggest(line, list) {
-  const printed = line.match(/#([a-z]{2,7}-[a-f0-9]{10}(?:-x2)?)$/i)
+  const printed = line.match(/#([a-z]{2,7}-[a-f0-9]{10}(?:-x2)?)\s*$/i)
+  if (printed) line = line.slice(0, printed.index)
+  line = line.replace(/\s*[￥¥]\s*\d[\d.,]*\s*元?\s*$/, '').trim()
+  const { cat, text } = stripCategory(line)
+  const fast = (r, score = 990) => ({ r, score, exact: !printed, conflict: !!printed })
   if (printed) {
-    const x = list.find((item) => item.id === printed[1].toLowerCase())
-    const label = line.slice(0, printed.index)
-    const text = clean(label).toLowerCase()
-    if (
-      x &&
-      label.includes(names[x.cat]) &&
-      (text.includes(clean(x.name).slice(-6)) || text.includes(clean(x.name).slice(0, 6)))
-    ) {
-      return [{ r: x, score: 999, exact: true }]
-    }
-    line = label
+    const row = list.find((x) => x.id === printed[1].toLowerCase())
+    if (row && cat === row.cat && matchesPrint(row, text)) return [{ r: row, score: 999, exact: true }]
   }
-  line = line.replace(/\s*[￥¥]\s*\d[\d.,]*\s*元?\s*$/, '')
   const s = clean(line).replace(/(\d+)gb/g, '$1g')
   if (!s) return []
-  const direct = line.match(/diannaobaojia\.com\/p\/([a-z]+-[a-z0-9]+)\.html/i)
+  const direct = text.match(
+    /^(?:https?:\/\/)?diannaobaojia\.com\/p\/([a-z]+-[a-z0-9]+)\.html(?:[?#][^\s]*)?$/i
+  )
   if (direct) {
-    const item = list.find((x) => x.id === direct[1])
-    return item ? [{ r: item, score: 999, exact: true }] : []
+    const item = list.find((x) => x.id === direct[1].toLowerCase())
+    return item && (!cat || cat === item.cat) ? [fast(item, 999)] : []
   }
-  const forced = [
-    ['hdd', /机械硬盘|机械盘|^hdd/i],
-    ['cpu', /cpu|处理器|锐龙|^i[3579]|^r[3579]/i],
-    ['mb', /主板|^mb|b[568]\d0m|h610|z790/i],
-    ['gpu', /显卡|^gpu|rtx|gtx|rx\d/i],
-    ['psu', /电源|^psu|\d{3}w/i],
-    ['ssd', /ssd|固态|硬盘|nvme/i],
-    ['ram', /内存|ddr|^ram/i],
-    ['cooler', /散热|水冷|风冷/],
-    ['case', /机箱|海景房/],
-    ['monitor', /显示器|屏幕/],
-  ].find((z) => z[1].test(line))?.[0]
+  if (/https?:\/\//i.test(line)) return []
+  const allKey = identityKey(line),
+    shortKey = identityKey(text)
+  const full = list.filter((x) => {
+    const label = x.matchName || identityKey(x.name)
+    if (!label) return false
+    if (label === allKey) return true
+    if (cat && x.cat !== cat) return false
+    return label === shortKey || (shortKey.endsWith(label) && shortKey === identityKey(x.brand) + label)
+  })
+  if (full.length) return full.slice(0, 6).map((x) => fast(x))
+  const processor = processorCode(text)
+  const forced =
+    cat ||
+    [
+      ['hdd', /机械硬盘|机械盘|^hdd/i],
+      ['cooler', /散热|水冷|风冷/],
+      ['case', /机箱|海景房/],
+      ['mb', /主板|^mb|[abxzh]\d{3}m?|h610|z790/i],
+      ['gpu', /显卡|^gpu|rtx|gtx|\brx\s*\d{4}/i],
+      ['psu', /电源|^psu|\d{3}w/i],
+      ['monitor', /显示器|屏幕/],
+      ['ram', /内存|ddr|^ram/i],
+      ['ssd', /ssd|固态|硬盘|nvme/i],
+      ['cpu', /cpu|处理器|锐龙|ryzen|^i[3579]|^r[3579]/i],
+    ].find((z) => z[1].test(line))?.[0]
+  const multiCPU =
+    (text.match(/(?:[ir]\s*[3579]|ryzen\s*[3579]|ultra\s*[579])\s*[- ]?\d{3,5}/gi) || []).length > 1
   const matched = []
   for (const r of list) {
     if (forced && r.cat !== forced) continue
@@ -805,31 +846,31 @@ export function suggest(line, list) {
     let score = 0,
       exact = false
     const boardSKU = r.cat === 'gpu' && r.name.match(/(?:DUAL|PRIME|TUF|ATS)-(?:RTX|RX)[A-Za-z0-9-]+/i)?.[0]
-    if (
-      n.length > 3 &&
-      s.includes(n) &&
-      !(r.cat === 'cpu' && /[0-9]$/.test(n) && new RegExp(n + '[fkxt0-9]').test(s))
-    ) {
-      score = 300 + n.length
-      exact = true
-    } else if (boardSKU && s.includes(clean(boardSKU)) && s.includes(clean(r.brand))) {
+    const branded = !!clean(r.brand) && s.includes(clean(r.brand))
+    if (boardSKU && clean(text) === clean(r.brand + boardSKU)) {
       score = 240 + boardSKU.length
       exact = true
-    } else if (code && r.cat === 'cpu' && s.includes(code) && !s.match(new RegExp(code + '[fkx]'))) {
+    } else if (
+      processor &&
+      !multiCPU &&
+      code &&
+      r.cat === 'cpu' &&
+      processor.full === processorCode(r.code)?.full
+    ) {
       score = 180 + code.length
-      exact = true
+      exact = !/二手|拆机|工包|翻新|散片|原盒|盒装/.test(text) && !r.used
     } else {
       const digits = s.match(/\d{3,5}[afxk]?/g) || []
       const model = digits.some((x) => r.key.includes(x))
-      if (!model && !s.includes(clean(r.brand)) && !s.includes(n)) continue
+      if (!model && !branded && !s.includes(n)) continue
       score = model ? 30 : 0
-      if (s.includes(clean(r.brand))) score += 20
+      if (branded) score += 20
       if (code && s.includes(code)) score += 50
       const terms = s.match(/[a-z]{2,}|[\u4e00-\u9fff]{2,4}|\d{1,4}[gtw]/g) || []
       for (const q of terms) if (n.includes(q)) score += 8
       for (let i = 0; i < s.length - 2; i++) if (n.includes(s.slice(i, i + 3))) score += 2
     }
-    if (score > 15) matched.push({ r, score, exact })
+    if (score > 15) matched.push({ r, score, exact: exact && !printed, conflict: !!printed })
   }
   return matched.sort((a, b) => b.score - a.score || +b.r.verified - +a.r.verified).slice(0, 6)
 }

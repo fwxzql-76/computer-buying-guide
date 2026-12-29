@@ -200,8 +200,9 @@ function parse() {
   }
   askPrice.value = parsed.total || manualPrice;
   problem.value = parsed.problem;
+  const inventory = Object.values(byId.value);
   lines.value = parsed.items.map((t, i) => {
-    const options = suggest(t.slice(0, 160), Object.values(byId.value));
+    const options = suggest(t.slice(0, 240), inventory);
     const best = options[0],
       exact = best?.exact && (!options[1]?.exact || options[1].score < best.score);
     return { t, ...parsed.amounts[i], options, id: exact ? best.r.id : '', matched: exact, search: '' };
@@ -444,7 +445,11 @@ const missing = computed(() =>
               /><button class="text" @click="searchAgain(l)">再查</button>
             </div>
             <span class="fine" v-if="!l.id">{{
-              l.options.length ? '描述存在歧义，请手动选择' : '未找到明确型号，试试补充品牌与系列'
+              l.options[0]?.conflict
+                ? '商品编号与型号未能相互印证，请检查原图并手选。'
+                : l.options.length
+                  ? '描述存在歧义，请手动选择'
+                  : '未找到明确型号，试试补充品牌与系列'
             }}</span>
           </div>
           <div class="warning" v-if="duplicate">
