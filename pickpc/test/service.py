@@ -99,6 +99,29 @@ class Tests(unittest.TestCase):
             self.assertEqual(probe.call_count, 1)
             self.assertIn(["2026-06-01", 230], [list(t) for t in server.detail(key)["series"]])
 
+    def test_container_api(self):
+        import os
+        import subprocess
+
+        http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Page)
+        self.addCleanup(http.server_close)
+        self.addCleanup(http.shutdown)
+        http.host = "127.0.0.1:" + str(http.server_port)
+        Thread(target=http.serve_forever, daemon=True).start()
+        with patch.object(server, "CONTAINER", True):
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    "-X",
+                    "utf8",
+                    str(Path(__file__).resolve().parents[2] / "scripts" / "verify-container.py"),
+                ],
+                env={**os.environ, "RADAR_LOCAL_PORT": str(http.server_port)},
+                timeout=30,
+                check=True,
+            )
+
     def test_hardware_filter(self):
         data = server.hardware.normalize(
             {
@@ -223,10 +246,23 @@ class Tests(unittest.TestCase):
         from PIL import Image, ImageDraw, ImageFont
 
         image = Image.new("RGB", (1050, 270), "white")
-        font = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 40)
+        face = next(
+            (
+                p
+                for p in [
+                    "C:/Windows/Fonts/msyh.ttc",
+                    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                    "/System/Library/Fonts/PingFang.ttc",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                ]
+                if Path(p).exists()
+            ),
+            None,
+        )
+        font = ImageFont.truetype(face, 40) if face else ImageFont.load_default(size=40)
         draw = ImageDraw.Draw(image)
         draw.text((45, 40), "CPU     i5-12400F", fill="black", font=font)
-        draw.text((45, 130), "显卡    RTX 5060", fill="black", font=font)
+        draw.text((45, 130), "GPU    RTX 5060", fill="black", font=font)
         tmp = io.BytesIO()
         image.save(tmp, "PNG")
         text = server.recognize(tmp.getvalue())["text"]

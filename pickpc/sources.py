@@ -7,7 +7,7 @@ import time
 try:
     import requests
 except ImportError:
-    from pip._vendor import requests
+    requests = None
 from pathlib import Path
 
 BASE = "https://diannaobaojia.com/api.php?"
@@ -15,6 +15,8 @@ CATS = ["cpu", "gpu", "mb", "ram", "ssd", "psu", "cooler", "case", "hdd", "monit
 
 
 def fetch(*, timeout=14, attempts=3, **params):
+    if requests is None:
+        raise ValueError("未安装网络依赖，仍可使用本机报价。")
     for i in range(attempts):
         try:
             with requests.get(

@@ -26,13 +26,13 @@
 
 Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。融合版需要同时保留 `pickpc`、`frontend` 和 `backend` 三个目录。
 
-1. 双击 [安装识图依赖.cmd](pickpc/安装识图依赖.cmd) 安装 Python 依赖。首次安装需要联网。
-2. 双击 [启动装机雷达.cmd](启动装机雷达.cmd)。程序检查前端依赖和构建结果，必要时安装并构建，随后打开浏览器。
-3. 使用时保留命令窗口。若 8456 被占用，以窗口给出的实际地址为准。在设置页关闭服务，或在命令窗口按 Ctrl+C 退出。
+1. 双击 [启动装机雷达.cmd](启动装机雷达.cmd)。程序在项目内检查依赖，必要时联网安装、构建并打开浏览器。识图依赖没装全时，可用 [安装识图依赖.cmd](pickpc/安装识图依赖.cmd) 修复。
+2. 使用时保留命令窗口。若 8456 被占用，以窗口给出的实际地址为准。在设置页关闭服务，或在命令窗口按 Ctrl+C 退出。
+3. Linux 与 macOS 使用 `sh start.sh`。Docker 方案使用 `docker compose up -d --build --wait radar`。本机实测范围、模拟版入口和容器限制见[部署手册](docs/DEPLOY.md)。
 
 内置快照、选配、体检和模拟可在依赖装好后离线使用。默认使用本机规则。可选 Qwen3-4B 或兼容云接口用于识别问题意图，价格和兼容结论由规则计算。[模型配置与运行说明](pickpc/README.md) · [装机顾问、工具定义与成本](docs/AI_AGENT.md)
 
-> 如果看到的是旧的行情看板，请确认入口。5173、8787 和原有 Docker Compose 8080 对应独立模拟版。融合版从根目录脚本启动，默认使用 8456。
+> 如果看到的是旧的行情看板，请确认入口。5173、8787 和可选 sim-only 的 8080 对应独立模拟版。融合版从根目录脚本启动，默认使用 8456。
 
 ## 三分钟体验
 
@@ -69,16 +69,12 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 | [backend](backend/README.md) | 共享的 [模拟行情](backend/src/market.mjs) 和 [新旧件选配](backend/src/build.mjs)，也可作为独立 Node 服务运行 |
 | [docs](docs) | [运行入口](docs/DEPLOY.md) · [数据存储](docs/STORAGE.md) · [进度与后续](docs/ROADMAP.md) · [图片来源](docs/ART.md) |
 
-在完成安装的仓库根目录执行以下检查。浏览器测试另需 Playwright 和 Chrome，使用临时用户目录。
+在仓库根目录运行以下命令。浏览器测试使用独立的用户目录，需 Chrome、Edge 或 Playwright Chromium。
 
 ~~~powershell
-node pickpc/snapshot.mjs --check
-node pickpc/scripts/check-views.mjs
-npm.cmd --prefix backend test
-npm.cmd --prefix pickpc test
-.\pickpc\.venv\Scripts\python.exe -B -X utf8 pickpc\test\service.py
-.\pickpc\.venv\Scripts\python.exe -m pip install playwright
-.\pickpc\.venv\Scripts\python.exe -B -X utf8 pickpc\test\browser.py
+.\pickpc\.venv\Scripts\python.exe -m pip install -r pickpc\requirements-dev.txt
+npm.cmd --prefix frontend ci
+py -3 -B scripts/verify.py --browser --standalone
 ~~~
 
 在「我的清单」可同时勾选两到三份已存方案，只看差异，并对比保存时与当前可查的价格。

@@ -1,0 +1,42 @@
+# CI configuration example for maintainers. No publishing credentials are needed.
+name: Verify the buying guide
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: |
+          npm --prefix pickpc ci --no-fund --no-audit
+          npm --prefix frontend ci --no-fund --no-audit
+          python -m pip install -r pickpc/requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Check source, data, both builds and browser flows
+        run: |
+          python -m ruff check start.py scripts pickpc
+          python -B scripts/verify.py --standalone --browser
+      - name: Exercise local container
+        run: |
+          docker compose config -q
+          docker compose --profile sim-only config -q
+          docker compose up --build --wait --wait-timeout 120 radar
+          python -B scripts/verify-container.py
+      - if: always()
+        run: docker compose down

@@ -1,12 +1,30 @@
-# Standalone simulated market only. For the integrated app see README.md (port 8456).
+# The normal entry is the complete local product. The legacy simulator is opt-in.
 services:
+  radar:
+    build:
+      context: .
+      dockerfile: pickpc/Dockerfile
+    restart: unless-stopped
+    environment:
+      PICKPC_SITE_PORT: "${RADAR_LOCAL_PORT:-8456}"
+      PICKPC_DEPLOYMENT: container
+    ports:
+      - "127.0.0.1:${RADAR_LOCAL_PORT:-8456}:8456"
+    volumes:
+      - radar_home:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
   backend:
+    profiles: ["sim-only"]
     build: ./backend
     restart: unless-stopped
     volumes:
       - prices:/data
 
   frontend:
+    profiles: ["sim-only"]
     build: ./frontend
     restart: unless-stopped
     depends_on:
@@ -22,6 +40,7 @@ services:
       - caddy_config:/config
 
 volumes:
+  radar_home:
   prices:
   caddy_data:
   caddy_config:

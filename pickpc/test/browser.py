@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -422,10 +423,11 @@ def checks(page, root, t):
 
 if __name__ == "__main__":
     t = Path(os.environ.get("PICKPC_SHOTS", os.environ.get("TEMP", ".")))
-    exe = ROOT / ".venv/Scripts/python.exe"
+    exe = ROOT / (".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")
     with TemporaryDirectory(prefix="PickPC QA ") as path, sync_playwright() as p:
         env = {**os.environ, "PICKPC_HOME": path}
         env.pop("PYTHONPATH", None)
+        env.pop("PICKPC_DEPLOYMENT", None)
         app = subprocess.Popen(
             [str(exe if exe.is_file() else sys.executable), "-X", "utf8", "-B", "server.py", "--no-browser"],
             cwd=ROOT,
@@ -437,7 +439,22 @@ if __name__ == "__main__":
             root = app.stdout.readline().decode().split()[-1]
             b = p.chromium.launch(
                 executable_path=os.environ.get(
-                    "CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+                    "CHROME",
+                    next(
+                        (
+                            exe
+                            for exe in [
+                                shutil.which("google-chrome"),
+                                shutil.which("chromium"),
+                                shutil.which("chromium-browser"),
+                                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                                r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                            ]
+                            if exe and Path(exe).is_file()
+                        ),
+                        None,
+                    ),
                 ),
                 headless=True,
                 args=["--enable-unsafe-swiftshader"],

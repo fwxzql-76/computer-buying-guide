@@ -20,11 +20,38 @@ npm.cmd --prefix pickpc run build
 - 识图依赖缺失时可双击 [安装识图依赖.cmd](../pickpc/安装识图依赖.cmd)。默认规则不要求模型。可选云设置从 [pickpc/.env.example](../pickpc/.env.example) 复制到同目录的 `.env`，实际密钥不要入库。
 - 本机服务校验来源并且不提供公网用户隔离。不要把它直接暴露到公网。若误打开 5173 或 8080，请改用上面的融合入口。
 
+## 其他系统与离线入口
+
+Windows 直接双击根目录的[启动装机雷达.cmd](../启动装机雷达.cmd)。首次会尝试安装 Python 依赖。手动步骤见前文，便于排查网络或 Python 多版本问题。PowerShell 用 `npm.cmd` 可避开系统对 .ps1 的限制，不需要放宽执行策略。
+
+Linux 或 macOS 需 Python 3.12 及以上、venv 和 Node.js 24。根目录执行 `sh start.sh`。缺少识图依赖时可用 `sh pickpc/install-ocr.sh`。Linux 需要系统提供图形和 OpenMP 运行库，打包环境见 [Dockerfile](../pickpc/Dockerfile)。不同 CPU 架构能否安装 OCR 取决于对应的包。模型使用原生平台的 llama-server。
+
+共同入口为 [start.py](../start.py)。参数 `--no-browser` 禁止自动打开浏览器，`--check` 只准备环境并检查导入，`--port 18546` 指定端口。事先构建后可用 `--offline` 跳过安装和构建。此参数不会拦截用户主动选择的同步和外部链接。拉取新版本后，先关闭旧服务再正常启动一次，避免沿用旧页面。
+
+## Docker · 默认完整版
+
+使用 Linux 容器，在根目录执行。首次构建需要网络。容器端口为 8456，主机只映射回环端口。
+
+~~~sh
+docker compose config --services
+docker compose up -d --build --wait radar
+python scripts/verify-container.py
+docker compose logs --tail=40 radar
+~~~
+
+打开 [装机雷达](http://127.0.0.1:8456/)。如端口被占用，可将根目录 [示例配置](../.env.example) 复制为 .env，设置 `RADAR_LOCAL_PORT=18456`，重新启动并用对应端口访问。运行验证脚本时也应在当前 shell 中设置该变量。健康检查地址为 [本机状态](http://127.0.0.1:8456/api/health)。
+
+- 前端和模拟数据先在 Node 阶段构建，运行阶段只保留 Python、所需依赖、快照和网页。镜像不复制 .env、用户自有模型、聊天内容、个人报价与本地数据库。
+- 用户库保存在命名卷 radar_home。备份前执行 `docker compose stop radar`，将容器的 /data 复制到私有位置，再执行 `docker compose start radar`。不要删除数据卷。
+- 这是单用户本机部署。容器内禁用探测宿主机、从网页停止服务。多位同学使用同一 Git 仓库时，每人独立启动，个人数据不会随 Git 同步。禁止直接把主服务映射到公共网络。
+
+[Compose profiles](https://docs.docker.com/compose/how-tos/profiles/) 用来保留团队的模拟环境。只调试模拟站时按下文显式指定服务名，避免额外启动默认主服务。
+
 ## 独立模拟版 · Docker 与公网试用
 
 以下仅适用于原有 React 和 Node 服务。它们不包含融合版工作台、渠道快照、识图或模型功能。
 
-仓库根目录的 [compose.yaml](../compose.yaml) 只运行两个服务。前端镜像用 Node 24 构建静态资源，由 Caddy 托管。Caddy 将同域名的 `/api/*` 请求原路径转发到 `backend:8787`。后端运行 Node 24，数据库放在独立的 Docker 命名卷里。两个服务都以非 root 用户运行，只有前端映射宿主机端口。
+仓库根目录的 [compose.yaml](../compose.yaml) 在 sim-only 配置下保留两个模拟服务。前端镜像用 Node 24 构建静态资源，由 Caddy 托管。Caddy 将同域名的 `/api/*` 请求原路径转发到 `backend:8787`。后端运行 Node 24，数据库放在独立的 Docker 命名卷里。两个服务都以非 root 用户运行，只有前端映射宿主机端口。
 
 这套配置适合单机演示。报价和事件仍是模拟数据，装机推荐使用规则。站点没有登录限制，绑定公网后任何人都能访问。只想给合作者看时，可保留本机绑定，用下文的 SSH 隧道预览。
 
@@ -33,12 +60,12 @@ npm.cmd --prefix pickpc run build
 准备支持 Linux 容器的 Docker Engine 和 Docker Compose。建议使用 Engine 28 或更新版本，旧版本存在[回环端口可被同网段设备访问的已知限制](https://docs.docker.com/engine/network/port-publishing/)。首次构建需要联网拉取基础镜像和 npm 依赖。以下命令都在仓库根目录执行。
 
 ```sh
-docker compose config
-docker compose up -d --build --wait
-docker compose ps
+docker compose --profile sim-only config
+docker compose --profile sim-only up -d --build --wait frontend backend
+docker compose --profile sim-only ps
 ```
 
-默认无须创建 `.env`。先检查第一条命令输出的两个 `host_ip` 均为 `127.0.0.1`，防止 shell 环境变量或以前的 `.env` 改变监听范围。默认 HTTP 入口为 [http://localhost:8080](http://localhost:8080)，本机还预留了 8443 端口，默认不启用 TLS。端口冲突时可复制 [.env.example](../.env.example) 为 `.env` 并修改对应宿主机端口。
+默认无须创建 `.env`。先检查输出中模拟服务的两个 `host_ip` 均为 `127.0.0.1`，防止 shell 环境变量或以前的 `.env` 改变监听范围。默认 HTTP 入口为 [http://localhost:8080](http://localhost:8080)，本机还预留了 8443 端口，默认不启用 TLS。端口冲突时可复制 [.env.example](../.env.example) 为 `.env` 并修改对应宿主机端口。
 
 1. 打开 [健康检查](http://localhost:8080/api/health)，预期返回 JSON，其中 `status` 为 `ok`，`demo` 为 `true`。
 2. 访问 [行情接口](http://localhost:8080/api/market)，再到页面里查看一款硬件的价格并生成一套 6,000 元的方案。
@@ -61,12 +88,12 @@ RADAR_HTTP_PORT=80
 RADAR_HTTPS_PORT=443
 ```
 
-核对 `docker compose config` 中的域名和端口，再启动服务。Caddy 在容器内使用 [8080 和 8443 两个高端口](https://caddyserver.com/docs/caddyfile/options#http-port)，通过宿主机的 80 和 443 处理公网访问。域名解析和网络满足条件后，[Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https) 负责申请、续期证书和 HTTP 跳转。
+核对 `docker compose --profile sim-only config` 中的域名和端口，再启动服务。Caddy 在容器内使用 [8080 和 8443 两个高端口](https://caddyserver.com/docs/caddyfile/options#http-port)，通过宿主机的 80 和 443 处理公网访问。域名解析和网络满足条件后，[Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https) 负责申请、续期证书和 HTTP 跳转。
 
 ```sh
-docker compose config
-docker compose up -d --build --wait
-docker compose logs --tail=80 frontend backend
+docker compose --profile sim-only config
+docker compose --profile sim-only up -d --build --wait frontend backend
+docker compose --profile sim-only logs --tail=80 frontend backend
 ```
 
 **外网验收**请在手机关闭 Wi-Fi 后打开实际域名。检查 HTTP 跳转到相同域名的 HTTPS，没有证书警告，访问 `/api/health` 得到 JSON，并完成一次查询和装机。容器启动成功不能代替外网验证。准备面向大流量推广前，补上入口限流、异常监控和费用告警。
@@ -76,9 +103,11 @@ docker compose logs --tail=80 frontend backend
 - **发布前**记录当前 Git 提交和镜像版本。只更新前端可用 `docker compose up -d --build --no-deps frontend`，只更新后端可用 `docker compose up -d --build --no-deps --wait backend`。接口同时变化时先保证旧页面可用。每次发布后重跑健康检查和装机流程。
 - **备份时**要复制整个数据目录。`prices` 卷挂载到后端 `/data`，数据库为 `/data/demo.sqlite`，与本机直接运行 Node 时的文件相互独立。先在仓库外创建空备份目录。低流量时段执行 `docker compose stop backend`，再用 `docker compose cp backend:/data/. /绝对路径/新备份目录/` 复制文件，随后立即 `docker compose start backend`。定期在隔离环境验证还原和写权限。
 - **回退时**在原部署目录使用已验证的上一个 Git 版本重新构建发布。若数据库结构已变化，先停写并按对应版本的迁移或备份恢复，确保容器内 `node` 用户可写。保持 Compose 项目名稳定，避免误用新建的空卷。
-- **停机时**使用 `docker compose down` 保留[命名卷](https://docs.docker.com/engine/storage/volumes/)。不要附加 `-v`，这会删除报价数据以及 `caddy_data` 和 `caddy_config` 卷。证书私钥只允许受信人员访问。
-- **遇到 502 时**先查看 `docker compose ps` 和 `docker compose logs --tail=100 backend`，确认后端健康且 `/data` 可写。若 HTTPS 失败，检查 DNS 和 TCP 80/443，再看前端日志。若误对外开放，先运行 `docker compose stop frontend`，改回本机配置并核对端口后再启动。
+- **停机时**使用 `docker compose --profile sim-only stop frontend backend` 保留[命名卷](https://docs.docker.com/engine/storage/volumes/)。不要附加 `-v`，这会删除报价数据以及 `caddy_data` 和 `caddy_config` 卷。证书私钥只允许受信人员访问。
+- **遇到 502 时**先查看 `docker compose --profile sim-only ps` 和 `docker compose --profile sim-only logs --tail=100 backend`，确认后端健康且 `/data` 可写。若 HTTPS 失败，检查 DNS 和 TCP 80/443，再看前端日志。若误对外开放，先运行 `docker compose stop frontend`，改回本机配置并核对端口后再启动。
 
-## 验证范围
+## 验收与边界
 
-默认配置、示例环境文件和公网参数均已通过 `docker compose config` 解析检查。编写时本机 Docker 引擎未运行，未实测镜像构建、Caddy 代理、容器卷持久化、证书签发或外网访问。以上验收步骤用于部署时逐项确认。
+Windows 宿主已检查启动脚本、浏览器、服务接口与隔离测试。用 Compose 5.8.1 校验了默认、sim-only 和非默认端口配置。容器限制接口在隔离的回环 HTTP 测试中复核。当前 Windows 验收机未安装 Docker Engine，未完成 Linux 实机镜像构建、容器卷重启、跨系统原生安装和 HTTPS 实站验收。请勿把配置解析通过视为这些项目已通过。
+
+[测试配置模板](ci.example.yml)与[一键检查](../scripts/verify.py)使用相同顺序。模板存放在文档目录，本次没有启用远端工作流。

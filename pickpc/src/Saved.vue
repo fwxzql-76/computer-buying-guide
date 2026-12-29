@@ -330,7 +330,7 @@ function saveCopy(b) {
             的人民币单价和当日预算，重启即可。只在你选择云端并确认后发送当前问题做意图分类，清单在本机核算，不要在提问框粘贴密钥。估算不能替代服务商账单。
           </p>
         </details>
-        <button class="outline gapTop" @click="closeApp">关闭本机服务</button>
+        <button v-if="!data.container" class="outline gapTop" @click="closeApp">关闭本机服务</button>
         <p class="fine gapTop">
           OCR · {{ data.ocr ? '本机识别模块可用' : '此环境未安装' }}　/　装机雷达 本机版
         </p>

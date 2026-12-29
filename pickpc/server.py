@@ -29,8 +29,25 @@ from runner import Runner
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 USER = Path(os.environ.get("PICKPC_HOME", Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PickPC-Radar"))
+CONTAINER = os.environ.get("PICKPC_DEPLOYMENT") == "container"
 TOKEN = secrets.token_urlsafe(32)
-INSTANCE = hashlib.sha256((str(ROOT) + str(USER)).encode()).hexdigest()[:18]
+
+
+def version_id():
+    digest = hashlib.sha256((str(ROOT) + str(USER)).encode())
+    for f in [
+        DIST / "index.html",
+        ROOT / "data/quotes.json",
+        ROOT / "data/rules.json",
+        ROOT / "data/history.json",
+        *sorted(ROOT.glob("*.py")),
+    ]:
+        if f.is_file():
+            digest.update(f.read_bytes())
+    return digest.hexdigest()[:18]
+
+
+INSTANCE = version_id()
 runner = Runner()
 book_lock = threading.Lock()
 voice_lock = threading.Lock()
@@ -118,7 +135,8 @@ def index():
                 "active": runner.active(),
             },
             "ocr": ocr_available(),
-            "device": hardware.available(),
+            "device": hardware.available() and not CONTAINER,
+            "container": CONTAINER,
         }
 
 
@@ -384,15 +402,26 @@ class Page(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def allowed(self, post=False):
-        if self.headers.get("Host") != self.server.host:
+        host = self.headers.get("Host")
+        if host != self.server.host and not (
+            CONTAINER and host == self.server.host.replace("127.0.0.1", "localhost")
+        ):
             return False
-        if post and self.headers.get("Origin") != "http://" + self.server.host:
+        if post and self.headers.get("Origin") != "http://" + host:
             return False
-        return not self.path.startswith("/api/") or self.headers.get("X-Desk") == TOKEN
+        return (
+            self.path == "/api/health"
+            or not self.path.startswith("/api/")
+            or self.headers.get("X-Desk") == TOKEN
+        )
 
     def do_GET(self):
         if not self.allowed():
             return self.send_data({"error": "请打开正确的本机地址并刷新。"}, code=403)
+        if self.path == "/api/health":
+            return self.send_data(
+                {"status": "ok", "mode": "container" if CONTAINER else "local", "date": catalog["date"]}
+            )
         if self.path == "/api/radar":
             try:
                 return self.send_data((DIST / "radar-demo.json").read_bytes())
@@ -430,6 +459,8 @@ class Page(BaseHTTPRequestHandler):
             b = json.loads(raw)
             if not isinstance(b, dict):
                 raise ValueError("请求格式不正确。")
+            if CONTAINER and self.path in ("/api/device", "/api/close"):
+                return self.send_data({"error": "容器不支持检测宿主机或从网页关闭服务。"}, code=403)
             if self.path == "/api/device":
                 return self.send_data(hardware.detect(b))
             if self.path == "/api/close":
@@ -472,7 +503,7 @@ if __name__ == "__main__":
     a = parser.parse_args()
     if not (DIST / "index.html").is_file():
         raise SystemExit("请先运行 npm run build。")
-    if a.port:
+    if a.port and not CONTAINER:
         # Reuse the matching local service, never send personal data to another process.
         from urllib.request import ProxyHandler, build_opener
 
@@ -487,16 +518,24 @@ if __name__ == "__main__":
         except OSError:
             pass
     initialize()
-    try:
-        instance = ThreadingHTTPServer(("127.0.0.1", a.port), Page)
-    except OSError:
-        instance = ThreadingHTTPServer(("127.0.0.1", 0), Page)
+    # 0.0.0.0 is only for the private container network. Compose publishes to loopback.
+    if CONTAINER:
+        instance = ThreadingHTTPServer(("0.0.0.0", a.port), Page)
+    else:
+        try:
+            instance = ThreadingHTTPServer(("127.0.0.1", a.port), Page)
+        except OSError:
+            instance = ThreadingHTTPServer(("127.0.0.1", 0), Page)
     with instance as http:
-        http.host = "127.0.0.1:" + str(http.server_port)
+        http.host = "127.0.0.1:" + (
+            str(int(os.getenv("PICKPC_SITE_PORT", str(http.server_port))))
+            if CONTAINER
+            else str(http.server_port)
+        )
         site = "http://" + http.host + "/"
         print("装机雷达   " + site, flush=True)
         print("关闭时按 Ctrl+C，个人清单位于 " + str(USER), flush=True)
-        if not a.no_browser:
+        if not a.no_browser and not CONTAINER:
             threading.Thread(target=webbrowser.open, args=(site,), daemon=True).start()
         try:
             http.serve_forever()

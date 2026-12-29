@@ -1,0 +1,124 @@
+"""Run project checks manually or from CI. Does not commit, publish or use a personal database."""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+ENV = (
+    ROOT
+    / "pickpc"
+    / ".venv"
+    / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+)
+PY = str(ENV) if ENV.is_file() else sys.executable
+NPM = shutil.which("npm.cmd" if os.name == "nt" else "npm")
+ENV_VARS = {**os.environ, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+
+
+def run(*args):
+    print("+", " ".join(args), flush=True)
+    subprocess.run(args, check=True, cwd=ROOT, env=ENV_VARS)
+
+
+def validate_paths(paths):
+    issues = []
+    links = 0
+    for name in paths:
+        p = ROOT / name
+        if not p.exists():
+            issues.append("missing " + name)
+            continue
+        if re.search(
+            r"(^|/)(\.env($|\.(?!example$))|\.venv/|node_modules/|__pycache__/|.*\.baiduyun\.|.*\.(?:sqlite3?|db|gguf|log|pyc|local)(?:$|-))",
+            name,
+            re.IGNORECASE,
+        ):
+            issues.append("private file " + name)
+        if p.suffix in {".png", ".webp"}:
+            continue
+        content = p.read_text("utf-8-sig")
+        if re.search(r"(?m)^(?:<<<<<<< |>>>>>>> )", content):
+            issues.append("merge marker " + name)
+        if re.search(
+            r"(?m)^(?:AI_API_KEY|DB_PASSWORD|GITHUB_TOKEN)\s*=\s*[^#\s].+|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:gh[pousr]_|sk-)[a-zA-Z0-9_-]{32,}",
+            content,
+        ):
+            issues.append("review possible credential " + name)
+        if p.suffix != ".md":
+            continue
+        for link in re.findall(r"\]\(([^)]+)\)", content):
+            if link.startswith(("https:", "http:", "mailto:", "#")):
+                continue
+            target = (p.parent / unquote(link.split("#")[0])).resolve()
+            if not target.is_relative_to(ROOT) or not target.exists():
+                issues.append(name + " -> " + link)
+                continue
+            if target.is_file() and target.relative_to(ROOT).as_posix() not in paths:
+                issues.append("untracked " + link)
+            links += 1
+    if issues:
+        raise SystemExit("请核对这些文件\n" + "\n".join(issues))
+    print(f"核对 {len(paths)} 个文件和 {links} 个文档链接。", flush=True)
+
+
+def paths():
+    if (ROOT / ".git").exists():
+        return set(
+            subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+            .decode("utf8")
+            .rstrip("\0")
+            .split("\0")
+        )
+    return {
+        p.relative_to(ROOT).as_posix()
+        for p in ROOT.rglob("*")
+        if p.is_file()
+        and not {
+            ".venv",
+            ".git",
+            "node_modules",
+            "dist",
+            "__pycache__",
+            ".ruff_cache",
+            ".cache",
+        }.intersection(p.parts)
+        and p.suffix != ".pyc"
+    }
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument(
+        "--browser", action="store_true", help="另外运行 Chrome 或 Chromium 端到端测试"
+    )
+    p.add_argument(
+        "--files-only", action="store_true", help="只检查提交文件、链接和统计"
+    )
+    p.add_argument("--standalone", action="store_true", help="另外构建独立模拟站")
+    opts = p.parse_args()
+    validate_paths(paths())
+    run("node", "pickpc/snapshot.mjs", "--check")
+    if opts.files_only:
+        return
+    if not NPM:
+        raise SystemExit("需要 Node.js 24 和 npm")
+    run("node", "pickpc/scripts/check-views.mjs")
+    run(NPM, "--prefix", "backend", "test")
+    run(NPM, "--prefix", "pickpc", "test")
+    run(NPM, "--prefix", "pickpc", "run", "build")
+    run(PY, "-B", "-X", "utf8", "pickpc/test/service.py")
+    if opts.standalone:
+        run(NPM, "--prefix", "frontend", "run", "build")
+    if opts.browser:
+        run(PY, "-B", "-X", "utf8", "pickpc/test/browser.py")
+    print("所选检查全部通过。")
+
+
+if __name__ == "__main__":
+    main()
