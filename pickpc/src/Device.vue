@@ -1,7 +1,7 @@
 <script setup>
 import { readTextFile } from './input.js';
 import { ref, computed } from 'vue';
-import { data, s, picks, parts, desk, api, go, download, note, decode } from './state';
+import { data, s, picks, pairs, parts, desk, api, go, download, note, decode } from './state';
 import { names } from './engine';
 import { possibleMatches, importReport, sampleReport, comparison } from './device.js';
 const report = ref(null),
@@ -16,7 +16,11 @@ const types = { ...names, disk: '硬盘' };
 const focus = computed(() => desk.builds.find((b) => b.id === current.value));
 const expected = computed(() => (focus.value ? decode(focus.value.ids) : parts.value));
 const rows = computed(
-  () => report.value?.items.map((item) => ({ ...item, candidates: possibleMatches(item, picks.value) })) || []
+  () =>
+    report.value?.items.map((item) => ({
+      ...item,
+      candidates: possibleMatches(item, [...picks.value, ...pairs.value]),
+    })) || []
 );
 const capacity = computed(() =>
   rows.value.filter((x) => x.cat === 'ram').reduce((v, x) => v + (x.capacity || 0), 0)
@@ -87,7 +91,7 @@ function exportInfo() {
 function transfer() {
   const ids = {};
   for (const id of Object.values(chosen.value)) {
-    const row = picks.value.find((x) => x.id === id);
+    const row = [...picks.value, ...pairs.value].find((x) => x.id === id);
     if (!row) continue;
     if (ids[row.cat]) return note('每类只能选一个型号。多条内存请按总容量选择对应套装。');
     ids[row.cat] = id;
@@ -216,7 +220,7 @@ const manual = [
             >
           </div>
           <p class="fine gapTop">
-            下方按已知型号初筛，不能凭驱动名称认定品牌版本。显示规格以系统当前输出为准。
+            候选仅用于人工核对。显卡需确认板卡版本，内存还要核实品牌、代际与条数。显示规格以系统当前输出为准。
           </p>
           <div class="deviceLine" v-for="(v, i) in rows" :key="i">
             <Part :kind="v.cat === 'disk' ? 'hdd' : v.cat" />
@@ -272,7 +276,8 @@ const manual = [
                 ? '部分驱动可能缺报或重复列出显示设备。'
                 : '请与实际设备逐项核对。'
             }}
-            专用显存取驱动提供的 DXGI 数值。核显共享内存与专用显存分开，未可靠匹配时不显示。
+            Windows 本机检测的专用显存来自
+            DXGI。核显共享内存单独处理，无法可靠匹配时留空。导入报告只使用报告本身的内容。
           </p>
         </aside>
       </div>
@@ -329,7 +334,10 @@ const manual = [
   position: absolute;
   bottom: 12px;
   left: 20px;
-  color: #435249;
+  color: #f8faf7;
+  padding: 4px 8px;
+  background: #2c382f;
+  border-radius: 6px;
   font-size: 12px;
 }
 .scanning:after {

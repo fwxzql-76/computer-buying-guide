@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { pricePlot } from '../../frontend/src/chartMath.ts'
+import { pricePlot, priceScale } from '../../frontend/src/chartMath.ts'
 import { createDemoSnapshot } from '../radar.mjs'
 import * as d from '../src/decision.js'
 import * as e from '../src/engine.js'
@@ -68,4 +68,26 @@ test('backtest uses trailing calendar week and refuses stale coverage', () => {
   assert.equal(e.forecast(sparse).point, null)
   const missing = t.filter((v, i) => i !== 18)
   assert.ok(e.forecast(missing).near > 0)
+})
+test('两个界面共用非负刻度，真实报价日的断档另用虚线显示', () => {
+  for (const prices of [
+    [7624, 7874],
+    [0.01, 1.82],
+    [100, 100],
+    [35, 55, 43500],
+  ]) {
+    const axis = priceScale(prices)
+    assert.ok(axis.bottom >= 0 && axis.bottom <= Math.min(...prices))
+    assert.ok(axis.bottom + 4 * axis.step >= Math.max(...prices))
+    assert.ok(Number.isInteger(axis.step) && axis.step > 0)
+  }
+  const rows = pricePlot(
+    ['01', '02', '05', '07', '08'].map((d, i) => ({ date: '2026-12-' + d, price: 199 + i }))
+  )
+  assert.equal(rows.observed.split('M').length - 1, 3)
+  assert.equal(rows.gapLine.split('M').length - 1, 2)
+  assert.equal(rows.points.length, 5)
+  assert.equal(rows.all[rows.nearest(2 / 7)].date, '2026-12-02')
+  assert.throws(() => priceScale([NaN]))
+  assert.throws(() => priceScale([-1, 2]))
 })

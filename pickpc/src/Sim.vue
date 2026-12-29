@@ -334,10 +334,10 @@ const waitFields = {
       ><div class="surface">
         <div class="row">
           <h2>同一台主机，当时要花多少钱？</h2>
-          <small class="push">只记各件均有渠道报价的日期</small>
+          <small class="push">只记各件均有渠道报价的日期，虚线跨过缺价日</small>
         </div>
         <template v-if="timeline.length > 1"
-          ><Chart :points="timeline" @select="(v) => (idx = timeline.indexOf(v))" />
+          ><Chart :points="timeline" :selected="histdate?.[0]" @select="(v) => (idx = timeline.indexOf(v))" />
           <div class="row">
             <label
               >回到<select v-model="idx">
@@ -345,7 +345,14 @@ const waitFields = {
               </select></label
             ><b v-if="histdate">{{ histdate[0] }} 合计 {{ money(histdate[1]) }}</b
             ><span v-if="histdate"
-              >至 {{ timeline.at(-1)[0] }} {{ timeline.at(-1)[1] >= histdate[1] ? '上涨' : '下降' }}
+              >至 {{ timeline.at(-1)[0] }}
+              {{
+                timeline.at(-1)[1] === histdate[1]
+                  ? '变动'
+                  : timeline.at(-1)[1] > histdate[1]
+                    ? '上涨'
+                    : '下降'
+              }}
               {{ money(Math.abs(timeline.at(-1)[1] - histdate[1])) }}</span
             >
           </div>

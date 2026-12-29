@@ -17,7 +17,7 @@ export function Chart({ history, forecast }: {history: Point[]; forecast: Point[
   const [hovered, setHovered] = useState<number | null>(null)
   const fillId = useId()
   if(!history.length)return <p>暂无记录</p>
-  const { all,today,bottom,step,points,line,endX,endY,labels,nearest } = pricePlot(history,forecast)
+  const { all,today,bottom,step,points,line,observed,gapLine,endX,endY,labels,nearest } = pricePlot(history,forecast)
   const cursor = Math.min(hovered ?? today, all.length - 1)
   const [x, y] = points[cursor]
   return <div className="chart">
@@ -33,9 +33,10 @@ export function Chart({ history, forecast }: {history: Point[]; forecast: Point[
       onBlur={() => setHovered(null)}
       onKeyDown={e => {
         if (e.key === 'Escape') setHovered(null)
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if(e.key==='Home'||e.key==='End'){ e.preventDefault();setHovered(e.key==='Home'?0:all.length-1) }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'||e.key==='ArrowUp'||e.key==='ArrowDown') {
           e.preventDefault()
-          setHovered(Math.min(all.length - 1, Math.max(0, cursor + (e.key === 'ArrowRight' ? 1 : -1))))
+          setHovered(Math.min(all.length - 1, Math.max(0, cursor + (e.key === 'ArrowRight' || e.key==='ArrowUp' ? 1 : -1))))
         }
       }}>
       {[4,3,2,1,0].map(i => <div key={i} className="gridline" style={{top: (4 - i) * 25 + '%'}}><span>{(bottom + i * step).toLocaleString('zh-CN')}</span></div>)}
@@ -47,7 +48,8 @@ export function Chart({ history, forecast }: {history: Point[]; forecast: Point[
           </linearGradient>
         </defs>
         <path d={line + ' L ' + endX + ' 200 L 0 200 Z'} fill={'url(#' + fillId + ')'} />
-        <path d={line} vectorEffect="non-scaling-stroke" stroke="var(--blue)" strokeWidth="2.8" fill="none" />
+        {gapLine && <path d={gapLine} stroke="var(--blue)" strokeDasharray="3 5" strokeWidth="1.6" fill="none" vectorEffect="non-scaling-stroke" />}
+        <path d={observed} vectorEffect="non-scaling-stroke" stroke="var(--blue)" strokeWidth="2.8" fill="none" />
         {forecast.length > 0 && <>
           <path d={'M' + endX + ' ' + endY + ' V200'} stroke="#a79bff" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
           <path d={pathThrough(points.slice(today))} vectorEffect="non-scaling-stroke" stroke="#8d54eb" strokeDasharray="5 5" strokeWidth="2.8" fill="none" />

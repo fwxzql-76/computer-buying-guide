@@ -18,16 +18,17 @@ export function pathThrough(points: XY[]) {
   }).join(' ')
 }
 
-function scale(prices: number[]) {
+export function priceScale(prices: number[]) {
+  if(!prices.length || prices.some(v=>!Number.isFinite(v)||v<0))throw Error('需要有效数值才能绘图')
   const min = Math.min(...prices), max = Math.max(...prices)
   const step = Math.max(1, (max - min) / 4)
   const base = 10 ** Math.floor(Math.log10(step))
   const size = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20].map(n => Math.ceil(n * base))
   for (const s of size) {
-    const bottom = Math.floor((min - step / 10) / s) * s
+    const bottom = Math.max(0, Math.floor((min - step / 10) / s) * s)
     if (bottom + s * 4 >= max + step / 10) return { bottom, step: s }
   }
-  return { bottom: min - step, step: step * 2 }
+  return { bottom: Math.max(0, min - step), step: step * 2 }
 }
 
 
@@ -39,10 +40,20 @@ export function pricePlot(history:Point[], forecast:Point[] = []) {
   const dates=all.map(r=>Date.parse(r.date))
   const span=dates.at(-1)!-dates[0]
   if(dates.some((d,i)=>!Number.isFinite(d)||(i>0&&dates[i-1]>=d)))throw Error('报价日期需要严格递增')
-  const {bottom,step}=scale(all.map(v=>v.price))
+  const {bottom,step}=priceScale(all.map(v=>v.price))
   const points:XY[]=all.map(({price},i)=>[(dates[i]-dates[0])/(span||1)*1000,200-(price-bottom)/(step*4)*200])
   const line=pathThrough(points.slice(0,today+1))
   const [endX,endY]=points[today]
+  // Draw missing calendar spans as dashed chords, never as additional observations.
+  const runs:string[]=[], skipped:string[]=[]
+  let first=0
+  for(let i=1;i<=today;i++){
+    if(dates[i]-dates[i-1]<=86400000)continue
+    runs.push(pathThrough(points.slice(first,i)))
+    skipped.push('M'+points[i-1].join(',')+'L'+points[i].join(','))
+    first=i
+  }
+  runs.push(pathThrough(points.slice(first,today+1)))
   function nearest(fraction:number){
     const x=Math.max(0,Math.min(fraction,1))*1000
     let low=0,high=points.length-1
@@ -59,5 +70,5 @@ export function pricePlot(history:Point[], forecast:Point[] = []) {
     if(points[id][0]-points[labels.at(-1)!][0]>=120 && points[id][0]<=875)labels.push(id)
   }
   if(points.length>1)labels.push(points.length-1)
-  return {all,today,bottom,step,points,line,endX,endY,labels,nearest}
+  return {all,today,bottom,step,points,line,observed:runs.join(' '),gapLine:skipped.join(' '),endX,endY,labels,nearest}
 }

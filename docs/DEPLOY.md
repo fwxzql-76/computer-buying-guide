@@ -141,4 +141,8 @@ Windows 宿主验证了启动脚本、浏览器、服务接口与隔离测试。
 
 健康检查只访问容器内本地地址。其 Host 使用实际发布端口，须收到正常 HTTP 状态和容器应用标志。旧检查在软件模拟 CPU 上仅导入完整请求库就曾耗时 6.63 秒，超过 4 秒超时。现由[轻量探针](../pickpc/healthcheck.py)通过回环连接验证，单次总时限 12 秒，启动宽限 35 秒。若仍显示 unhealthy，用 `docker compose logs --tail=40 radar` 先检查依赖、端口和数据目录写权限。
 
+也实测了独立模拟站。用 `docker compose --profile sim-only up -d --build --wait frontend backend` 在同一临时 Linux 环境启动后，8080 端口的 Caddy 首页能打开，反向代理的 `/api/health` 明确标示 demo，`/api/market` 返回 37 件模拟商品。两套服务都只对本机开放。首次独立站构建遇到 esbuild 安装脚本在 overlayfs 上覆盖可执行文件时返回 ETXTBSY。两个前端的构建阶段均已改为按锁文件安装、禁用安装期脚本，再单独执行一次真实的代码转换和编译。未使用外部零售价格服务。
+
+如需检查页面无障碍问题，在根目录执行 `python scripts/verify.py --standalone --browser --accessibility`。在新的临时配置中，对 18 页和 13 个展开状态分别检查桌面浅色与窄屏深色。静态比较、CSP、键盘行为和人工检查仍需分别评估。通过自动规则不等于获得无障碍认证。
+
 [测试配置模板](ci.example.yml)与[一键检查](../scripts/verify.py)使用相同顺序。模板存放在文档目录，本次没有启用远端工作流。

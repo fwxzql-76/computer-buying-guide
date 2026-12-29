@@ -5,7 +5,7 @@
   --bg: #f6f7f4;
   --paper: #fff;
   --ink: #1a2924;
-  --mute: #63706b;
+  --mute: #53645d;
   --line: #dfe4de;
   --pine: #205444;
   --accent: #245d4b;
@@ -355,8 +355,10 @@ main {
   color: #403e37;
 }
 .caption span {
+  padding: 4px 8px;
   color: #fff;
-  text-shadow: 0 1px 5px #222;
+  background: #2c382f;
+  border-radius: 6px;
 }
 .caption button {
   background: #fffffff2;
@@ -2268,7 +2270,7 @@ tr:nth-child(even) {
     height: 175px;
   }
   .graph text {
-    font-size: 20px;
+    font-size: 12px;
   }
   .graphlabel {
     font-size: 11px;

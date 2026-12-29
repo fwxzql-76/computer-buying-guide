@@ -8,7 +8,8 @@ const privateData =
 export function importReport(raw) {
   if (!raw.trim() || raw.length > 60000) throw Error('请只粘贴硬件概览，最多 60,000 字。')
   const items = []
-  for (const line of raw.split(/[\r\n]+/)) {
+  for (const original of raw.split(/[\r\n]+/)) {
+    const line = original.normalize('NFKC').replace(/\s+@\s*\d+(?:[.,]\d+)?\s*(?:ghz|mhz)\b/gi, ' ')
     if (privateData.test(line)) continue
     const m = line.trim().match(field)
     if (!m) continue
@@ -25,7 +26,8 @@ export function importReport(raw) {
       ['cooler', /散热/],
     ].find(([, r]) => r.test(m[1]))?.[0]
     if (!name || !cat || items.length >= 40) continue
-    items.push({ cat, name, spec: '来自导入文本' })
+    const info = cat === 'ram' ? memorySpec(name) : {}
+    items.push({ cat, name, spec: '来自导入文本', ...info })
   }
   if (!items.length) throw Error('未读到硬件。请按“处理器 型号”“显卡 型号”每行一件粘贴。')
   return {
@@ -58,16 +60,47 @@ function boardIdentity(name, brand = '') {
   return [maker?.[0] || brand, clean(short)]
 }
 function sameBoard(item, x) {
-  const [maker, a] = boardIdentity(item.name)
+  const hardwareBrand = makers.find(([, pattern]) => pattern.test(item.spec || ''))?.[0]
+  const [maker, a] = boardIdentity(item.name, hardwareBrand)
   const [vendor, b] = boardIdentity(x.name, x.brand)
   return (!maker || !vendor || maker === vendor) && a.length >= 6 && a === b
 }
-function processorModel(name) {
-  const s = clean(name.replace(/\(R\)|\(TM\)/gi, ''))
-  return s.match(/(?:[ir][3579]\d{4,5}|ultra[579]\d{3})/)?.[0]
+// Keep the model suffix separated from a subsequent core count, clock or the word Processor.
+export function processorCode(name) {
+  const raw = String(name || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\(r\)|\(tm\)|®|™/g, ' ')
+    .replace(/amd|intel|英特尔|酷睿|core/g, ' ')
+    .replace(/ryzen|锐龙/g, 'r')
+    .replace(/[‐‑–—]/g, '-')
+  const found = raw.match(
+    /(?:^|[^a-z\d])((?:i|r|ultra)\s*[3579])[\s-]*(\d{3,5})(x3d|[a-z]{1,5})?(?![a-z\d])(?:\s+(x3d|kf|ks|hx|hk|hs|gt|k|f|g|x|u|h)\b)?(?:\s+(plus)\b)?/i
+  )
+  if (!found) return null
+  const family = found[1].replace(/\s+/g, '') + found[2]
+  return { family, full: family + (found[3] || found[4] || '') + (found[5] || '') }
+}
+export function memorySpec(name) {
+  const text = name.normalize('NFKC')
+  const ddr = +text.match(/(?:^|[^a-z])ddr\s*([345])/i)?.[1] || null
+  const kit = text.match(/(?:^|\D)(\d{1,3})\s*g(?:b)?\s*[×x*]\s*([2-8])(?:\D|$)/i)
+  const reversed = text.match(/(?:^|\D)([2-8])\s*[×x*]\s*(\d{1,3})\s*g(?:b)?(?!hz|bit)/i)
+  const count = +(kit?.[2] || reversed?.[1] || 1)
+  const each = +(kit?.[1] || reversed?.[2] || text.match(/(?:^|\D)(\d{1,3})\s*g(?:b)?(?!hz|bit|\/s)/i)?.[1])
+  return { ddr, sticks: count, capacity: each > 0 && each * count <= 512 ? each * count : null }
+}
+function graphicsCore(value) {
+  const t = clean(value)
+  return t.match(/rtxpro\d{4}blackwell|rtxa\d{4}|(?:rtx|gtx|rx)\d{4}(?:tisuper|ti|xtx|xt|gre|super)?/)?.[0]
 }
 // A driver can identify a GPU chip, but cannot certify its board dimensions.
 export function possibleMatches(item, items) {
+  const processor = processorCode(item.name)
+  const gpu = graphicsCore(item.name)
+  const deviceText = item.name + ' ' + (item.spec || '')
+  if (item.cat === 'gpu' && /laptop|mobile|移动版|笔记本/i.test(deviceText)) return []
+  if (item.cat === 'ram' && /lpddr|so[- ]?dimm|笔记本|ecc|rdimm/i.test(deviceText)) return []
   const code = clean(item.name.replace(/\(R\)|\(TM\)/gi, '')).replace(/gb/g, 'g')
   return items
     .flatMap((x) => {
@@ -75,18 +108,28 @@ export function possibleMatches(item, items) {
         return []
       if (x.cat === 'mb') return sameBoard(item, x) ? [{ x, score: 4 }] : []
       const title = clean(x.name).replace(/gb/g, 'g')
-      const cpu = x.cat === 'cpu' ? clean(x.code) : ''
+      if (x.cat === 'cpu')
+        return processor && processor.full === processorCode(x.code)?.full ? [{ x, score: 3 }] : []
       const chip = x.cat === 'gpu' ? clean(x.chip) : ''
       const memory = reportedVRAM(item)
       if (x.cat === 'gpu' && memory && Math.abs(x.vram - memory) > 0.75) return []
+      if (x.cat === 'gpu' && gpu && chip !== gpu) return []
       const specific =
         title.length > 4 && (code.includes(title) || (code.length >= 8 && title.includes(code)))
-      const processor =
-        cpu && new RegExp(cpu + '(?![a-z0-9])').test(code.replace(/processor$|cpu$|withradeongraphics$/, ''))
-      const graphics = chip && new RegExp(chip + '(?!ti|super|xt|[0-9]{4})').test(code)
-      const ram =
-        x.cat === 'ram' && item.capacity === x.capacity && !x.kit && item.spec?.includes('DDR' + x.ddr)
-      const score = x.cat === 'cpu' ? (processor ? 3 : 0) : specific ? 4 : graphics || ram ? 1 : 0
+      const graphics = chip && gpu === chip
+      if (x.cat === 'ram') {
+        const type = item.ddr || +(item.spec?.match(/\bDDR([345])\b/i)?.[1] || 0)
+        const qty = x.quantity || (x.kit ? 2 : 1)
+        if (
+          (item.capacity && x.capacity !== item.capacity) ||
+          (type && type !== x.ddr) ||
+          (item.sticks || 1) !== qty
+        )
+          return []
+        if (!specific && (!item.capacity || !type)) return []
+        return [{ x, score: specific ? 4 : 1 }]
+      }
+      const score = specific ? 4 : graphics ? 1 : 0
       return !score ? [] : [{ x, score }]
     })
     .sort((a, b) => b.score - a.score || a.x.price - b.x.price)
@@ -102,9 +145,9 @@ function reportedVRAM(item) {
 }
 export function comparison(item, x) {
   if (!x) return '清单未列出'
-  const name = clean(item.name)
   if (item.cat === 'gpu' && x.chip) {
-    const model = name.match(/(?:rtx|gtx|rx)\d{4}(?:ti|xtx|xt|gre|super)?/)?.[0]
+    const model = graphicsCore(item.name)
+    if (/laptop|mobile|移动版|笔记本/i.test(item.name)) return '移动显卡请按整机核对'
     const mb = reportedVRAM(item)
     if (mb && Math.abs(x.vram - mb) > 0.75) return '显存容量可能不同，请核对版本'
     return !model
@@ -115,10 +158,15 @@ export function comparison(item, x) {
   }
   if (item.cat === 'cpu' && x.code) {
     if (possibleMatches(item, [x]).length) return '处理器型号相符'
-    const from = processorModel(item.name),
-      to = processorModel(x.code)
+    const from = processorCode(item.name)?.family,
+      to = processorCode(x.code)?.family
     if (!from || !to) return '需核对处理器具体型号'
     return from === to ? '需核对处理器后缀' : '处理器型号不同'
+  }
+  if (item.cat === 'ram' && item.capacity) {
+    if (item.ddr && item.ddr !== x.ddr) return '内存代际不同'
+    if (item.capacity !== x.capacity) return '本行容量不同，需核对整组内存'
+    return '容量相同，需核对代际、条数与具体型号'
   }
   if (item.cat === 'mb' && possibleMatches(item, [x]).length) return '主板型号相近，需核对版本'
   return possibleMatches(item, [x]).length ? '有相近型号，需核对' : '手动核对具体版本'

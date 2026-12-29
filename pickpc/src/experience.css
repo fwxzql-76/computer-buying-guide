@@ -6,6 +6,7 @@
 }
 html {
   scroll-padding-top: 96px;
+  scroll-padding-bottom: calc(95px + env(safe-area-inset-bottom));
 }
 button,
 summary,

@@ -15,6 +15,7 @@
 | 独立模拟界面 | React、React DOM 19.3.1 | MIT |
 | 构建 | Vite 7.3.8、plugin-vue 6.1.2、plugin-react 5.2.0、Prettier 3.10.3 | MIT |
 | 编译前作用域检查 | Acorn 8.19.2、globals 17.15.1、eslint-scope 9.1.3、estraverse 5.3.0 | 前两项 MIT，后两项 BSD-2-Clause，仅供开发时使用 |
+| 本地界面检查 | axe-core 4.14.1 | MPL-2.0，仅供开发验收，未打进桌面运行页 |
 | 类型与测试 | TypeScript 5.9.3、Playwright JS 1.62.1、Playwright Python 1.66.1 | Apache-2.0 |
 | 后端模拟／反向代理 | Node.js 24、Caddy 2.11 | Node.js 核心 MIT 及自带依赖声明，Caddy Apache-2.0 |
 

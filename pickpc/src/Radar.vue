@@ -296,7 +296,7 @@ onMounted(() => {
           </div>
           <div class="blank" v-else>可用记录不足两条。</div>
           <p v-if="!s.sandbox" class="fine">
-            {{ series.length }} 个实际报价日 · 按实际日期间隔显示，只能选中有记录的日期。<button
+            {{ series.length }} 个实际报价日 · 历史虚线跨过缺价日，只能选中有记录的日期。<button
               class="text"
               @click="fillHistory(active.id)"
               :disabled="s.seriesBusy || !!active.priceHold"

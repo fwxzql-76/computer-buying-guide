@@ -613,7 +613,7 @@ function apply(m) {
         <p v-if="x.priceHold" class="warning" role="status">已暂停趋势分析。{{ x.priceHold }}</p>
         <Chart v-else :points="points" :other="secondary ? limited(secondary) : []" />
         <div class="row">
-          <small>{{ points.length }} 日有记录，按实际日期连线，不补造缺价。未税渠道价，不含个人输入。</small
+          <small>{{ points.length }} 日有记录，虚线跨过无报价日。未税渠道价，不含个人输入。</small
           ><button class="text push" @click="fillHistory(x.id)" :disabled="s.seriesBusy || !!x.priceHold">
             {{ s.seriesBusy ? '读取中…' : '联网补取记录' }}
           </button>

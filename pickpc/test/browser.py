@@ -239,6 +239,30 @@ def checks(page, root, t, scratch):
         )
         click("历史回放")
         verify(loc(".graph").count() > 0, "整机历史交集")
+        graph = loc(".graph[role=slider]").first
+        first_day = loc("main select").first.locator("option:checked").inner_text()
+        verify(first_day in graph.get_attribute("aria-valuetext"), "回放选中日期和图表游标一致")
+        page.set_viewport_size({"width": 360, "height": 810})
+        page.wait_for_timeout(270)
+        graph.press("End")
+        graph.press("Enter")
+        last_day = loc("main select").first.locator("option:checked").inner_text()
+        verify(
+            last_day != first_day and last_day in graph.get_attribute("aria-valuetext"),
+            "方向键与回车可选择另一条价格记录",
+        )
+        for key in ("Home", "End"):
+            graph.press(key)
+            page.wait_for_timeout(70)
+            verify(
+                graph.evaluate("""e=>{const label=e.querySelector('.graphlabel').getBoundingClientRect();
+              const svg=e.querySelector('svg'); const frame=e.getBoundingClientRect()
+              return Math.abs(svg.viewBox.baseVal.width-svg.clientWidth)<1.5 &&
+                label.left>=frame.left-2&&label.right<=frame.right+2&&
+                parseFloat(getComputedStyle(svg.querySelector('text')).fontSize)>=12}"""),
+                "窄屏图表字号与两端提示 " + key,
+            )
+        page.set_viewport_size({"width": 1440, "height": 900})
         click("持有成本")
         verify("每天" in loc("main").inner_text(), "持有成本")
         click("现在买还是等")
@@ -831,7 +855,12 @@ if __name__ == "__main__":
             try:
                 pg = b.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
                 pg.set_default_timeout(7500)
-                checks(pg, root, t, Path(path))
+                if "--accessibility" in sys.argv[1:]:
+                    from accessibility import audit
+
+                    audit(pg, root)
+                else:
+                    checks(pg, root, t, Path(path))
             finally:
                 b.close()
         finally:

@@ -20,6 +20,8 @@ function pointer(e) {
 }
 function key(e) {
   const target = {
+    ArrowDown: cursor.value - 1,
+    ArrowUp: cursor.value + 1,
     ArrowLeft: cursor.value - 1,
     ArrowRight: cursor.value + 1,
     Home: 0,
@@ -65,7 +67,16 @@ function key(e) {
         </defs>
         <path :d="m.line + ' L ' + m.endX + ' 200 L0 200 Z'" :fill="'url(#' + fill + ')'" />
         <path
-          :d="m.line"
+          v-if="m.gapLine"
+          :d="m.gapLine"
+          stroke="var(--accent)"
+          stroke-dasharray="3 5"
+          stroke-width="1.7"
+          fill="none"
+          vector-effect="non-scaling-stroke"
+        />
+        <path
+          :d="m.observed"
           fill="none"
           stroke="var(--accent)"
           stroke-width="2.5"

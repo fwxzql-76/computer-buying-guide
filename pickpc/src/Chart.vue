@@ -1,55 +1,116 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
+import { priceScale } from '../../frontend/src/chartMath.ts';
 import { money, round } from './engine';
 const p = defineProps({
   points: Array,
   markers: Array,
-  selected: Number,
+  selected: [Number, String],
   other: Array,
   mini: Boolean,
   curve: Boolean,
   unit: { default: '元' },
 });
 const emit = defineEmits(['select']);
-const w = 680,
-  h = 238,
-  z = computed(() => (p.mini ? 0 : 53)),
-  t = computed(() => (p.mini ? 5 : 20)),
-  b = computed(() => (p.mini ? 233 : 201));
+const canvas = ref(null),
+  label = ref(null),
+  w = ref(680),
+  h = ref(238),
+  labelWidth = ref(140);
+const small = computed(() => w.value < 420);
 const n = (x) => (typeof x === 'number' ? x : Date.parse(x));
-const all = computed(() => [...p.points, ...(p.other || [])]),
-  min = computed(() => Math.min(...all.value.map((x) => x[1]))),
-  max = computed(() => Math.max(...all.value.map((x) => x[1]))),
-  gap = computed(() => Math.max(1, (max.value - min.value) * 0.15, max.value * 0.003)),
-  low = computed(() => min.value - gap.value),
-  high = computed(() => max.value + gap.value);
+const all = computed(() => [...(p.points || []), ...(p.other || [])]);
+const axis = computed(() => priceScale(all.value.length ? all.value.map((point) => point[1]) : [0]));
+const low = computed(() => axis.value.bottom),
+  high = computed(() => low.value + axis.value.step * 4);
 const start = computed(() => Math.min(...all.value.map((x) => n(x[0])))),
   end = computed(() => Math.max(...all.value.map((x) => n(x[0]))));
+// Measure the actual rendered plot. A fixed SVG width squeezes both digits and data points on phones.
+const z = computed(() =>
+  p.mini ? 0 : Math.min(77, Math.max(42, String(Math.round(high.value)).length * 7.5 + 19))
+);
+const t = computed(() => (p.mini ? 5 : 16)),
+  b = computed(() => (p.mini ? h.value - 5 : h.value - 35));
+let observer;
+if (!p.mini) {
+  watch(
+    [canvas, label],
+    ([svg, text]) => {
+      observer?.disconnect();
+      if (!svg || !text) return;
+      function measure() {
+        if (svg.clientWidth > 0) w.value = Math.max(152, svg.clientWidth);
+        if (svg.clientHeight > 0) h.value = Math.max(115, svg.clientHeight);
+        labelWidth.value = text.offsetWidth || 140;
+      }
+      observer = new ResizeObserver(measure);
+      observer.observe(svg);
+      observer.observe(text);
+      measure();
+    },
+    { flush: 'post' }
+  );
+  onBeforeUnmount(() => observer?.disconnect());
+}
+const tickY = (i) => t.value + ((b.value - t.value) * i) / 4;
 function pos(row) {
   return [
-    z.value + ((n(row[0]) - start.value) / (end.value - start.value || 1)) * (w - z.value - 16),
+    z.value + ((n(row[0]) - start.value) / (end.value - start.value || 1)) * (w.value - z.value - 12),
     b.value - ((row[1] - low.value) / (high.value - low.value)) * (b.value - t.value),
   ];
 }
 const xLabels = computed(() => {
   const a = p.points;
   if (!a?.length) return [];
+  const startX = pos(a[0])[0],
+    endX = pos(a.at(-1))[0];
+  const center = (startX + endX) / 2;
   const middle = a.reduce(
-    (best, v, i) => (Math.abs(pos(v)[0] - 352) < Math.abs(pos(a[best])[0] - 352) ? i : best),
+    (best, v, i) => (Math.abs(pos(v)[0] - center) < Math.abs(pos(a[best])[0] - center) ? i : best),
     0
   );
-  return [...new Set([0, ...(Math.abs(pos(a[middle])[0] - 352) < 134 ? [middle] : []), a.length - 1])];
+  const spacing = p.curve ? 90 : 60;
+  const midX = pos(a[middle])[0];
+  const canLabel = midX >= startX + spacing && midX <= endX - spacing;
+  return [...new Set([0, ...(canLabel ? [middle] : []), a.length - 1])];
 });
-function path(rows) {
-  return rows.map((v, i) => (i ? 'L' : 'M') + pos(v).join(',')).join(' ');
+const disconnected = (before, after) =>
+  !p.curve && !p.mini && typeof before[0] === 'string' && n(after[0]) - n(before[0]) > 86400000;
+function path(rows, continuous = false) {
+  return rows
+    .map((row, i) => (!i || (!continuous && disconnected(rows[i - 1], row)) ? 'M' : 'L') + pos(row).join(','))
+    .join(' ');
+}
+function gaps(rows) {
+  return rows
+    .map((row, i) =>
+      i && disconnected(rows[i - 1], row) ? 'M' + pos(rows[i - 1]).join(',') + 'L' + pos(row).join(',') : ''
+    )
+    .join(' ');
 }
 const hover = ref(-1);
 const mark = computed(
-  () => p.points[hover.value] || p.points.find((x) => x[0] === p.selected) || p.points.at(-1)
+  () => p.points?.[hover.value] || p.points?.find((x) => x[0] === p.selected) || p.points?.at(-1)
+);
+const tipX = computed(() => {
+  if (!mark.value) return 0;
+  const half = Math.min(w.value / 2, labelWidth.value / 2);
+  return Math.min(w.value - half, Math.max(half, pos(mark.value)[0]));
+});
+watch(
+  () => p.selected,
+  () => (hover.value = -1)
 );
 function onKey(e) {
   const current = p.points.indexOf(mark.value);
-  const keys = { Home: 0, End: p.points.length - 1, ArrowLeft: current - 1, ArrowRight: current + 1 };
+  const keys = {
+    Home: 0,
+    End: p.points.length - 1,
+    ArrowLeft: current - 1,
+    ArrowRight: current + 1,
+    ArrowDown: current - 1,
+    ArrowUp: current + 1,
+  };
   if (Object.hasOwn(keys, e.key)) {
     e.preventDefault();
     hover.value = Math.max(0, Math.min(p.points.length - 1, keys[e.key]));
@@ -59,24 +120,28 @@ function onKey(e) {
   } else if (e.key === 'Escape') hover.value = -1;
 }
 function track(e) {
-  const r = e.currentTarget.getBoundingClientRect(),
-    at = ((e.clientX - r.left) / r.width) * w;
-  let best = 1e9;
+  if (p.mini) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const at = ((e.clientX - r.left) / r.width) * w.value;
+  let best = Infinity,
+    index = 0;
   p.points.forEach((v, i) => {
-    let d = Math.abs(pos(v)[0] - at);
+    const d = Math.abs(pos(v)[0] - at);
     if (d < best) {
       best = d;
-      hover.value = i;
+      index = i;
     }
   });
+  hover.value = index;
 }
 </script>
 <template>
   <div
     v-if="points?.length >= 2"
-    :class="['graph', { mini }]"
+    :class="['graph', { mini, smallPlot: small }]"
     :tabindex="mini ? undefined : 0"
     :role="mini ? undefined : 'slider'"
+    :aria-hidden="mini || undefined"
     :aria-label="
       mini ? undefined : curve ? '预算收益曲线，按方向键浏览，回车选定' : '历史报价曲线，按方向键浏览'
     "
@@ -87,36 +152,50 @@ function track(e) {
     @keydown="onKey"
     @blur="hover = -1"
     @pointermove="track"
-    @pointerleave="hover = -1"
+    @pointerdown="track"
+    @pointerleave="
+      (e) => {
+        if (e.pointerType === 'mouse') hover = -1;
+      }
+    "
     @click="
       track($event);
       emit('select', mark);
     "
   >
-    <svg :viewBox="'0 0 ' + w + ' ' + h" preserveAspectRatio="none">
+    <svg ref="canvas" aria-hidden="true" :viewBox="'0 0 ' + w + ' ' + h" preserveAspectRatio="none">
       <g v-if="!mini">
-        <g v-for="i in [0, 1, 2, 3]" :key="i">
+        <g v-for="i in [0, 1, 2, 3, 4]" :key="i">
           <path
-            :d="'M53 ' + (20 + i * 60) + 'H664'"
+            :d="'M' + z + ' ' + tickY(i) + 'H' + (w - 12)"
             stroke="currentColor"
             opacity=".13"
             stroke-dasharray="4 4"
           />
-          <text x="0" :y="25 + i * 60">{{ round(high - (i * (high - low)) / 3) }}</text>
+          <text x="0" :y="tickY(i) + 4.5">{{ round(high - (i * (high - low)) / 4) }}</text>
         </g>
         <text
           v-for="i in xLabels"
           :key="i"
           :x="pos(points[i])[0]"
           :text-anchor="i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'"
-          y="231"
+          :y="h - 6"
         >
           {{ typeof points[i][0] === 'string' ? points[i][0].slice(5) : money(points[i][0]) }}
         </text>
       </g>
       <path
         :d="
-          path(points) + ' L ' + pos(points.at(-1))[0] + ' ' + b + ' L ' + pos(points[0])[0] + ' ' + b + ' Z'
+          path(points, true) +
+          ' L ' +
+          pos(points.at(-1))[0] +
+          ' ' +
+          b +
+          ' L ' +
+          pos(points[0])[0] +
+          ' ' +
+          b +
+          ' Z'
         "
         fill="currentColor"
         opacity=".08"
@@ -132,12 +211,21 @@ function track(e) {
       <path
         v-if="other?.length"
         :d="path(other)"
-        stroke="#d38a57"
         fill="none"
+        stroke="var(--warn)"
         stroke-width="2.5"
         vector-effect="non-scaling-stroke"
       />
       <g v-if="!mini">
+        <path :d="gaps(points)" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 5" fill="none" />
+        <path
+          v-if="other?.length"
+          :d="gaps(other)"
+          stroke="var(--warn)"
+          stroke-width="1.5"
+          stroke-dasharray="3 5"
+          fill="none"
+        />
         <circle
           v-for="a in points"
           :cx="pos(a)[0]"
@@ -158,8 +246,8 @@ function track(e) {
         <line
           :x1="pos(mark)[0]"
           :x2="pos(mark)[0]"
-          y1="15"
-          y2="201"
+          :y1="t"
+          :y2="b"
           stroke="currentColor"
           stroke-dasharray="3 3"
         />
@@ -168,16 +256,12 @@ function track(e) {
           :cy="pos(mark)[1]"
           r="5"
           fill="currentColor"
-          stroke="white"
+          stroke="var(--paper)"
           stroke-width="2"
         />
       </g>
     </svg>
-    <div
-      v-if="!mini"
-      class="graphlabel"
-      :style="{ left: Math.max(19, Math.min(79, (pos(mark)[0] / w) * 100)) + '%' }"
-    >
+    <div v-if="!mini" class="graphlabel" ref="label" :style="{ left: tipX + 'px' }">
       {{ curve ? money(mark[0]) : mark[0] }}　{{ unit === '元' ? money(mark[1]) : mark[1] + unit
       }}<template v-if="other?.some((t) => t[0] === mark[0])">
         / {{ money(other.find((t) => t[0] === mark[0])[1]) }}</template
@@ -186,3 +270,27 @@ function track(e) {
   </div>
   <div v-else class="emptyLine">{{ points?.length === 1 ? '仅一个报价日' : '暂无连续记录' }}</div>
 </template>
+<style scoped>
+.graph:not(.mini) {
+  touch-action: pan-y;
+}
+.graph .graphlabel {
+  width: max-content;
+  max-width: 100%;
+  pointer-events: none;
+}
+.graph.smallPlot text {
+  font-size: 12px;
+  fill: var(--ink);
+}
+.graph.smallPlot .graphlabel {
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.4;
+}
+@media (max-width: 420px) {
+  .graph:not(.mini) {
+    padding-top: 32px;
+  }
+}
+</style>

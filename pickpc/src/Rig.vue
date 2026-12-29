@@ -560,7 +560,7 @@ onBeforeUnmount(() => {
   border-radius: 7px;
   padding: 6px 10px;
   min-height: 34px;
-  background: var(--head);
+  background: var(--paper);
   color: var(--accent);
   font-weight: 600;
   font-size: 13px;

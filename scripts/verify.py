@@ -100,6 +100,11 @@ def main():
     p.add_argument(
         "--files-only", action="store_true", help="只检查提交文件、链接和统计"
     )
+    p.add_argument(
+        "--accessibility",
+        action="store_true",
+        help="在两个视口检查页面与弹窗的读屏名称、对比度和宽度",
+    )
     p.add_argument("--standalone", action="store_true", help="另外构建独立模拟站")
     opts = p.parse_args()
     validate_paths(paths())
@@ -119,6 +124,8 @@ def main():
         run(NPM, "--prefix", "frontend", "run", "build")
     if opts.browser:
         run(PY, "-B", "-X", "utf8", "pickpc/test/browser.py")
+    if opts.accessibility:
+        run(PY, "-B", "-X", "utf8", "pickpc/test/browser.py", "--accessibility")
     print("所选检查全部通过。")
 
 

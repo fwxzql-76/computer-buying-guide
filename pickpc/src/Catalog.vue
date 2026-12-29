@@ -355,7 +355,7 @@ const family = computed(() =>
               多线程应用
             </button></template
           >
-          <select v-model="order" class="push">
+          <select v-model="order" class="push" aria-label="天梯排序">
             <option value="normal">按性能</option>
             <option value="ratio">按每千元表现</option>
           </select>
@@ -444,7 +444,7 @@ const family = computed(() =>
           <option value="drop">降价优先</option>
           <option value="rise">涨价优先</option>
         </select>
-        <select v-if="market" v-model="mstat">
+        <select v-if="market" v-model="mstat" aria-label="筛选价格变化">
           <option value="">全部变化</option>
           <option>降价</option>
           <option>上涨</option>

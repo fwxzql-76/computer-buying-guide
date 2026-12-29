@@ -42,7 +42,7 @@ const product = computed(() =>
       <small v-if="row.price">{{ row.taxed ? '含税 ' + money(row.taxed) : '税费待核' }} </small>
     </div>
     <div class="open" v-if="!compact">
-      <button v-if="product" @click="see(product)" class="text" :aria-label="'查看主库 ' + product.name">
+      <button v-if="product" @click="see(product)" class="text" :aria-label="'查型号 ' + product.name">
         查型号 <ChevronRight />
       </button>
       <a v-else target="_blank" rel="noreferrer" class="text" :href="row.url">原表 <ArrowUpRight /></a>
