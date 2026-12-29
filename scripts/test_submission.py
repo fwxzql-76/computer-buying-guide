@@ -1,0 +1,151 @@
+"""Offline course-archive checks. Fixtures exist in temporary directories only."""
+
+import contextlib
+import hashlib
+import io
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+import package_submission as pkg
+
+
+class Submission(unittest.TestCase):
+    def setUp(self):
+        self.rev = "1" * 40
+        tmp = tempfile.TemporaryDirectory(prefix="装机验收 ")
+        self.addCleanup(tmp.cleanup)
+        self.directory = Path(tmp.name)
+
+    def fake_git(self, *params):
+        if params[0] == "rev-parse":
+            return self.rev.encode()
+        if params[0] == "status":
+            return b""
+        if params[0] == "archive":
+            with zipfile.ZipFile(params[3], "x") as z:
+                for entry in pkg.REQUIRED + ("pickpc/price_quality.py",):
+                    z.writestr(entry, entry.encode("utf8"))
+            return b""
+        self.fail(params)
+
+    def runtime(self, revision, modified=False):
+        p = self.directory / "离线.zip"
+        with zipfile.ZipFile(p, "w") as z:
+            manifest = {}
+            for n in [
+                "启动装机雷达.cmd",
+                "runtime/python.exe",
+                "pickpc/dist/index.html",
+                "源码版本.txt",
+                "pickpc/price_quality.py",
+                "pickpc/server.py",
+                "pickpc/schema.sql",
+                *(n for n in pkg.REQUIRED if n.startswith("pickpc/data/")),
+            ]:
+                value = (pkg.REPO + revision if n == "源码版本.txt" else n).encode(
+                    "utf8"
+                )
+                if modified and n.endswith("quotes.json"):
+                    value = b"stale snapshot"
+                z.writestr(pkg.PREFIX + n, value)
+                manifest[n] = hashlib.sha256(value).hexdigest()
+            z.writestr(pkg.PREFIX + "文件校验.json", json.dumps(manifest))
+        return p
+
+    def test_preview_and_offline_contents(self):
+        with (
+            patch.object(pkg, "git", self.fake_git),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            p = pkg.create(
+                self.directory, True, None, None, self.runtime(self.rev), None
+            )
+            doc = pkg.verify(p)
+        self.assertTrue(doc["preview"])
+        self.assertIn(pkg.PORTABLE, doc["files"])
+        self.assertNotIn(pkg.VIDEO, doc["files"])
+        self.assertEqual(p.name, "装机雷达_课程预览包.zip")
+        with zipfile.ZipFile(p, "a") as z:
+            z.writestr(pkg.PREFIX + "extra.bin", "extra")
+        with self.assertRaises(ValueError):
+            pkg.verify(p)
+
+    def test_reject_mismatched_source_and_runtime(self):
+        with (
+            patch.object(pkg, "git", self.fake_git),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            with self.assertRaisesRegex(ValueError, "同一提交"):
+                pkg.create(
+                    self.directory, True, None, None, self.runtime("2" * 40), None
+                )
+            with self.assertRaisesRegex(ValueError, "数据不匹配"):
+                pkg.create(
+                    self.directory, True, None, None, self.runtime(self.rev, True), None
+                )
+        self.assertFalse((self.directory / "装机雷达_课程预览包.zip").exists())
+
+    def test_no_private_files_or_unsafe_links(self):
+        for path in (
+            ".env",
+            "pickpc/.env",
+            "data.db",
+            "x.sqlite3",
+            "../sample",
+            "C:/path",
+            "nested/.git/HEAD",
+            "models/test.gguf",
+            "logs/file.log",
+        ):
+            with self.assertRaises(ValueError):
+                pkg.clean_path(path)
+        for url in [
+            "http://example.org",
+            "https://a:b@example.org/file",
+            "https://example.org/?access_token=x",
+            "file:///video.mp4",
+        ]:
+            with self.assertRaises(ValueError):
+                pkg.safe_link(url)
+        self.assertIsNone(pkg.clean_path("pickpc/.env.example"))
+
+    def test_group_required_for_final_and_no_overwrite(self):
+        self.assertEqual(
+            pkg.archive_name(False, "03", "小组示例"), "03_小组示例_装机雷达.zip"
+        )
+        with self.assertRaises(ValueError):
+            pkg.archive_name(False, None, None)
+        with self.assertRaises(ValueError):
+            pkg.archive_name(False, "04", "待定")
+        with self.assertRaises(ValueError):
+            pkg.create(self.directory, True, None, None, None, None)
+        with (
+            patch.object(pkg, "git", self.fake_git),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            p = pkg.create(
+                self.directory,
+                False,
+                "03",
+                "小组示例",
+                None,
+                "https://example.org/demo",
+            )
+            self.assertIn(pkg.VIDEO, pkg.verify(p)["files"])
+            with self.assertRaises(ValueError):
+                pkg.create(
+                    self.directory,
+                    False,
+                    "03",
+                    "小组示例",
+                    None,
+                    "https://example.org/demo",
+                )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

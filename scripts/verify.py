@@ -114,6 +114,7 @@ def main():
     run(NPM, "--prefix", "pickpc", "test")
     run(NPM, "--prefix", "pickpc", "run", "build")
     run(PY, "-B", "-X", "utf8", "pickpc/test/service.py")
+    run(PY, "-B", "-X", "utf8", "scripts/test_submission.py")
     if opts.standalone:
         run(NPM, "--prefix", "frontend", "run", "build")
     if opts.browser:
