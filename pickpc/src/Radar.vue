@@ -82,9 +82,9 @@ const brief = computed(() =>
         arr.at(-1)[0] !== data.value.date
       )
         return [];
-      const before = arr.at(-2)[1],
-        change = x.channel - before;
-      return change ? [{ x, change, pct: round((100 * change) / before), prev: arr.at(-2)[0] }] : [];
+      const before = x.dated?.price,
+        change = x.dated?.delta;
+      return change ? [{ x, change, pct: round((100 * change) / before), prev: x.dated.day }] : [];
     })
     .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
     .slice(0, 5)

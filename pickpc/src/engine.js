@@ -58,6 +58,46 @@ export const gpuSource = 'https://www.tomshardware.com/reviews/gpu-hierarchy,438
 export const cpuSource = 'https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html'
 export const sourceId = (id) => id.replace(/-x2$/, '')
 export const rawURL = (x) => 'https://diannaobaojia.com/p/' + sourceId(x.id) + '.html'
+// The provider's undated "prev" can differ from the last dated observation.
+// Never treat it as yesterday's price or substitute it into a time series.
+export function datedChange(row, day, series) {
+  if (!row || row.ask || !(row.price > 0) || !Array.isArray(series) || series.length < 2) return null
+  const [when, current] = series.at(-1),
+    [prior, price] = series.at(-2)
+  if (when !== day || current !== row.price || !(price > 0) || !(Date.parse(when) > Date.parse(prior)))
+    return null
+  const delta = (Math.round(current * 100) - Math.round(price * 100)) / 100
+  const mismatch = row.prev > 0 && price !== row.prev
+  return {
+    day: prior,
+    price,
+    delta,
+    interval: Math.round((Date.parse(when) - Date.parse(prior)) / 86400000),
+    mismatch,
+  }
+}
+export function baselineReview(items) {
+  const usable = items.filter((x) => !x.quantity && x.dated && x.prev > 0)
+  const rows = usable
+    .filter((x) => x.dated.mismatch)
+    .map((x) => ({
+      id: x.id,
+      cat: x.cat,
+      name: x.name,
+      channel: x.channel,
+      field: x.prev,
+      previousDay: x.dated.day,
+      observed: x.dated.price,
+      delta: x.dated.delta,
+      directionChanged: Math.sign(x.channel - x.prev) !== Math.sign(x.dated.delta),
+    }))
+  return {
+    compared: usable.length,
+    different: rows.length,
+    direction: rows.filter((r) => r.directionChanged).length,
+    rows,
+  }
+}
 // Two identical modules form a procurement line, never a new source SKU.
 export function memoryPairs(items, custom = {}) {
   return items
@@ -74,7 +114,8 @@ export function memoryPairs(items, custom = {}) {
         kit: false,
         price: custom[id] || x.price * 2,
         channel: x.channel * 2,
-        prev: x.prev * 2,
+        prev: x.prev ? x.prev * 2 : null,
+        dated: x.dated ? { ...x.dated, price: x.dated.price * 2, delta: x.dated.delta * 2 } : null,
         custom: !!custom[id] || x.custom,
         name: x.name + label,
         matchName: identityKey(x.name + label),
@@ -115,7 +156,8 @@ export function inventory(data, custom = {}) {
     const description = [row.name, row.brand, row.spec, row.note].join(' ')
     x.used = /二手|拆机|冲新|充新|翻新|拆卡|拆封|矿卡|拆包|返修|官翻|拆(?=$|[\s）)])/u.test(description)
     x.bulk = /工包/.test(description)
-    x.jump = !row.ask && row.prev > 0 && Math.abs(row.price / row.prev - 1) >= 0.3
+    x.dated = datedChange(row, data.date, data.history?.[row.id])
+    x.jump = !row.ask && [row.prev, x.dated?.price].some((v) => v > 0 && Math.abs(row.price / v - 1) >= 0.3)
     if (x.jump || x.bulk) x.auto = false
     x.short =
       x.code && x.cat === 'cpu'
@@ -319,7 +361,7 @@ export function conflicts(c, o = {}) {
     if (!x.verified) warnings.push(names[x.cat] + '仅有报价，需人工核对 ' + x.name)
     if (x.priceHold) warnings.push(x.priceHold)
     if (x.bulk) warnings.push(names[x.cat] + '为工包，请单独确认配件、保修与成色。')
-    if (x.jump) warnings.push('单项渠道报价较上次变化至少 30%，请向商家复核后再购买。')
+    if (x.jump) warnings.push('单项价格与原页或历史参照价相差至少 30%，请先向商家核实。')
     if (x.used) warnings.push('来源含拆封、拆机或二手等提示，请核对成色和保修。')
   }
   if (g?.workstation)

@@ -112,21 +112,14 @@ def issue(folder, q, h):
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--live", action="store_true", help="联网比对当前目录，仅输出差异，不覆盖文件")
-    modes.add_argument("--issue-from", type=Path, help="以独立采集的目录及逐款历史文件重建复核记录")
-    args = parser.parse_args()
-    q, h = read(DATA / "quotes.json"), read(DATA / "history.json")
+def summarize(q, h, rows):
     index = {r["id"]: r for r in q["items"]}
     groups = pq.summarize(q)
     for k, seq in h.items():
         pq.require(k in index and seq, "空历史或商品已不在目录")
         pq.validate_series(seq, q["date"], current=index[k])
-    rows = read(DATA / "crosscheck.json")["rows"]
     summary = verify_crosscheck(rows, index)
-    receipt = dict(
+    return dict(
         provider="https://diannaobaojia.com/api.php",
         updated=q["updated"],
         fields=list(pq.FIELDS),
@@ -134,6 +127,17 @@ def main():
         secondary=summary,
         archive=dict(products=len(h), points=sum(map(len, h.values())), sha256=pq.digest(h)),
     )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--live", action="store_true", help="联网比对当前目录，仅输出差异，不覆盖文件")
+    modes.add_argument("--issue-from", type=Path, help="以独立采集的目录及逐款历史文件重建复核记录")
+    args = parser.parse_args()
+    q, h = read(DATA / "quotes.json"), read(DATA / "history.json")
+    receipt = summarize(q, h, read(DATA / "crosscheck.json")["rows"])
+    groups, summary = receipt["categories"], receipt["secondary"]
     path = DATA / "receipt.json"
     if args.issue_from:
         proof = issue(args.issue_from, q, h)
@@ -149,7 +153,7 @@ def main():
         q["updated"],
         len(groups),
         "类",
-        len(index),
+        len(q["items"]),
         "条渠道记录，",
         receipt["archive"]["points"],
         "个历史点，",

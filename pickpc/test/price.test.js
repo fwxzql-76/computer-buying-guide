@@ -237,3 +237,45 @@ test('名称末尾拆字和工包不混入普通零售，缺货记录不能当�
     assert.equal(ledger.lines[0].selected, null)
   }
 })
+test('来源上次字段与有日期的历史价不同，涨跌只引用后者', async () => {
+  const { baselineReview, datedChange } = await import('../src/engine.js')
+  const snap = inventory({ ...doc, rules, history }, { 'cpu-50a2249f8f': 780.25 })
+  const report = baselineReview(snap)
+  const mismatch = snap.find((x) => x.id === 'cpu-50a2249f8f')
+  const local = history[mismatch.id].at(-2)
+  assert.equal(mismatch.dated.price, local[1])
+  assert.equal(mismatch.dated.day, local[0])
+  assert.equal(mismatch.dated.delta, mismatch.channel - local[1])
+  assert.equal(mismatch.price, 780.25)
+  if (doc.date === '2026-12-29') {
+    assert.equal(mismatch.prev, 666)
+    assert.equal(mismatch.dated.delta, -12)
+    assert.equal(report.compared, 301)
+    assert.equal(report.different, 29)
+    assert.equal(report.direction, 20)
+  }
+  assert.equal(datedChange({ price: 88, prev: 67 }, day, [[day, 88]]), null)
+  assert.equal(
+    datedChange({ price: 88, prev: 67 }, day, [
+      ['2025-01-01', 78],
+      [day, 90],
+    ]),
+    null
+  )
+  assert.equal(
+    datedChange({ price: 0, ask: '缺货' }, day, [
+      ['2025-01-01', 88],
+      [day, 0],
+    ]),
+    null
+  )
+  assert.ok(!JSON.stringify(report).includes('780.25'))
+})
+test('虚拟双条内存的涨跌也按数量换算，不混入个人金额', () => {
+  const pair = memoryPairs(inventory({ ...doc, rules, history })).find((x) => x.dated)
+  assert.ok(pair)
+  const last = history[pair.sourceId].at(-2)
+  assert.equal(pair.dated.day, last[0])
+  assert.equal(pair.dated.price, last[1] * 2)
+  assert.equal(pair.dated.delta, pair.channel - last[1] * 2)
+})

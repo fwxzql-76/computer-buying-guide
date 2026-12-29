@@ -78,8 +78,8 @@ const list = computed(() =>
               trend(history[x.id])?.low === x.channel &&
               trend(history[x.id])?.high !== x.channel
             : mstat.value === '上涨'
-              ? x.prev > 0 && x.price > x.prev
-              : x.prev > x.price))
+              ? x.dated?.delta > 0
+              : x.dated?.delta < 0))
     )
     .sort(
       (a, b) =>
@@ -92,7 +92,7 @@ const list = computed(() =>
         })[order.value]
     )
 );
-const delta = (x) => (x.prev && !x.custom && !x.ask ? Math.round((x.price - x.prev) * 100) / 100 : 0);
+const delta = (x) => (!x.custom && !x.ask ? x.dated?.delta || 0 : 0);
 watch([type, order, cap, only, avail, mstat, () => s.search], () => (limit.value = batch.value));
 const brandScores = computed(() => {
   const rows = brandList.value
@@ -161,12 +161,12 @@ const featured = computed(
 const series = computed(() => (featured.value ? history[featured.value.id] || [] : []));
 const change = computed(() => {
   const rows = category.value.filter(
-    (x) => x.prev && x.channel && !x.used && !x.bulk && !x.jump && !x.priceHold
+    (x) => x.dated && x.channel && !x.used && !x.bulk && !x.jump && !x.priceHold
   );
   return [
-    rows.filter((x) => x.prev > x.channel).length,
-    rows.filter((x) => x.prev < x.channel).length,
-    rows.filter((x) => x.prev === x.channel).length,
+    rows.filter((x) => x.dated.delta < 0).length,
+    rows.filter((x) => x.dated.delta > 0).length,
+    rows.filter((x) => x.dated.delta === 0).length,
   ];
 });
 const group = ref('RTX 5070 12GB');
@@ -398,7 +398,7 @@ const family = computed(() =>
     <template v-else>
       <div v-if="market && featured" class="markethead surface">
         <div>
-          <small>当前分类 · 对比上次有效报价</small>
+          <small>当前分类 · 仅比较同款最近两个有价日</small>
           <h2>{{ names[s.cat] }}</h2>
           <div class="row counts">
             <span class="fall">↓ {{ change[0] }} 降价</span><span class="rise">↑ {{ change[1] }} 上涨</span
@@ -480,7 +480,13 @@ const family = computed(() =>
           >
             查看历史
           </button>
-          <button class="tagprice" @click="see(x)">
+          <button
+            class="tagprice"
+            @click="see(x)"
+            :title="
+              !x.custom && x.dated ? '较 ' + x.dated.day + ' 的 ' + money(x.dated.price) : '查看报价依据'
+            "
+          >
             <b>{{ x.price ? money(x.price) : x.ask || '询价' }}</b><small
               :class="delta(x) > 0 ? 'rise' : delta(x) < 0 ? 'fall' : ''"
               >{{
@@ -488,7 +494,7 @@ const family = computed(() =>
                   ? '须复核'
                   : x.custom
                     ? '个人报价'
-                    : !x.prev || !x.price
+                    : !x.dated || !x.price
                       ? '暂无对比'
                       : delta(x)
                         ? (delta(x) > 0 ? '+' : '') + delta(x) + ' 元'

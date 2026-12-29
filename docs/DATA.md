@@ -20,6 +20,8 @@
 
 [历史存档](../pickpc/data/history.json)覆盖 303 款，其中 301 款至少有两个观测日。观测点只计入存档内的记录，不重复计算[当期报价](../pickpc/data/quotes.json)。
 
+有 301 款能同时核对来源的上一报价字段和最近一次有日期的历史价，29 款的两值不同，其中 20 款会影响涨、跌或持平的判断。网站按两个实际报价日计算涨跌，不用无日期的上一报价补点。[查看差异明细](price-baselines.json)。
+
 可用 [离线核对脚本](../pickpc/scripts/verify_prices.py) 检查[分类与历史摘要](../pickpc/data/receipt.json)。[独立参考](../pickpc/data/crosscheck.json)按来源分栏。名称、包装、更新日、税费和起订量均需匹配，不能据此拼出全网最低价。
 
 本表不包含本机后续同步、个人报价、外设自填金额、独立参考样本或模拟行情。更新仓库数据后在根目录运行 `node pickpc/snapshot.mjs` 重建首页统计与本表。运行 `node pickpc/snapshot.mjs --check` 可离线检查两者是否与快照一致。

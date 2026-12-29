@@ -17,7 +17,7 @@ import {
   o,
   catalog,
 } from './state.js';
-import { names, money, cats, clean } from './engine.js';
+import { names, money, cats, clean, baselineReview } from './engine.js';
 import { asOf, priceLedger, quoteRequest, ledgerText } from './evidence.js';
 import { busy, sync, refresh } from './priceSync.js';
 import second from '../data/crosscheck.json';
@@ -33,6 +33,7 @@ watch(tab, (v) => {
 s.priceTab = 0;
 const ledger = computed(() => priceLedger(parts.value, own.value, history, second.rows, desk));
 const checks = computed(() => data.value.audit);
+const movement = computed(() => baselineReview(catalog.value));
 const priced = computed(() => Object.values(checks.value.categories).reduce((n, c) => n + c.priced, 0));
 const events = computed(() => {
   const date = today.value;
@@ -83,6 +84,7 @@ function downloadSource() {
     items: d.items,
     history: d.history,
     reference: second,
+    datedComparisons: movement.value,
   };
   download(JSON.stringify(raw, null, 2), '装机雷达-公开报价-' + d.date + '.json', 'application/json');
 }
@@ -317,6 +319,37 @@ const archiveCount = computed(() =>
         </div>
         <button class="outline" @click="downloadSource"><Download />导出公开数据</button>
       </div>
+      <details class="compareAudit" v-if="movement.compared">
+        <summary>
+          涨跌按哪一天算？<span
+            >{{ movement.compared }} 款可核对 · {{ movement.different }} 款参照价不同</span
+          >
+        </summary>
+        <p>
+          以最近两个有日期的报价为准。原页另给了一个没有明确日期的“上一报价”，{{
+            movement.direction
+          }}
+          款会因此改变涨、跌或持平的判断。只有单日记录时不推断涨跌。
+        </p>
+        <div v-if="movement.rows.length" class="auditChanges">
+          <div class="auditProduct header">
+            <span>型号</span><span>原页上一报价</span><span>最近有价日</span><span>本次渠道价</span>
+          </div>
+          <button v-for="row in movement.rows" class="auditProduct" :key="row.id" @click="see(byId[row.id])">
+            <span>{{ row.name }} <ChevronRight /></span>
+            <span>{{ money(row.field) }}</span>
+            <span
+              >{{ money(row.observed) }}<small>{{ row.previousDay }}</small></span
+            >
+            <strong
+              >{{ money(row.channel)
+              }}<small :class="{ rise: row.delta > 0, fall: row.delta < 0 }"
+                >{{ row.delta > 0 ? '+' : '' }}{{ row.delta === 0 ? '持平' : row.delta + ' 元' }}</small
+              ></strong
+            >
+          </button>
+        </div>
+      </details>
       <div class="sourceLine head">
         <span>品类</span><span>已报价 / 总数</span><span>待询或缺货</span><span>多日记录</span>
       </div>
@@ -918,6 +951,100 @@ button.sourceLine:hover {
   .priceDesk .tabs button {
     min-height: 38px;
     padding: 7px;
+  }
+}
+.compareAudit {
+  background: var(--tint);
+  padding: 12px 17px;
+  border-radius: 12px;
+  margin: 10px 0 16px;
+}
+.compareAudit summary {
+  font-size: 15px;
+  color: var(--accent);
+  font-weight: 650;
+  cursor: pointer;
+  line-height: 1.8;
+}
+.compareAudit summary span {
+  display: inline-block;
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.compareAudit p {
+  color: var(--ink);
+  font-size: 13px;
+}
+.auditChanges {
+  background: var(--paper);
+  border-radius: 8px;
+  padding-inline: 14px;
+  margin-top: 10px;
+  max-height: 385px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.auditProduct {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.8fr) repeat(3, 1fr);
+  text-align: right;
+  padding: 10px 1px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.auditProduct span:first-child {
+  text-align: left;
+}
+.auditProduct svg {
+  width: 14px;
+  color: var(--mute);
+  vertical-align: middle;
+}
+.auditProduct.header {
+  font-size: 13px;
+  color: var(--mute);
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+}
+.auditProduct small {
+  display: block;
+  font-weight: 500;
+}
+button.auditProduct:hover {
+  background: var(--bg);
+}
+@media (max-width: 600px) {
+  .compareAudit {
+    padding: 10px 9px;
+  }
+  .compareAudit summary span {
+    margin-left: 0;
+    display: block;
+  }
+  .auditChanges {
+    padding-inline: 8px;
+  }
+  .auditProduct {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 13px;
+    gap: 5px;
+  }
+  .auditProduct span:first-child {
+    font-weight: 600;
+    grid-column: 1/-1;
+  }
+  .auditProduct.header span:first-child {
+    display: none;
+  }
+  .auditProduct.header,
+  .auditProduct small {
+    font-size: 11.5px;
   }
 }
 </style>

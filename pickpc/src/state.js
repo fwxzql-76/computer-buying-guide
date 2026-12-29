@@ -594,7 +594,7 @@ export async function fillHistory(id) {
     const key = sourceId(id)
     const r = await api('history', { id: key })
     observed[key] = r.series
-    data.value.history[key] = r.series
+    data.value = markRaw({ ...data.value, history: { ...data.value.history, [key]: r.series } })
     note('已核对 ' + r.series.length + ' 个报价日')
   } catch (e) {
     note(e.message)
@@ -613,8 +613,8 @@ export const daily = computed(() =>
     (x) =>
       x.price > 0 &&
       !x.custom &&
-      x.prev > 0 &&
-      x.prev !== x.price &&
+      x.dated &&
+      x.dated.delta !== 0 &&
       !x.used &&
       !x.bulk &&
       !x.priceHold &&

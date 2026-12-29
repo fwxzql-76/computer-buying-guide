@@ -1,7 +1,7 @@
 // Build documentation from the tracked snapshot, never from a user's database.
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { inventory, names, cats } from './src/engine.js'
+import { inventory, names, cats, baselineReview } from './src/engine.js'
 
 const path = (p) => new URL(p, import.meta.url)
 const read = (p) => readFileSync(path(p), 'utf8').replaceAll('\r\n', '\n')
@@ -9,7 +9,8 @@ const json = (name) => JSON.parse(read('data/' + name + '.json'))
 const quotes = json('quotes')
 const rules = json('rules')
 const history = json('history')
-const products = inventory({ ...quotes, rules })
+const products = inventory({ ...quotes, rules, history })
+const review = baselineReview(products)
 
 const ids = new Set(products.map((p) => p.id))
 assert.equal(ids.size, products.length, 'Duplicate quote ID')
@@ -88,6 +89,14 @@ const table = [
     multiple +
     ' 款至少有两个观测日。观测点只计入存档内的记录，不重复计算[当期报价](../pickpc/data/quotes.json)。',
   '',
+  '有 ' +
+    review.compared +
+    ' 款能同时核对来源的上一报价字段和最近一次有日期的历史价，' +
+    review.different +
+    ' 款的两值不同，其中 ' +
+    review.direction +
+    ' 款会影响涨、跌或持平的判断。网站按两个实际报价日计算涨跌，不用无日期的上一报价补点。[查看差异明细](price-baselines.json)。',
+  '',
   '可用 [离线核对脚本](../pickpc/scripts/verify_prices.py) 检查[分类与历史摘要](../pickpc/data/receipt.json)。[独立参考](../pickpc/data/crosscheck.json)按来源分栏。名称、包装、更新日、税费和起订量均需匹配，不能据此拼出全网最低价。',
   '',
   '本表不包含本机后续同步、个人报价、外设自填金额、独立参考样本或模拟行情。更新仓库数据后在根目录运行 `node pickpc/snapshot.mjs` 重建首页统计与本表。运行 `node pickpc/snapshot.mjs --check` 可离线检查两者是否与快照一致。',
@@ -97,6 +106,7 @@ const table = [
 for (const [file, content] of [
   ['../README.md', readme.replace(markers, summary)],
   ['../docs/DATA.md', table],
+  ['../docs/price-baselines.json', JSON.stringify({ updated: quotes.updated, ...review }, null, 2) + '\n'],
 ]) {
   if (process.argv.includes('--check')) {
     assert(read(file) === content, file + ' is stale. Run node pickpc/snapshot.mjs')

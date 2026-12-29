@@ -64,6 +64,11 @@ def checks(page, root, t, scratch):
         page.goto(root)
         expect(loc(".wish")).to_be_visible()
         verify(loc(".watch").count() == 4, "首页有真实行情入口")
+        verify(
+            loc(".watch .dateLine").count() == 4
+            and all("较 " in x.inner_text() for x in loc(".watch .dateLine").all()),
+            "行情卡片注明各自参照日",
+        )
         # Read-only price inspection, safe export, budget pressure and undo.
         click("核对报价")
         expect(loc(".ledgerTotal")).to_be_visible()
@@ -132,6 +137,16 @@ def checks(page, root, t, scratch):
         )
         click("来源与覆盖")
         verify(loc("button.sourceLine").count() == 10, "十类价格覆盖可查")
+        baseline_doc = json.loads((ROOT.parent / "docs/price-baselines.json").read_text("utf8"))
+        if baseline_doc["different"] > 0:
+            loc(".compareAudit summary").click()
+            expect(loc("button.auditProduct")).to_have_count(baseline_doc["different"])
+            row = baseline_doc["rows"][0]
+            loc("button.auditProduct").first.click()
+            expect(loc("dialog .basisNotice")).to_be_visible()
+            info = loc("dialog .basisNotice").inner_text()
+            verify(row["previousDay"] in info and "上一报价" in info, "逐笔展示来源差异，实际报价日优先")
+            close()
         click("逐件核价")
         click("留出 200 元，还够买吗？")
         expect(loc(".stressPlot")).to_be_visible()
@@ -539,6 +554,11 @@ def checks(page, root, t, scratch):
                 "learn",
             ]:
                 nav(k)
+                if k == "home" and width == 360:
+                    verify(
+                        loc(".watch .mini svg").first.bounding_box()["height"] <= 44,
+                        "手机行情迷你图保留紧凑比例",
+                    )
                 verify(
                     page.evaluate(
                         '()=>document.body.scrollWidth<=innerWidth+1 && document.querySelector("main").innerText.length>35'

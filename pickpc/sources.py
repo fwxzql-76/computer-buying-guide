@@ -34,12 +34,16 @@ def fetch(*, timeout=14, attempts=3, **params):
             time.sleep(2 + i)
 
 
-def catalog(progress=lambda _cat, _n: None):
+def catalog(progress=lambda _cat, _n: None, *, capture=None):
     before = fetch(action="meta")
+    pages = {}
 
     def page(cat, n):
         time.sleep(0.8)
-        return fetch(action="list", cat=cat, page=n, size=200)
+        data = fetch(action="list", cat=cat, page=n, size=200)
+        if capture is not None:
+            pages[f"{cat}-{n}"] = data
+        return data
 
     doc = assemble(before, page, progress)
     time.sleep(0.8)
@@ -50,7 +54,13 @@ def catalog(progress=lambda _cat, _n: None):
         and before["date"] == after["date"],
         "抓取期间来源发生更新，请稍后重试",
     )
-    return dict(**doc, checkedAt=stamp())
+    observed = stamp()
+    if capture is not None:
+        capture("meta", before)
+        for name, data in pages.items():
+            capture(name, data)
+        capture("run", dict(captured=observed, provider=doc["updated"]))
+    return dict(**doc, checkedAt=observed)
 
 
 def history(expected, day):

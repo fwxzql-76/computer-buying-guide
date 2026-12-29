@@ -557,7 +557,7 @@ function apply(m) {
               ? '原文有拆封或二手提示，请先确认成色、来源和保修。'
               : x.bulk
                 ? '工包与零售盒装的售后可能不同，请向商家核对。'
-                : '与上次相比，渠道报价变化达到 30%，请先核实。'
+                : '当前价与原页或历史参照相差至少 30%，请先核实。'
           }}
         </p>
         <div class="row">
@@ -610,6 +610,20 @@ function apply(m) {
             </button>
           </div>
         </div>
+        <div v-if="!x.priceHold && x.dated" class="basisNotice">
+          <span>{{ x.dated.day }}　{{ money(x.dated.price) }}</span
+          ><ArrowRight /><span>{{ data.date }}　{{ money(x.channel) }}</span>
+          <b>{{
+            !x.dated.delta ? '持平' : (x.dated.delta > 0 ? '涨 ' : '降 ') + money(Math.abs(x.dated.delta))
+          }}</b>
+          <small v-if="x.dated.mismatch"
+            >原页“上一报价”为
+            {{ money(x.prev) }}，与最近有日期的记录不同。此处按上方两天计算，未税、不含个人价。</small
+          >
+        </div>
+        <p v-else-if="!x.priceHold && x.channel > 0" class="fine">
+          当前没有两个可核对的报价日，暂不显示涨跌。
+        </p>
         <p v-if="x.priceHold" class="warning" role="status">已暂停趋势分析。{{ x.priceHold }}</p>
         <Chart v-else :points="points" :other="secondary ? limited(secondary) : []" />
         <div class="row">

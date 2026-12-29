@@ -67,7 +67,7 @@ export function evidenceFor(x, own, history, refs, desk) {
     warning:
       x.priceHold ||
       (x.jump
-        ? '较上次变价达到 30%，先确认实际售价。'
+        ? '与原页或历史参照相差至少 30%，先确认实际售价。'
         : x.used
           ? '含拆封或二手提示，需核对成色和保修。'
           : x.bulk

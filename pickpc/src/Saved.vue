@@ -283,7 +283,7 @@ function saveCopy(b) {
         <div class="rule" />
         <h3>个人价格 · {{ Object.keys(desk.custom).length }} 条</h3>
         <p class="fine gapTop">
-          下载模板，在第二列填到手价，删除不想改的行，再以 UTF-8 CSV
+          下载模板，在第二列填到手价，删除不想改的行，再以 UTF-8 或 GB18030 CSV
           导入。保留首行。个人价格只影响选配，不写进原始历史。
         </p>
         <div class="row gapTop">

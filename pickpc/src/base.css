@@ -2266,7 +2266,7 @@ tr:nth-child(even) {
     font-size: 13px;
     max-width: 45%;
   }
-  .graph svg {
+  .graph:not(.mini) svg {
     height: 175px;
   }
   .graph text {

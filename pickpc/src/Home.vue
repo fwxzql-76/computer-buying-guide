@@ -34,8 +34,12 @@ const ideas = [
 const preview = computed(() => result.value?.parts);
 const changed = computed(() =>
   daily.value
-    .filter((x) => x.verified && history[x.id]?.length > 3)
-    .sort((a, b) => Math.abs(b.prev - b.price) - Math.abs(a.prev - a.price))
+    .filter((x) => x.verified && !x.workstation && history[x.id]?.length > 3)
+    .sort(
+      (a, b) =>
+        Number(a.dated.interval > 14) - Number(b.dated.interval > 14) ||
+        Math.abs(b.dated.delta) - Math.abs(a.dated.delta)
+    )
 );
 const watchlist = computed(() =>
   ['cpu', 'ssd', 'ram', 'gpu']
@@ -47,11 +51,13 @@ const watchlist = computed(() =>
             x.cat === k &&
             x.verified &&
             !x.used &&
+            !x.workstation &&
+            !x.bulk &&
             x.channel > 0 &&
             !x.custom &&
             !x.priceHold &&
             !x.jump &&
-            x.prev > 0 &&
+            x.dated &&
             history[x.id]?.length > 2
         )
     )
@@ -231,7 +237,7 @@ const hotspots = [
       <div class="lineTitle">
         <h2>硬件行情速览</h2>
         <button class="text priceEntrance" @click="go('prices')"><FileSearch />核对报价</button>
-        <span class="fine">{{ data.date }} · 较上次报价 · 渠道参考未税，非最终售价</span
+        <span class="fine">{{ data.date }} · 对比最近两个报价日 · 渠道参考未税，非最终售价</span
         ><button
           class="more"
           @click="
@@ -254,11 +260,16 @@ const hotspots = [
             </div>
           </div>
           <div class="row watchprice">
-            <strong>{{ money(x.channel) }}</strong><span :class="x.channel > x.prev ? 'rise' : 'fall'">{{
-              x.price === x.prev ? '持平' : (x.price > x.prev ? '↑' : '↓') + ' ¥' + Math.abs(x.price - x.prev)
-            }}</span
+            <strong>{{ money(x.channel) }}</strong><span
+              :class="x.dated.delta > 0 ? 'rise' : x.dated.delta < 0 ? 'fall' : ''"
+              >{{
+                x.dated.delta === 0
+                  ? '持平'
+                  : (x.dated.delta > 0 ? '↑ ' : '↓ ') + money(Math.abs(x.dated.delta))
+              }}</span
             ><Chart :points="history[x.id]" mini />
           </div>
+          <small class="dateLine">较 {{ x.dated.day }} · {{ money(x.dated.price) }}</small>
         </button>
       </div>
       <div class="lineTitle">
