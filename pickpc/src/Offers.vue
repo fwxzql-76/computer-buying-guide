@@ -24,6 +24,7 @@ import {
   newOffer,
   normalizeOffer,
   eligible,
+  latestOffers,
   offerState,
   settled,
 } from './offers.js';
@@ -32,7 +33,8 @@ const form = ref(newOffer()),
   error = ref(''),
   more = ref(false);
 const entries = computed(() => desk.stores[props.item.id] || []);
-const valid = computed(() => entries.value.filter((r) => eligible(r, today.value)));
+const recent = computed(() => latestOffers(entries.value));
+const valid = computed(() => recent.value.filter((r) => eligible(r, today.value)));
 const best = computed(() => Math.min(...valid.value.map((r) => r.price)));
 const value = computed(() => {
   try {
@@ -55,7 +57,8 @@ function add() {
   }
 }
 function usePrice(row) {
-  if (!eligible(row, today.value)) return note('这条报价已不能应用，请核对有效期和成色。');
+  if (!recent.value.includes(row) || !eligible(row, today.value))
+    return note('这条报价已不能应用，请核对有效期和成色。');
   const x = props.item;
   const buy = confirm(
     '确认采用 ' +
@@ -201,11 +204,20 @@ function exportLocal() {
             : r.date
         }}</small>
         <strong>{{ money(r.price) }}</strong>
-        <small v-if="eligible(r, today) && r.price === best" class="positive">全新最低</small>
-        <small v-if="r.condition === '二手' && Number.isFinite(best) && offerState(r, today) === '二手'"
+        <small v-if="recent.includes(r) && eligible(r, today) && r.price === best" class="positive"
+          >全新最低</small
+        >
+        <small
+          v-if="
+            recent.includes(r) &&
+            r.condition === '二手' &&
+            Number.isFinite(best) &&
+            offerState(r, today) === '二手'
+          "
           >比全新最低{{ r.price <= best ? '少' : '多' }} {{ money(Math.abs(best - r.price)) }}</small
         >
-        <button v-if="eligible(r, today)" class="text push" @click="usePrice(r)">按此价装机</button>
+        <small v-if="!recent.includes(r)">已被新报价替代</small>
+        <button v-else-if="eligible(r, today)" class="text push" @click="usePrice(r)">按此价装机</button>
         <small v-else-if="offerState(r, today) !== '二手'" class="negative">{{ offerState(r, today) }}</small>
         <button aria-label="删除价格记录" class="dropOffer" @click="remove(r)"><Trash2 /></button>
       </div>
@@ -240,7 +252,7 @@ function exportLocal() {
         恢复渠道价
       </button>
     </p>
-    <p v-else-if="desk.offerKeys[item.id]" class="fine">原报价已失效，已恢复渠道价。</p>
+    <p v-else-if="desk.offerKeys[item.id]" class="fine">原报价已被替代或失效，请核对新报价。</p>
   </div>
 </template>
 <style scoped>

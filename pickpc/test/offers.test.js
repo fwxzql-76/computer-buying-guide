@@ -34,3 +34,51 @@ test('CSV skips blank template lines and rejects duplicate and unknown SKUs', ()
   assert.deepEqual(fromCsv(h + 'a,13.51,"name"\nb,,"name"', items), { a: 13.51 })
   for (const x of ['c,1', 'a,1\na,2', '__proto__,2', 'a,0']) assert.throws(() => fromCsv(h + x, items))
 })
+import { latestOffers, parseSeller, sellerTemplate, storeBaskets } from '../src/offers.js'
+const nextRow = (p) => make({ shop: '甲店', stock: '有货', ...p })
+test('whole build only uses compatible stock from a single merchant, never an expired or used entry', () => {
+  const items = [{ id: 'a' }, { id: 'b' }]
+  const rows = {
+    a: [nextRow({ base: 300 })],
+    b: [nextRow({ base: 600 }), nextRow({ shop: '乙店', base: 550 })],
+  }
+  const result = storeBaskets(items, rows, '2026-12-29')
+  assert.equal(result.length, 2)
+  assert.equal(result[0].complete, true)
+  assert.equal(result[0].subtotal, 900)
+  assert.equal(result[1].complete, false)
+  assert.equal(result[1].subtotal, 550)
+  rows.b.unshift(nextRow({ base: 500, until: '2026-12-28' }))
+  assert.equal(latestOffers(rows.b).length, 2)
+  assert.ok(!storeBaskets(items, rows, '2026-12-29').some((s) => s.complete))
+  rows.a.unshift(nextRow({ shop: '乙店', condition: '二手', base: 123 }))
+  assert.ok(!storeBaskets(items, rows, '2026-12-29').some((s) => s.complete))
+})
+test('seller table roundtrips commas and quotes; stale SKU, repeated rows and unmatched titles block the import', () => {
+  const items = [{ id: 'gpu-abc', name: '卡 "A", 32G' }]
+  const raw = sellerTemplate(items)
+  const [head, line] = raw.split('\r\n')
+  const good = line.replace('"线下",""', '"线下","甲"').replace('"未说明",""', '"未说明","1000"')
+  const body = [head, good].join('\n')
+  assert.equal(parseSeller(body, items)[0].row.price, 1000)
+  assert.throws(() => parseSeller(body + '\n' + good, items))
+  assert.throws(() => parseSeller(body, []))
+  assert.throws(() => parseSeller(body.replace('32G', '16G'), items))
+  assert.throws(() => parseSeller(raw, items))
+})
+test('different packages require review and a newer named quote cannot silently change an adopted price', () => {
+  const a = nextRow({ key: 'first', pack: '盒装' })
+  const b = nextRow({ pack: '散片' })
+  assert.equal(storeBaskets([{ id: 'cpu' }], { cpu: [a, b] })[0].subtotal, 0)
+  const d = {
+    stores: {
+      cpu: [
+        { ...a, key: 'second', price: 200 },
+        { ...a, key: 'first' },
+      ],
+    },
+    offerKeys: { cpu: 'first' },
+    custom: { cpu: 1599 },
+  }
+  assert.deepEqual(effectivePrices(d, '2026-12-29'), {})
+})

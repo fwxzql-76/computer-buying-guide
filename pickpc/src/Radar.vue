@@ -1,4 +1,5 @@
 <script setup>
+import StoreBook from './StoreBook.vue';
 import Offers from './Offers.vue';
 import { ref, computed, watch, onMounted, shallowRef } from 'vue';
 import {
@@ -356,8 +357,9 @@ onMounted(() => {
         <section class="surface" v-if="!s.sandbox">
           <div class="row">
             <h3>追踪配件</h3>
-            <small class="push">清单 {{ money(amount) }}</small>
+            <small class="push">清单参考 {{ money(amount) }}</small>
           </div>
+          <StoreBook />
           <div class="row pills gapTop">
             <button
               :class="{ active: scope === v }"

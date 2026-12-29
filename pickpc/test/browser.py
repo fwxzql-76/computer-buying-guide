@@ -450,6 +450,35 @@ def checks(page, root, t):
         click("显卡换成 N 卡 16G，看看价格走势")
         verify("2 步" in loc("dialog .stepReadout summary").inner_text(), "换件和价格查询串联")
         close()
+        nav("radar")
+        loc(".storeBook summary").click()
+        with page.expect_download() as inquiry:
+            click("下载整单模板")
+        import csv
+        import io
+
+        rows = list(csv.reader(io.StringIO(Path(inquiry.value.path()).read_text("utf-8-sig"))))
+        out = io.StringIO()
+        sheet = csv.writer(out)
+        sheet.writerow(rows[0])
+        for index, r in enumerate(rows[1:]):
+            r[3] = "课堂测试店"
+            r[7] = str((index + 1) * 100)
+            r[11] = "有货"
+            sheet.writerow(r)
+        sheet_file = t / "mock-seller.csv"
+        sheet_file.write_text(out.getvalue(), encoding="utf8", newline="")
+        loc('[aria-label="选择门店 CSV"]').set_input_files(sheet_file)
+        expect(loc(".quoteList")).to_be_visible()
+        verify(
+            "课堂测试店" not in loc(".storeDetails").all_inner_texts() and loc(".storeDetails").count() == 0,
+            "整单报价预览不自动采用",
+        )
+        click("确认记录报价")
+        expect(loc(".storeDetails")).to_contain_text("全新合计")
+        verify(
+            "课堂测试店" in loc(".storeDetails").inner_text() and len(rows) > 2, "同店同区域报齐后才展示合计"
+        )
         page.keyboard.press("Control+k")
         expect(loc("dialog")).to_be_visible()
         close()

@@ -98,7 +98,7 @@ export function eligible(x, today) {
 export function effectivePrices(desk, today) {
   const result = { ...desk.custom }
   for (const [id, key] of Object.entries(desk.offerKeys || {})) {
-    const record = desk.stores?.[id]?.find((t) => t.key === key)
+    const record = latestOffers(desk.stores?.[id] || []).find((t) => t.key === key)
     if (!eligible(record, today)) delete result[id]
   }
   return result
@@ -139,4 +139,145 @@ export function fromCsv(csv, items) {
   }
   if (!Object.keys(result).length) throw Error('没有填写任何价格，请先在模板第二列输入金额。')
   return result
+}
+// Named-store observations are kept in entry order. A later offer supersedes
+// an earlier one from the same shop, region, packaging and condition.
+export function latestOffers(rows) {
+  const seen = new Set()
+  return rows.filter((row) => {
+    if (!row.shop) return true
+    const key = JSON.stringify([row.channel, row.shop, row.region || '', row.condition, row.pack || '未说明'])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+const columns = [
+  '商品编号',
+  '完整型号',
+  '平台',
+  '商家',
+  '地区',
+  '成色',
+  '包装',
+  '标价',
+  '已确认优惠',
+  '运费',
+  '额外税费',
+  '库存',
+  '有效至',
+  '保修',
+]
+const safeCell = (v) =>
+  '"' +
+  String(v)
+    .replace(/^[=+@-]/, "'$&")
+    .replaceAll('"', '""') +
+  '"'
+export function sellerTemplate(items) {
+  return (
+    '\uFEFF' +
+    [
+      columns,
+      ...items.map((x) => [x.id, x.name, '线下', '', '', '全新', '未说明', '', '', '', '', '待确认', '', '']),
+    ]
+      .map((c) => c.map(safeCell).join(','))
+      .join('\r\n')
+  )
+}
+function split(line, sep) {
+  const out = []
+  let quoted = false,
+    buf = ''
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]
+    if (c === '"') {
+      if (quoted && line[i + 1] === '"') {
+        buf += '"'
+        i++
+      } else quoted = !quoted
+    } else if (c === sep && !quoted) {
+      out.push(buf.trim())
+      buf = ''
+    } else buf += c
+  }
+  if (quoted) throw Error('引号不成对，不支持跨行单元格。')
+  out.push(buf.trim())
+  return out
+}
+export function parseSeller(text, items, now = new Date()) {
+  if (!text.trim() || text.length > 120000) throw Error('请选择不超过 120,000 字的 CSV。')
+  const [header, ...lines] = text
+    .replace(/^\uFEFF/, '')
+    .trimEnd()
+    .split(/\r?\n/)
+  const sep = header.includes('\t') ? '\t' : ','
+  if (split(header, sep).join('|') !== columns.join('|'))
+    throw Error('需要本页的整单模板，请保留表头与编号。')
+  if (lines.length > 100) throw Error('每次最多 100 行。')
+  const prepared = [],
+    seen = new Set()
+  for (const [index, line] of lines.entries()) {
+    if (!line.trim()) continue
+    try {
+      const fields = split(line, sep)
+      if (fields.length !== columns.length) throw Error('列数不符，金额不要带千位逗号。')
+      const [
+        id,
+        name,
+        channel,
+        shop,
+        region,
+        condition,
+        pack,
+        base,
+        discount,
+        shipping,
+        tax,
+        stock,
+        until,
+        warranty,
+      ] = fields
+      if (base === '') continue
+      const sku = items.find((x) => x.id === id)
+      if (!sku || sku.name.replace(/^[=+@-]/, "'$&") !== name) throw Error('编号或型号与当前采购清单不符。')
+      if (!shop || shop.length > 50 || !channel) throw Error('请填写平台和商家，店名限 50 字。')
+      const key = JSON.stringify([id, channel, shop, region, pack, condition])
+      if (seen.has(key)) throw Error('同一商家和条件的报价重复。')
+      seen.add(key)
+      const row = normalizeOffer(
+        { base, channel, shop, region, condition, pack, discount, shipping, tax, stock, until, warranty },
+        now
+      )
+      prepared.push({ item: sku, row })
+    } catch (err) {
+      throw Error('第 ' + (index + 2) + ' 行 · ' + err.message)
+    }
+  }
+  if (!prepared.length) throw Error('请至少填写一行商品标价和商家。')
+  return prepared
+}
+export function storeBaskets(items, stores, today) {
+  const groups = new Map()
+  for (const item of items) {
+    for (const offer of latestOffers(stores?.[item.id] || [])) {
+      if (!offer.shop || offer.condition !== '全新') continue
+      const label = [offer.channel, offer.shop, offer.region || ''].filter(Boolean).join(' · ')
+      const key = JSON.stringify([offer.channel, offer.shop, offer.region || ''])
+      if (!groups.has(key)) groups.set(key, { label, offers: new Map() })
+      const row = groups.get(key)
+      if (!eligible(offer, today) || offer.stock !== '有货') continue
+      const choice = row.offers.get(item.id)
+      if (!choice) row.offers.set(item.id, offer)
+      else if (offer.pack !== choice.pack) row.offers.set(item.id, { ambiguous: true })
+    }
+  }
+  return [...groups.values()]
+    .map(({ label, offers }) => {
+      const missing = items.filter((x) => !offers.has(x.id) || offers.get(x.id).ambiguous)
+      const included = items.filter((x) => offers.has(x.id) && !offers.get(x.id).ambiguous)
+      const subtotal = included.reduce((n, x) => n + Math.round(offers.get(x.id).price * 100), 0) / 100
+      return { label, missing, included, subtotal, offers, complete: items.length > 0 && !missing.length }
+    })
+    .sort((a, b) => b.included.length - a.included.length || a.subtotal - b.subtotal)
 }
