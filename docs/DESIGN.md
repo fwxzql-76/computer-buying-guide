@@ -41,6 +41,7 @@ flowchart TB
 | [frontend/src/chartMath.ts](../frontend/src/chartMath.ts) | Vue 和 React 共用价格坐标、日期间距、最近观测点与轨迹计算 | 日期有缺口时线段横向长度随间隔变化 |
 | [backend/src/market.mjs](../backend/src/market.mjs) | 构建时用快照日期初始化内存样例库。看板只读，不要求访问者启动第二个后端 | 同一天、同一初始日期结果可复现 |
 | [backend/src/build.mjs](../backend/src/build.mjs) | 只为四平台模拟计算新旧件混搭 | 转回工作台只复制约束，再用实价重新求解 |
+| [pickpc/src/upgrade.js](../pickpc/src/upgrade.js) | 生成可复用的换件候选并单独按新增预算筛选，缺件时切换补齐模式 | [沿用、锁定、费用、无基准与四种用途](../pickpc/test/upgrade.test.js) |
 | [pickpc/src/engine.js](../pickpc/src/engine.js) | 所有实价装机、换件、体检、旧机升级与顾问共用一套规则 | 主规则、空解、同价、复用和小规模穷举测试 |
 | [价格校验](../pickpc/price_quality.py)与[核价单](../pickpc/src/evidence.js) | 验证采集批次和历史记录，区分单条与配对、已有与待买、个人报价与渠道价 | [复核摘要](../pickpc/data/receipt.json)与[价格测试](../pickpc/test/price.test.js) |
 | [预算压力测试](../pickpc/src/stress.js) | 求待购件共同报价日的交集，在相同日期上比较备选，倒推出单件上限 | 拒绝高价日缺失、重复报价日、旧件重复计价等情况 |

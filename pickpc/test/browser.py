@@ -457,9 +457,37 @@ def checks(page, root, t, scratch):
         click("用已确认的配件试算升级")
         expect(loc(".deviceLine")).to_have_count(0)
         verify(sum(bool(i.input_value()) for i in loc(".rankrow select").all()) == 1, "只带入手动确认型号")
+        verify(
+            "未选" in loc(".partialAdvice").inner_text() and not loc(".metricLine").count(),
+            "仅确认一个旧件时不估算升级收益",
+        )
         nav("upgrade")
         click("试一台旧主机")
-        verify(loc(".model").count() >= 5 and "带到工作台" in loc("main").inner_text(), "升级方案")
+        verify(
+            loc(".paths .model").count() == 6 and "带到工作台" in loc("main").inner_text(),
+            "完整旧机可比较六条升级范围",
+        )
+        verify(
+            "只换显卡" in loc(".routeHead").inner_text()
+            and "7 件" in loc(".routeHead").inner_text()
+            and "显存" in loc(".warnLine").inner_text(),
+            "帧率方案明示复用件数与显存取舍",
+        )
+        page.get_by_label("保留显卡", exact=True).check()
+        verify("只换显卡" not in loc(".routeHead").inner_text(), "勾选必须保留后不再换显卡")
+        page.get_by_label("新增预算金额").fill("0")
+        verify(
+            "先留着" in loc(".unchanged").inner_text() and not loc(".offerBox").count(),
+            "零新增预算不鼓励购买",
+        )
+        page.get_by_label("新增预算金额").fill("3500")
+        loc(".paths summary").click()
+        loc(".paths .routePick").first.click()
+        plan_cost = loc(".routeHead strong").inner_text()
+        click("带到工作台")
+        expect(loc(".bill .costbar strong")).to_have_text(plan_cost)
+        verify("已持有" in loc(".bill").inner_text(), "确认升级后工作台仅计新增金额")
+        click("撤销")
         nav("lab")
         click("PCIe 5.0")
         verify("61.1 FPS" in loc("main").inner_text(), "实测数据切换")
