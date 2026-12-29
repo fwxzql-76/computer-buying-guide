@@ -38,6 +38,7 @@ import {
   removePart,
   pick,
   exportParts,
+  openBudget,
   remember,
   allBrands,
   status,
@@ -566,6 +567,7 @@ const reasons = computed(() => {
           ><button @click="back(true)" :disabled="!s.redo.length" class="text"><RotateCw />重做</button
           ><button v-if="Object.keys(locks).length" class="text push" @click="unlockAll">解除全部锁定</button
           ><small v-else class="push">{{ data.date }} · 渠道未税，非最终售价</small>
+          <button @click="go('prices')" class="text priceEntrance"><FileSearch />逐件核价</button>
         </div>
         <div class="guide" v-if="!s.edit && profiles[o.workload]?.use === o.use">
           <b>{{ profiles[o.workload].label }}</b>　{{ profiles[o.workload].hint }}
@@ -764,7 +766,7 @@ const reasons = computed(() => {
           </div>
           <div class="billFoot">
             <button class="primary" @click="s.panel = 'save'"><Bookmark />保存配置</button
-            ><button class="outline" @click="go('sim')">模拟加预算</button
+            ><button class="outline" @click="openBudget()">模拟加预算</button
             ><button class="outline" @click="s.panel = 'export'"><Download />导出</button
             ><button class="text" @click="go('check')">体检 {{ report.score }}</button>
           </div>
@@ -832,15 +834,7 @@ const reasons = computed(() => {
               : '比较当前清单与加预算后的可行方案，逐件查看差价。'
           }}
         </p>
-        <button
-          class="more"
-          @click="
-            s.sim = 2000;
-            go('sim');
-          "
-        >
-          试算一次 <ArrowRight />
-        </button>
+        <button class="more" @click="openBudget()">试算一次 <ArrowRight /></button>
       </aside>
     </div>
   </div>

@@ -64,6 +64,69 @@ def checks(page, root, t):
         page.goto(root)
         expect(loc(".wish")).to_be_visible()
         verify(loc(".watch").count() == 4, "首页有真实行情入口")
+        # Read-only price inspection, safe export, budget pressure and undo.
+        click("核对报价")
+        expect(loc(".ledgerTotal")).to_be_visible()
+        baseline = loc(".ledgerTotal").inner_text()
+        verify(loc(".entry").count() == 8 and "¥" in baseline, "按待买件显示渠道合计")
+        loc(".entry button.moneyLine").first.click()
+        verify(
+            loc(".lineMore a").first.get_attribute("href").startswith("https://diannaobaojia.com/p/cpu-")
+            and loc(".lineMore .quotePair").count() >= 1,
+            "处理器保留原条目和第二份标价",
+        )
+        with page.expect_download() as receipt:
+            click("导出核价单")
+        summary = Path(receipt.value.path()).read_text("utf8")
+        verify(
+            "渠道参考价" in summary and summary.count("diannaobaojia.com/p/") == 8 and baseline in summary,
+            "逐项导出来源编号与未税说明",
+        )
+        click("第二份报价")
+        page.get_by_label("查找第二份报价").fill("14600KF")
+        expect(loc(".quotePair")).to_have_count(2)
+        verify(
+            {x.inner_text() for x in loc(".otherQuotes .pack").all()} == {"散片", "原盒"}, "包装分栏不混算"
+        )
+        page.get_by_label("查找第二份报价").fill("")
+        page.get_by_label("第二份报价品类").select_option("hdd")
+        verify(
+            "未标报价日期" in loc(".otherQuotes").inner_text()
+            and "¥" not in loc(".quotePair .other").inner_text(),
+            "无日期来源仅可查看链接",
+        )
+        click("来源与覆盖")
+        verify(loc("button.sourceLine").count() == 10, "十类价格覆盖可查")
+        click("逐件核价")
+        click("留出 200 元，还够买吗？")
+        expect(loc(".stressPlot")).to_be_visible()
+        verify(
+            page.get_by_label("预留费用").input_value() == "200"
+            and "超出预算" in loc(".storyHead").first.inner_text(),
+            "核价进入压力测试时带入预留金额",
+        )
+        chart = loc(".stressPlot [role=slider]")
+        chart.press("End")
+        verify(baseline in loc(".readout").inner_text(), "方向键可查看最新共同报价日")
+        chart.press("Home")
+        verify(chart.get_attribute("aria-valuenow") == "1", "键盘可回到首日")
+        click("不预留")
+        verify(not loc(".option .primary").count(), "预算有余不推荐换件")
+        page.get_by_label("预留费用").fill("8000")
+        verify(
+            "须小于" in loc(".pressure").inner_text() and not loc(".stressPlot").count(),
+            "非法预留不沿用上一次图表",
+        )
+        click("留 200 元")
+        click("设到价提醒")
+        expect(loc(".watchAction")).to_contain_text("已设提醒")
+        verify(loc(".option .swapRow").count() == 1, "目标价独立保存，换件仍需主动采用")
+        click("采用这份备选")
+        expect(loc(".bill")).to_be_visible()
+        verify(loc(".bill .costbar strong").inner_text() != baseline, "采用同日对比备选改变采购价")
+        click("撤销")
+        verify(loc(".bill .costbar strong").inner_text() == baseline, "压力测试换件可撤销")
+        nav("home")
         page.get_by_label("补充需求").fill("8000 元 2K 游戏 白色海景房 32GB内存")
         click("生成配置")
         expect(loc(".bill .costbar")).to_be_visible()
@@ -281,6 +344,12 @@ def checks(page, root, t):
         nav("extra")
         loc('button:has-text("预留")').first.click()
         verify("已选" in loc("main").inner_text(), "外设预留")
+        verify(
+            page.get_by_label("键盘到手价").input_value() == "" and "待询价" in loc("main").inner_text(),
+            "外设没有未经核实的初始金额",
+        )
+        page.get_by_label("键盘到手价").fill("109.90")
+        verify("待询价" not in loc("main").inner_text(), "外设按用户确认价计算")
         nav("home")
         click("切换明暗模式")
         page.wait_for_timeout(600)
@@ -346,6 +415,7 @@ def checks(page, root, t):
                 "build",
                 "parts",
                 "market",
+                "prices",
                 "brands",
                 "rank",
                 "check",
@@ -467,7 +537,7 @@ def checks(page, root, t):
             r[11] = "有货"
             sheet.writerow(r)
         sheet_file = t / "mock-seller.csv"
-        sheet_file.write_text(out.getvalue(), encoding="utf8", newline="")
+        sheet_file.write_text(out.getvalue(), encoding="gb18030", newline="")
         loc('[aria-label="选择门店 CSV"]').set_input_files(sheet_file)
         expect(loc(".quoteList")).to_be_visible()
         verify(
@@ -483,6 +553,86 @@ def checks(page, root, t):
         expect(loc("dialog")).to_be_visible()
         close()
         verify(True, "全局搜索快捷键")
+        nav("prices")
+        click("来源与覆盖")
+        with page.expect_download() as packet:
+            click("导出公开数据")
+        payload = json.loads(Path(packet.value.path()).read_text("utf8"))
+        verify(
+            len(payload["items"]) == sum(r["total"] for r in payload["audit"]["categories"].values())
+            and "课堂测试店" not in str(payload)
+            and not {"desk", "stores", "custom", "offerKeys", "ai"}.intersection(payload),
+            "公开数据导出不带个人报价、店铺或模型设置",
+        )
+
+        # Capability flags are independent: mock the OS and use the actual local OCR API.
+        def fake_caps(ocr, device):
+            def decorate(route):
+                response = route.fetch()
+                original = response.json()
+                original.update(ocr=ocr, device=device)
+                route.fulfill(response=response, json=original)
+
+            return decorate
+
+        endpoint = root + "api/data"
+        page.route(endpoint, fake_caps(True, False))
+        nav("device")
+        page.reload()
+        expect(page.get_by_role("button", name="截图或 TXT")).to_be_visible()
+        verify(
+            ".png" in loc(".probe input[type=file]").get_attribute("accept")
+            and "同意并检测本机" not in loc("main").inner_text(),
+            "不支持系统检测时仍按 OCR 能力开放识图",
+        )
+        from PIL import Image, ImageDraw, ImageFont
+
+        png = Image.new("RGB", (1000, 240), "white")
+        face = next(
+            (
+                f
+                for f in [
+                    r"C:\Windows\Fonts\msyh.ttc",
+                    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                ]
+                if Path(f).exists()
+            ),
+            None,
+        )
+        font = ImageFont.truetype(face, 44) if face else ImageFont.load_default(size=44)
+        draw = ImageDraw.Draw(png)
+        draw.text((32, 30), "CPU     i5-12400F", fill="black", font=font)
+        draw.text((32, 130), "GPU    RTX 5060", fill="black", font=font)
+        buf = io.BytesIO()
+        png.save(buf, "PNG")
+        with page.expect_response("**/api/ocr", timeout=35000) as response:
+            loc(".probe input[type=file]").set_input_files(
+                dict(name="sample.png", mimeType="image/png", buffer=buf.getvalue())
+            )
+        verify(
+            "12400" in response.value.json()["text"] and "5060" in response.value.json()["text"],
+            "非探测环境截图调用本机 OCR 并读出两个型号",
+        )
+        page.unroute(endpoint)
+        page.route(endpoint, fake_caps(False, True))
+        page.reload()
+        click("导入图吧报告")
+        verify(
+            loc(".probe input[type=file]").get_attribute("accept") == ".txt"
+            and "选择 TXT" in loc("main").inner_text(),
+            "可读硬件但缺少 OCR 时只接收 TXT",
+        )
+        loc(".probe input[type=file]").set_input_files(
+            dict(
+                name="board.txt",
+                mimeType="text/plain",
+                buffer="主板 华硕 PRIME H610M-K D4\n处理器 Intel Core i5-12400F".encode("gb18030"),
+            )
+        )
+        expect(loc(".deviceLine")).to_have_count(2)
+        verify("H610M-K" in loc(".deviceLine").first.inner_text(), "图吧 GB18030 报告正常匹配主板")
+        page.unroute(endpoint)
         verify(not errors, "无脚本和请求错误")
         print("PASS", count, flush=True)
     except Exception:

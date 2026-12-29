@@ -23,9 +23,14 @@ const nav = computed(() => [
   ['sim', '决策模拟'],
 ]);
 const active = computed(() =>
-  ['rank', 'brands', 'lab', 'extra'].includes(s.page) ? 'parts' : s.page === 'market' ? 'radar' : s.page
+  ['rank', 'brands', 'lab', 'extra'].includes(s.page)
+    ? 'parts'
+    : ['market', 'prices'].includes(s.page)
+      ? 'radar'
+      : s.page
 );
 const panelPages = {
+  prices: defineAsyncComponent(() => import('./PriceCheck.vue')),
   device: defineAsyncComponent(() => import('./Device.vue')),
   radar: defineAsyncComponent(() => import('./Radar.vue')),
   extra: Extra,
@@ -106,8 +111,14 @@ onMounted(() => {
           <Sun v-if="desk.dark" /><Moon v-else /></button
         ><button @click="go('saved')" class="savedbtn" title="我的清单" aria-label="我的清单">
           <Bookmark /><span>我的清单</span><em v-if="desk.builds.length">{{ desk.builds.length }}</em></button
-        ><button class="smallNav askSmall" @click="s.panel = 'assistant'" aria-label="装机顾问">
-          <MessageCircle /></button
+        ><button
+          class="helper"
+          v-if="data"
+          @click="s.panel = 'assistant'"
+          aria-label="装机顾问"
+          title="装机顾问"
+        >
+          <MessageCircle /><span>装机顾问</span></button
         ><button aria-label="设置和数据" title="设置和数据" @click="go('setup')"><Settings /></button
         ><button
           class="smallNav"
@@ -137,22 +148,11 @@ onMounted(() => {
     </div>
     <div class="row">
       <button @click="go('device')">我的电脑</button><button @click="go('upgrade')">旧机升级</button
-      ><button @click="go('lab')">游戏实测</button><button @click="s.panel = 'source'">数据说明</button
-      ><button @click="go('learn')">选购指南</button><button @click="go('setup')">数据管理</button>
+      ><button @click="go('prices')">报价核对</button><button @click="go('lab')">游戏实测</button
+      ><button @click="s.panel = 'source'">数据说明</button><button @click="go('learn')">选购指南</button
+      ><button @click="go('setup')">数据管理</button>
     </div>
   </footer>
-  <button
-    v-if="data"
-    @click="s.panel = 'assistant'"
-    class="helper"
-    :class="{
-      docked: ['build', 'auto'].includes(s.page),
-      lifted: s.compare.length && ['parts', 'rank', 'market', 'brands'].includes(s.page),
-    }"
-    aria-label="装机顾问"
-  >
-    <MessageCircle /><span>装机顾问</span>
-  </button>
   <div v-if="s.compare.length && ['parts', 'rank', 'market', 'brands'].includes(s.page)" class="floatcompare">
     <button @click="s.panel = 'compare'"><Scale />对比 {{ s.compare.length }} / 4</button
     ><button aria-label="清空对比" @click="s.compare = []"><X /></button>

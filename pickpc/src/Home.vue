@@ -11,6 +11,7 @@ import {
   go,
   start,
   selectUse,
+  openBudget,
   blank,
   history,
   byId,
@@ -41,7 +42,18 @@ const watchlist = computed(() =>
     .map(
       (k) =>
         changed.value.find((x) => x.cat === k) ||
-        catalog.value.find((x) => x.cat === k && x.verified && history[x.id]?.length > 2)
+        catalog.value.find(
+          (x) =>
+            x.cat === k &&
+            x.verified &&
+            !x.used &&
+            x.channel > 0 &&
+            !x.custom &&
+            !x.priceHold &&
+            !x.jump &&
+            x.prev > 0 &&
+            history[x.id]?.length > 2
+        )
     )
     .filter(Boolean)
 );
@@ -197,7 +209,7 @@ const hotspots = [
           :key="t.page"
           @click="
             s.sandbox = false;
-            go(t.page);
+            t.page === 'sim' ? openBudget() : go(t.page);
           "
         >
           <component :is="t.icon" />
@@ -218,6 +230,7 @@ const hotspots = [
       </div>
       <div class="lineTitle">
         <h2>硬件行情速览</h2>
+        <button class="text priceEntrance" @click="go('prices')"><FileSearch />核对报价</button>
         <span class="fine">{{ data.date }} · 较上次报价 · 渠道参考未税，非最终售价</span
         ><button
           class="more"
@@ -234,11 +247,14 @@ const hotspots = [
           <div class="row">
             <Part :kind="x.cat" />
             <div>
-              <small>{{ names[x.cat] }}</small><b>{{ x.cat === 'gpu' ? x.chip : x.title }}</b>
+              <small
+                >{{ names[x.cat]
+                }}{{ x.cat === 'gpu' ? ' · ' + x.brand + ' ' + (x.vram || '') + 'G' : '' }}</small
+              ><b>{{ x.cat === 'gpu' ? x.chip : x.title }}</b>
             </div>
           </div>
           <div class="row watchprice">
-            <strong>{{ money(x.price) }}</strong><span :class="x.price > x.prev ? 'rise' : 'fall'">{{
+            <strong>{{ money(x.channel) }}</strong><span :class="x.channel > x.prev ? 'rise' : 'fall'">{{
               x.price === x.prev ? '持平' : (x.price > x.prev ? '↑' : '↓') + ' ¥' + Math.abs(x.price - x.prev)
             }}</span
             ><Chart :points="history[x.id]" mini />
@@ -264,7 +280,7 @@ const hotspots = [
         <button class="more" @click="go('learn')">新手指南 <ArrowRight /></button>
       </div>
       <div class="features">
-        <button @click="go('sim')">
+        <button @click="openBudget()">
           <Scale />
           <h3>再加 2,000 元，值不值？</h3>
           <p>对比两份配置，看看性能提升落在哪。</p></button

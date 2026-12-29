@@ -3,7 +3,8 @@ import { readTextFile, sumYuan } from './input.js';
 import { readBackup } from './backup.js';
 import GuideMode from './GuideMode.vue';
 import { fromCsv } from './offers.js';
-import { ref, computed, markRaw } from 'vue';
+import { busy, sync, refresh } from './priceSync.js';
+import { ref, computed } from 'vue';
 import {
   data,
   s,
@@ -27,8 +28,6 @@ import {
   replaceDesk,
   snap,
   currentPrices,
-  replaceObservations,
-  history,
   boot,
 } from './state';
 import { cats, names, money, round, scenes, benefit, cost, rawURL } from './engine';
@@ -45,9 +44,7 @@ async function closeApp() {
     note(e.message);
   }
 }
-const busy = ref(false),
-  sync = ref(''),
-  selected = ref(desk.builds.slice(0, 2).map((t) => t.id)),
+const selected = ref(desk.builds.slice(0, 2).map((t) => t.id)),
   upload = ref(),
   jsonFile = ref(),
   logs = ref('');
@@ -67,28 +64,6 @@ const waiting = computed(() =>
     ([k, v]) => !byId.value[k]?.priceHold && byId.value[k]?.channel > 0 && byId.value[k].channel <= +v
   )
 );
-async function refresh() {
-  if (busy.value) return;
-  busy.value = true;
-  try {
-    let response = await api('sync', {});
-    while (response.state === 'busy') {
-      sync.value = '正在同步 ' + response.count + ' 条，按来源限制逐页读取…';
-      await new Promise((r) => setTimeout(r, 900));
-      response = await api('sync');
-    }
-    if (response.state === 'ok') {
-      const v = await api('data');
-      data.value = markRaw(v);
-      replaceObservations(v);
-      sync.value = '已同步至 ' + v.date + '，成功读取 ' + response.count + ' 条有价记录。';
-    } else sync.value = response.message;
-  } catch (e) {
-    sync.value = e.message;
-  } finally {
-    busy.value = false;
-  }
-}
 function forget(b) {
   if (!confirm('删除这个版本？其他清单和当前工作台都不会改动。')) return;
   desk.builds = desk.builds.filter((x) => x.id !== b.id);

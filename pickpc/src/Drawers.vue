@@ -1,4 +1,7 @@
 <script setup>
+import { referenceRows } from './evidence.js';
+import ReferenceQuote from './ReferenceQuote.vue';
+import crosscheck from '../data/crosscheck.json';
 import { validUnit } from './input.js';
 import { planQuestion, clarification, evaluate } from './agent.js';
 import { support } from './support.js';
@@ -111,6 +114,7 @@ const conflictText = (v) =>
 const previous = (v) => cost({ ...parts.value, [v.cat]: v }, own.value) - amount.value;
 const limited = (k) =>
   (history[k] || []).filter((v) => Date.parse(data.value.date) - Date.parse(v[0]) < s.chartDays * 86400000);
+const external = computed(() => (x.value ? referenceRows(x.value, crosscheck.rows) : []));
 const points = computed(() => (x.value ? limited(x.value.id) : []));
 const prices = computed(() => trend(points.value));
 const fc = computed(() => forecast(points.value));
@@ -630,6 +634,14 @@ function apply(m) {
             <div v-for="[day, price] in points">{{ day }}　{{ money(price) }}</div>
           </div>
         </details>
+        <details class="externalQuote" v-if="external.length">
+          <summary>{{ x.priceHold ? '需复核的来源' : '第二份报价' }} · {{ external.length }} 条</summary>
+          <p class="fine">
+            独立参考，不计入合计。需复核包装、税费和起订量。{{ x.quantity === 2 ? '以下是单条价格。' : '' }}
+          </p>
+          <ReferenceQuote v-for="row in external" :key="row.name + row.pack" :row="row" compact />
+        </details>
+        <button class="text" @click="go('prices')"><FileSearch />核对清单与报价来源 <ChevronRight /></button>
         <div class="rule" />
         <h3>型号和规格</h3>
         <div class="specgrid gapTop">
@@ -769,6 +781,15 @@ function apply(m) {
           >。采样于
           {{ data.updated }}。未税、非零售，不代表库存或可成交。没有可核实到手价时，可以输入你手上的报价。
         </p>
+        <button
+          class="soft"
+          @click="
+            s.priceTab = 2;
+            go('prices');
+          "
+        >
+          核对十类报价和历史覆盖 <ArrowRight />
+        </button>
         <h3>自动推荐怎么选？</h3>
         <p>
           有

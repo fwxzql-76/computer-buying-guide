@@ -223,11 +223,15 @@ const family = computed(() =>
     <div class="disclaimer">
       <a href="https://diannaobaojia.com/" target="_blank" rel="noreferrer">电脑报价网 <ArrowUpRight /></a
       >　{{ data.date }} · 渠道参考价 / 未税 / 非最终售价。个人报价单独标识。<button
-        class="text push"
-        @click="s.panel = 'source'"
+        @click="
+          s.priceTab = 1;
+          s.priceCat = s.cat;
+          go('prices');
+        "
+        class="text"
       >
-        查看口径
-      </button>
+        第二份报价 <ChevronRight /></button
+      ><button class="text push" @click="s.panel = 'source'">查看口径</button>
     </div>
     <template v-if="brands">
       <div class="grid2 alignStart">

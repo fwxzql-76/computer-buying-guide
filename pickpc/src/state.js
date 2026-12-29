@@ -96,8 +96,11 @@ export const s = reactive({
   aiMode: 'rule',
   overrides: {},
   simTab: '预算变化',
+  reserveCash: 0,
   initialSearch: '',
   archiveSelected: [],
+  priceTab: 0,
+  priceCat: '',
 })
 export const o = reactive({ ...initial }),
   manual = ref({}),
@@ -242,6 +245,7 @@ window.addEventListener('beforeunload', (e) => {
   }
 })
 const pages = [
+  'prices',
   'device',
   'radar',
   'lab',
@@ -269,6 +273,11 @@ function route() {
   window.scrollTo(0, 0)
 }
 window.addEventListener('hashchange', route)
+export function openBudget(change = 2000) {
+  s.simTab = '预算变化'
+  s.sim = Math.min(100000 - o.budget, Math.max(500 - o.budget, change))
+  go('sim')
+}
 export function go(page) {
   if (location.hash === '#' + page) route()
   else {
@@ -420,6 +429,9 @@ export function blank() {
 }
 export function reset() {
   remember()
+  s.reserveCash = 0
+  s.simTab = '预算变化'
+  s.sim = 2000
   s.q = ''
   s.explicitBudget = false
   Object.assign(o, initial)
@@ -581,6 +593,7 @@ export async function fillHistory(id) {
     const key = sourceId(id)
     const r = await api('history', { id: key })
     observed[key] = r.series
+    data.value.history[key] = r.series
     note('已核对 ' + r.series.length + ' 个报价日')
   } catch (e) {
     note(e.message)

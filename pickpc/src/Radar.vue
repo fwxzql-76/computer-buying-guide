@@ -222,7 +222,8 @@ onMounted(() => {
         <h1>行情雷达</h1>
         <p>看历史，记下自己找到的到手价，再决定要不要换件。</p>
       </div>
-      <button class="outline push" @click="go('market')">全部渠道报价 <ArrowRight /></button>
+      <button class="text push" @click="go('prices')"><FileSearch />报价核对</button>
+      <button class="outline" @click="go('market')">全部渠道报价 <ArrowRight /></button>
     </div>
     <div class="row pills tabs">
       <button :class="{ active: !s.sandbox }" @click="s.sandbox = false">我的清单与实价</button>

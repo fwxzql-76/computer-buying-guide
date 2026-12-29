@@ -1,4 +1,5 @@
 <script setup>
+import BudgetStress from './BudgetStress.vue';
 import { percent } from './input.js';
 import { ref, computed, watch } from 'vue';
 import {
@@ -39,8 +40,9 @@ import {
   rawURL,
 } from './engine';
 import { profileLabels, metric, landmarks, verdict, opportunity, explainTrade } from './decision.js';
-const tabs = ['预算变化', '历史回放', '持有成本', '现在买还是等'];
+const tabs = ['预算变化', '预算压力测试', '历史回放', '持有成本', '现在买还是等'];
 const exact = ref(false);
+s.sim = Math.min(100000 - o.budget, Math.max(500 - o.budget, +s.sim || 0));
 const sliderMin = computed(() => Math.max(-6000, 500 - o.budget));
 const sliderMax = computed(() => Math.min(8000, 100000 - o.budget));
 const changed = computed(() => choose(front.value, cap.value, exact.value ? 2 : o.style));
@@ -140,17 +142,24 @@ const waitFields = {
 </script>
 <template>
   <div class="max page">
-    <div class="row pagehead">
+    <div class="row pagehead simulationHeading">
       <div>
         <h1>决策模拟</h1>
         <p>以当前清单为起点，试算后再决定要不要换。</p>
       </div>
       <button class="outline push" @click="go('build')">回工作台 <ArrowRight /></button>
     </div>
-    <div class="row pills tabs">
-      <button v-for="t in tabs" :class="{ active: s.simTab === t }" @click="s.simTab = t">{{ t }}</button>
+    <div class="row pills tabs simSections">
+      <button
+        v-for="t in tabs"
+        :aria-pressed="s.simTab === t"
+        :class="{ active: s.simTab === t }"
+        @click="s.simTab = t"
+      >
+        {{ t }}
+      </button>
     </div>
-    <div class="disclaimer">
+    <div class="disclaimer simTerms">
       {{ data.date }} · 渠道参考价 / 未税 / 非最终售价，已有件不计入采购成本。{{
         Object.keys(desk.custom).length ? '你的个人报价仅用于当前方案计算，历史仍按渠道价。' : ''
       }}
@@ -160,12 +169,17 @@ const waitFields = {
       <p>缺少已核验的规格、预算不足或清单有冲突时，无法可靠模拟。</p>
       <button class="primary" @click="go('build')">检查清单</button>
     </div>
+    <BudgetStress v-else-if="s.simTab === '预算压力测试'" />
     <template v-else-if="s.simTab === '预算变化'">
       <div class="simgrid">
         <div class="surface">
           <div class="fine">{{ scenes[o.use] }} · 当前预算 {{ money(o.budget) }}</div>
           <h2 class="spaced">
-            {{ s.sim >= 0 ? '多花' : '少花' }} {{ money(Math.abs(s.sim)) }}，有什么变化？
+            {{
+              s.sim === 0
+                ? '先选一个差额，再看配置变化'
+                : (s.sim > 0 ? '多花 ' : '少花 ') + money(Math.abs(s.sim)) + '，有什么变化？'
+            }}
           </h2>
           <div class="row pills gapTop">
             <button
@@ -500,6 +514,43 @@ const waitFields = {
     margin-right: 3px;
     width: 6px;
     height: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .simulationHeading {
+    position: relative;
+    margin-bottom: 15px;
+    min-height: 38px;
+  }
+  .simulationHeading p {
+    display: none;
+  }
+  .simulationHeading button {
+    position: absolute;
+    right: 0;
+    top: 0;
+    padding: 7px 11px;
+    min-height: 37px;
+    font-size: 13px;
+  }
+  .simSections {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .simSections button {
+    grid-column: span 2;
+    padding: 6px 1px;
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .simSections button:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .simTerms {
+    font-size: 12px;
+    line-height: 1.65;
+    margin-block: 11px;
   }
 }
 </style>

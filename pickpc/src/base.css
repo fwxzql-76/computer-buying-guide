@@ -750,7 +750,6 @@ main {
 .features p {
   font-size: 14px;
 }
-.helper,
 .floatcompare {
   position: fixed;
   right: 26px;
@@ -762,10 +761,6 @@ main {
   border-radius: 30px;
   z-index: 15;
   font-size: 14px;
-}
-.helper:hover {
-  color: white;
-  transform: translateY(-3px);
 }
 .floatcompare {
   right: auto;
@@ -803,8 +798,7 @@ footer b {
 .dark .casepic {
   filter: brightness(0.65) saturate(0.8);
 }
-.dark .primary,
-.dark .helper {
+.dark .primary {
   background: #346851;
 }
 .vb .photo {
@@ -2289,14 +2283,6 @@ tr:nth-child(even) {
   .diffrow strong {
     grid-area: 1/3;
   }
-  .helper {
-    right: 12px;
-    bottom: 60px;
-    padding: 12px;
-  }
-  .helper span {
-    display: none;
-  }
   .floatcompare {
     bottom: 19px;
     padding: 10px 16px;
@@ -2474,9 +2460,6 @@ tr:nth-child(even) {
     min-width: 123px;
     max-width: 180px;
     line-height: 1.35;
-  }
-  .helper {
-    bottom: 16px;
   }
   .page .billFoot {
     padding-right: 38px;
