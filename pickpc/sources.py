@@ -14,13 +14,13 @@ BASE = "https://diannaobaojia.com/api.php?"
 CATS = ["cpu", "gpu", "mb", "ram", "ssd", "psu", "cooler", "case", "hdd", "monitor"]
 
 
-def fetch(**params):
-    for i in range(3):
+def fetch(*, timeout=14, attempts=3, **params):
+    for i in range(attempts):
         try:
             with requests.get(
                 BASE,
                 params=params,
-                timeout=14,
+                timeout=timeout,
                 headers={"User-Agent": "PickPC/1.0 (educational local desktop price viewer)"},
             ) as r:
                 r.raise_for_status()
@@ -29,7 +29,7 @@ def fetch(**params):
                 raise ValueError("接口异常")
             return reply["data"]
         except (OSError, ValueError):
-            if i == 2:
+            if i == attempts - 1:
                 raise
             time.sleep(2 + i)
 
@@ -71,7 +71,10 @@ def catalog(progress=print):
 def history(key):
     if not re.fullmatch("[a-z]+-[a-z0-9]+", key):
         raise ValueError("未知商品")
-    r = fetch(action="item", id=key)
+    try:
+        r = fetch(action="item", id=key, timeout=5, attempts=1)
+    except (OSError, ValueError) as error:
+        raise ValueError("未能连接报价源，已保留本地历史。") from error
     if r["id"] != key:
         raise ValueError("型号不一致")
     dates = {i["d"]: i["p"] for i in r["history"] if i.get("p") and float(i["p"]) > 0}

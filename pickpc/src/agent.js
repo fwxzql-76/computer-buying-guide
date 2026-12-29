@@ -1,0 +1,296 @@
+// Model output is a proposed route only. All facts come from the local snapshot.
+import {
+  parseWish,
+  frontier,
+  choose,
+  conflicts,
+  psNeed,
+  cost,
+  names,
+  scenes,
+  trend,
+  forecast,
+  money,
+} from './engine.js'
+import { describeNeeds, yuan, profiles } from './needs.js'
+import { verdict, explainTrade, opportunity } from './decision.js'
+
+export const tools = {
+  solve_build: '按条件选配',
+  compare_budget: '比较预算',
+  check_conflicts: '核对兼容与供电',
+  query_price_trend: '查报价历史',
+  find_alternatives: '查可换型号',
+}
+const categories = [
+  ['cpu', /处理器|cpu|锐龙|i[3579]-/i],
+  ['gpu', /显卡|显存|rtx|radeon|[na]\s*卡/i],
+  ['psu', /电源|功耗|供电/],
+  ['ram', /内存|ddr/i],
+  ['mb', /主板/],
+  ['ssd', /固态|ssd/i],
+  ['hdd', /机械盘|机械硬盘/],
+  ['case', /机箱/],
+  ['cooler', /散热|冷排/],
+  ['monitor', /屏幕|显示器/],
+]
+export function planQuestion(q, answer = null) {
+  const changes = parseWish(q)
+  if (changes.unsupported) return { problem: changes.unsupported }
+  const shifted = q.match(
+    /(多花|增加|再加|加价|加|少花|减少|降低|省下?|减)\s*(?:预算)?\s*(\d+(?:\.\d+)?[千k万]?|[零一二两三四五六七八九十百千万]+)/i
+  )
+  const delta = shifted ? yuan(shifted[2]) * (/少|减|降|省/.test(shifted[1]) ? -1 : 1) : 0
+  const build =
+    /装一|选一|配一|帮我配|预算|组一|搭配一|组装|改成|改为|按.*配/.test(q) || changes.budget != null
+  const replace = /换|平替|替代/.test(q)
+  const price = /价格|贵|低点|低价|便宜|走势|行情|跌|涨价|值不值得等|买入|现在买/.test(q)
+  const fit = /体检|电源|供电|功耗|兼容|带得动|能装上|搭不搭配|装得下|能装下|冲突|插槽|有问题|够用吗|核对/.test(q)
+  const calls = []
+  const explicit = categories.find(([, pattern]) => pattern.test(q))?.[0]
+  const category = explicit || (Object.hasOwn(names, answer?.category) ? answer.category : 'gpu')
+  // A budget increase cannot silently redefine the base budget.
+  if (shifted && Math.abs(delta) === changes.budget && !/预算\s*\d/.test(q)) delete changes.budget
+  if (replace && /显卡|[na]\s*卡|rtx/i.test(q) && changes.vram == null) {
+    const amount = q.match(/(?:[na]\s*卡|显卡)\s*(8|12|16|24|32)\s*g/i)
+    if (amount) changes.vram = +amount[1]
+  }
+  if (
+    (build && changes.budget != null) ||
+    (!replace && /改成|改为|帮我配|装一|选一|搭配一|组装/.test(q) && Object.keys(changes).length)
+  )
+    calls.push('solve_build')
+  if (replace) calls.push('find_alternatives')
+  if (shifted && delta) calls.push('compare_budget')
+  if (price) calls.push('query_price_trend')
+  if (fit) calls.push('check_conflicts')
+  if (!calls.length && /给我配|想装|帮我配|组装|配一台/.test(q)) calls.push('solve_build')
+  if (calls.includes('solve_build') && calls.length === 1) calls.push('check_conflicts')
+  const recognized = calls.length > 0
+  if (answer) {
+    for (const name of answer.tools || [])
+      if (Object.hasOwn(tools, name) && !calls.includes(name)) calls.push(name)
+    // Keep program-recognized numeric constraints. No amount or SKU may come from a model guess.
+    for (const [key, re] of Object.entries({
+      wifi: /无线|wifi|蓝牙/i,
+      monitor: /屏幕|显示器/,
+      quiet: /噪|静音|安静/,
+      white: /白色/,
+      rt: /光追/,
+      cuda: /cuda/i,
+    })) {
+      if (changes[key] == null && re.test(q) && typeof answer.constraints?.[key] === 'boolean')
+        changes[key] = answer.constraints[key]
+    }
+  }
+  return { calls: calls.slice(0, 3), category, changes, delta, recognized, build }
+}
+
+export function clarification(plan, current = {}) {
+  if (!plan.calls?.includes('solve_build') || !plan.build || /^(?:改成|改为|帮我改)/.test(current.q || ''))
+    return null
+  const c = plan.changes
+  if (c.budget == null && !/当前预算/.test(current.q || ''))
+    return {
+      text: '总预算是多少？可以直接回复金额。',
+      options: ['预算 5000 元', '预算 8000 元', '预算 12000 元', '按当前预算'],
+    }
+  if (c.use == null) return { text: '主要拿它做什么？', options: scenes }
+  if (c.res == null && c.use === 0)
+    return { text: '主要在哪种分辨率下玩游戏？', options: ['1080p 游戏', '2K 游戏', '4K 游戏'] }
+  if (c.monitor == null) return { text: '这笔预算需要包含显示器吗？', options: ['已有显示器', '含显示器'] }
+  return null
+}
+function brief(p) {
+  return [
+    p.cpu?.code,
+    p.gpu?.code || (p.cpu?.igpu ? '核显' : null),
+    p.ram?.capacity && p.ram.capacity + ' GB 内存',
+  ]
+    .filter(Boolean)
+    .join(' / ')
+}
+export function evaluate(plan, ctx) {
+  const { items, history, own, locks } = ctx
+  const prefs = { ...ctx.o, ...plan.changes }
+  const steps = [],
+    lines = []
+  const record = (tool, message, ids = []) =>
+    steps.push({ tool, label: tools[tool], message, ids: ids.filter(Boolean) })
+  let parts = ctx.parts,
+    changes = null,
+    replaceId = null,
+    focusId = null,
+    href = 'build',
+    base = null
+  const candidates = () => (base ??= frontier(items, prefs, locks, own))
+  if (plan.problem) return { text: plan.problem, steps }
+  if (!(prefs.budget >= 500 && prefs.budget <= 100000))
+    return { text: '请填写 500 到 100,000 元之间的预算。', steps }
+  for (const tool of plan.calls) {
+    if (tool === 'solve_build') {
+      const f = candidates(),
+        next = choose(f, prefs.budget, prefs.style)
+      record(
+        tool,
+        '预算 ' + money(prefs.budget) + '，' + f.list.length + ' 个可选价位',
+        next ? [next.parts.cpu.id, next.parts.gpu?.id] : []
+      )
+      if (!next) {
+        lines.push(f.reason || '已知可行方案最低 ' + money(f.list[0]?.cost) + '，超过预算，未放宽条件。')
+        return { text: lines.join('\n'), steps, url: 'auto' }
+      }
+      parts = next.parts
+      if (Object.keys(plan.changes).length) changes = plan.changes
+      lines.push('采购参考 ' + money(next.cost) + '，' + brief(parts) + '。')
+      if (profiles[prefs.workload]) lines.push(profiles[prefs.workload].hint)
+    }
+    if (tool === 'check_conflicts') {
+      const check = conflicts(parts, prefs),
+        n = psNeed(parts.cpu, parts.gpu)
+      record(tool, check.errors.length + ' 项冲突，' + check.missing.length + ' 项待补', [
+        parts.cpu?.id,
+        parts.mb?.id,
+        parts.psu?.id,
+      ])
+      if (
+        parts.cpu?.verified &&
+        (!parts.gpu || parts.gpu.verified) &&
+        parts.psu?.verified &&
+        !check.missing.includes('显卡')
+      ) {
+        lines.push(
+          '电源 ' +
+            parts.psu.power +
+            ' W，按当前规则建议至少 ' +
+            n +
+            ' W。' +
+            (parts.gpu?.pins ? '显卡接口 ' + parts.gpu.pins + '。' : '')
+        )
+      }
+      if (check.errors.length) {
+        lines.push(...check.errors.map((e) => e.s))
+        href = 'check'
+      } else if (check.missing.length) {
+        lines.push('还缺 ' + check.missing.join('、') + '，暂不能下结论。')
+        href = 'check'
+      } else lines.push('已知规则未发现冲突。' + (check.warnings[0] || '仍需核对具体版本。'))
+    }
+    if (tool === 'compare_budget') {
+      if (!plan.delta) {
+        record(tool, '缺少预算变化额')
+        lines.push('需要加减多少钱？例如“多花 2000”。')
+        continue
+      }
+      const limit = +prefs.budget + plan.delta
+      if (limit < 500 || limit > 100000) {
+        record(tool, '超出预算范围')
+        lines.push('调整后预算超出支持范围。')
+        continue
+      }
+      const f = candidates(),
+        next = choose(f, limit, prefs.style)
+      record(tool, '调整后预算 ' + money(limit), next ? [next.parts.cpu.id, next.parts.gpu?.id] : [])
+      if (!next) {
+        lines.push('按现有要求无法在 ' + money(limit) + ' 内配齐。')
+        continue
+      }
+      const diff = next.cost - cost(parts, own)
+      const alt = opportunity(f.list, parts, next, limit, prefs)
+      lines.push(
+        '按 ' +
+          money(limit) +
+          ' 重算，合计 ' +
+          money(next.cost) +
+          '。' +
+          verdict(parts, next.parts, diff, prefs) +
+          '。' +
+          explainTrade(parts, next.parts, prefs)
+      )
+      if (alt) lines.push('另有 ' + money(alt.cost) + ' 的方案，主指标比当前高 ' + alt.gain + '%。')
+      href = 'sim'
+    }
+    if (tool === 'find_alternatives') {
+      const k = plan.category,
+        had = parts[k]
+      if (!had || locks[k] || own[k]) {
+        record(tool, '未替换')
+        lines.push('请先选好或解锁' + names[k] + '，我会保留其他配件。')
+        continue
+      }
+      const sameCore = k === 'gpu' && !(plan.changes.gpuBrand || plan.changes.modelGPU || plan.changes.vram)
+      const other = items
+        .filter(
+          (x) =>
+            x.cat === k &&
+            x.id !== had.id &&
+            x.verified &&
+            x.auto !== false &&
+            x.price > 0 &&
+            !x.used &&
+            (!sameCore || x.code === had.code)
+        )
+        .filter((x) => !conflicts({ ...parts, [k]: x }, prefs).errors.length)
+        .sort((a, b) => a.price - b.price)[0]
+      record(tool, '仅比较当前配件可兼容的已知型号', [had.id, other?.id])
+      if (!other) {
+        lines.push('没有核对到合适的替换型号，未改清单。')
+        continue
+      }
+      const change = other.price - had.price
+      parts = { ...parts, [k]: other }
+      const total = cost(parts, own)
+      lines.push(
+        '换成 ' +
+          other.title +
+          '，' +
+          (change >= 0 ? '多花 ' : '节省 ') +
+          money(Math.abs(change)) +
+          '，整机 ' +
+          money(total) +
+          '。'
+      )
+      if (total > prefs.budget) {
+        lines.push('超过预算 ' + money(total - prefs.budget) + '，仅供比较。')
+      } else if (!changes) replaceId = other.id
+      focusId = other.id
+    }
+    if (tool === 'query_price_trend') {
+      const x = parts[plan.category]
+      if (!x) {
+        lines.push('当前清单没有' + names[plan.category] + '，请先选型号。')
+        record(tool, '缺少型号')
+        continue
+      }
+      const points = history[x.id] || [],
+        stats = trend(points),
+        check = forecast(points)
+      record(tool, points.length + ' 个真实报价日', [x.id])
+      lines.push(
+        stats
+          ? x.title +
+              ' 最近渠道价 ' +
+              money(stats.cur) +
+              '，观察期最低 ' +
+              money(stats.low) +
+              '。' +
+              stats.advice +
+              '。' +
+              (check?.ok ? '有回测依据，可在详情查看区间。' : '暂不预测涨跌。')
+          : '暂无可靠的历史报价。'
+      )
+      focusId = x.id
+      if (href !== 'sim') href = 'radar'
+    }
+  }
+  return {
+    text: lines.join('\n'),
+    choices: describeNeeds(plan.changes),
+    steps,
+    changes,
+    replaceId,
+    focusId,
+    url: href,
+    change: plan.delta,
+  }
+}

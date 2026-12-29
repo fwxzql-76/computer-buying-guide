@@ -131,6 +131,44 @@ class Tests(unittest.TestCase):
             server.hardware.detect({"consent": True})
         self.assertNotIn("hardware", server.index()["desk"])
 
+    def test_agent_schema(self):
+        import planner
+
+        result = planner.validate(
+            '{"tools":["check_conflicts"],"constraints":{"budget":8000,"res":1,"ram":16},"delta":2000}',
+            "检查电源",
+        )
+        self.assertEqual(result["constraints"], {})
+        self.assertNotIn("delta", result)
+        for invalid in [
+            '{"tools":["shell"],"constraints":{}}',
+            '{"tools":["solve_build"],"constraints":{"use":true}}',
+            '{"tools":["check_conflicts"],"constraints":{"budget":-1}}',
+            '{"tools":["check_conflicts","solve_build","query_price_trend","find_alternatives"],"constraints":{}}',
+            '{"tools":["check_conflicts"],"constraints":{},"price":1}',
+            "not json",
+        ]:
+            with self.assertRaises(ValueError):
+                planner.validate(invalid)
+
+    def test_cloud_config_and_limits(self):
+        settings = {
+            "AI_API_KEY": "test-only",
+            "AI_MODEL": "sample",
+            "AI_BASE_URL": "https://example.invalid",
+            "AI_DAILY_BUDGET": "",
+            "AI_INPUT_PER_M": "0.6",
+            "AI_OUTPUT_PER_M": "1.5",
+        }
+        with patch("requests.Session.post") as send, patch.object(server, "config", return_value=settings):
+            request = dict(mode="cloud", consent=True, question="核对主板")
+            with self.assertRaisesRegex(ValueError, "格式"):
+                server.ask(request)
+            settings["AI_DAILY_BUDGET"] = "0.000001"
+            with self.assertRaisesRegex(ValueError, "不足"):
+                server.ask(request)
+            send.assert_not_called()
+
     def test_mock_ai(self):
         with (
             patch("requests.Session.post") as send,
@@ -160,6 +198,9 @@ class Tests(unittest.TestCase):
             self.assertEqual(server.ask(req)["route"], "price")
             self.assertTrue(server.ask(req)["cached"])
             self.assertEqual(send.call_count, 1)
+            with self.assertRaises(ValueError):
+                server.ask(dict(req, consent=False))
+            self.assertEqual(server.index()["ai"]["usage"][:3], [1, 32, 1])
             send.return_value.json.return_value = {
                 "choices": [{"message": {"content": "9999元，你的显卡有问题"}}]
             }

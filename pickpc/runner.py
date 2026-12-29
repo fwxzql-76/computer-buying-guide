@@ -15,14 +15,23 @@ Endpoint = namedtuple("Endpoint", "url key model")
 Problem = ValueError
 
 MODEL = "Qwen3-4B-Q4_K_M.gguf"
-DATA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PaperWorld2"
-DEFAULT_DIR = Path(os.environ.get("PICKPC_MODEL_DIR", DATA / "assistant"))
+DATA = Path(os.environ.get("PICKPC_HOME", Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PickPC-Radar"))
+DEFAULT_DIR = DATA / "models"
+if "PICKPC_MODEL_DIR" in os.environ:
+    DEFAULT_DIR = Path(os.environ["PICKPC_MODEL_DIR"])
+elif (DATA / "model-dir.local").is_file():
+    try:
+        folder = Path((DATA / "model-dir.local").read_text("utf-8-sig").strip())
+        if folder.is_absolute():
+            DEFAULT_DIR = folder
+    except (OSError, ValueError):
+        pass
 
 
 class Runner:
     def __init__(self, folder=DEFAULT_DIR):
         self.dir = Path(folder)
-        self.exe = self.dir / "llama" / "llama-server.exe"
+        self.exe = self.dir / "llama" / ("llama-server.exe" if os.name == "nt" else "llama-server")
         self.process = None
         self.lock = threading.Lock()
         self.guard = ChildJob()

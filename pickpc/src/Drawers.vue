@@ -1,4 +1,5 @@
 <script setup>
+import { planQuestion, clarification, evaluate } from './agent.js';
 import { support } from './support.js';
 import { describeNeeds } from './needs.js';
 import { computed, ref, watch, onMounted, nextTick, markRaw } from 'vue';
@@ -34,6 +35,7 @@ import {
   start,
   remember,
   setAuto,
+  setIds,
   locks,
   performance,
 } from './state';
@@ -180,20 +182,20 @@ onMounted(() => {
   loadPanel();
 });
 const quick = ['为什么这样配？', '多花 2000 元值吗？', '电源够用吗？', '显卡现在贵吗？', '帮我改成 32G 内存'];
-const routeKeys = {
-  build: '为什么',
-  price: '价格',
-  budget: '多花 2000',
-  power: '电源',
-  fit: '体检',
-  cut: '剪辑',
-  memory: '内存',
-  play: '游戏',
-  limits: '核实',
-  local: '大模型',
-  replace: '换显卡',
-  upgrade: '升级旧机',
-};
+const examples = [
+  '帮我配一台 8000 元的游戏电脑',
+  '预算 9000 元 2K 玩黑神话，仅主机，再加 2000 值吗？',
+  '显卡换成 N 卡 16G，看看价格走势',
+];
+const pending = ref('');
+function resetChat() {
+  pending.value = '';
+  s.chat = [];
+  query.value = '';
+}
+function signature() {
+  return JSON.stringify([data.value.updated, o, setIds(parts.value), amount.value, locks.value, own.value]);
+}
 function unknownProduct(q) {
   const core = q.match(/(?:rtx|gtx|rx|i[3579]|r[3579])[\s-]*\d{4,5}(?:\s*ti|xt|x3d|kf|[xkf])?/gi) || [];
   return core.find((id) => !catalog.value.some((x) => x.key.includes(clean(id))));
@@ -368,7 +370,7 @@ function local(q) {
         '需要进一步核对的项目有 ' + [...report.value.missing, ...report.value.warnings].join('、'),
       url: 'check',
     };
-  if (/为什么|方案|优势|点评|推荐|用途/.test(q))
+  if (/为什么|解释(?:一下)?方案|方案优势|点评|推荐|用途/.test(q))
     return {
       text:
         '当前按' +
@@ -394,50 +396,124 @@ function local(q) {
 }
 async function ask(v) {
   if (busy.value || !v?.trim()) return;
-  const q = v.trim(),
-    advice = local(q),
-    mode = advice.url === 'parts' && !advice.fixed ? s.aiMode : 'rule';
+  const plain = v.trim(),
+    q = (pending.value ? pending.value + '，' : '') + plain;
+  if (q.length > 300) return note('这段需求超过 300 字，请点重新提问后简化。');
+  const stamp = signature();
+  const mode = s.aiMode;
+  let plan = planQuestion(q),
+    result = null,
+    extra = null;
+  const backup = local(q);
+  let via = mode === 'demo' ? '离线演练 · 按当前数据实算 · ¥0' : '本机规则 · ¥0';
+  const needsModel =
+    !plan.recognized &&
+    !plan.problem &&
+    !backup.fixed &&
+    backup.url === 'parts' &&
+    ['cloud', 'local'].includes(mode);
   if (
+    needsModel &&
     mode === 'cloud' &&
-    !confirm('仅发送本次问题以判断意图，接收方为 ' + data.value.ai.host + '，可能产生费用。确认继续？')
+    !confirm(
+      '仅发送以下问题给 ' +
+        data.value.ai.host +
+        '，不附带配置与检测记录。可能产生费用。\n\n' +
+        q +
+        '\n\n确认本次请求？'
+    )
   )
     return;
-  busy.value = true;
   query.value = '';
-  s.chat.push({ me: true, text: q });
+  busy.value = true;
+  s.chat.push({ me: true, text: plain });
   await scroll();
   try {
-    if (mode === 'rule' || advice.changes || advice.fixed) s.chat.push({ ...advice, via: '本机规则' });
-    else {
-      const r = await api('ask', { mode, question: q, consent: mode === 'cloud' });
-      const resolved = advice.url === 'parts' && routeKeys[r.route] ? local(routeKeys[r.route]) : advice;
-      s.chat.push({
-        ...resolved,
-        via:
-          (mode === 'cloud' ? r.model : '本机 Qwen3-4B') +
-          ' 意图识别 · ' +
-          (r.cached ? '缓存' : r.tokens + ' tokens') +
-          ' · 清单规则核算',
-      });
-      if (mode === 'cloud') data.value = markRaw({ ...data.value, ai: (await api('data')).ai });
+    if (needsModel) {
+      try {
+        const answer = await api('ask', { mode, question: q, consent: mode === 'cloud' });
+        plan = planQuestion(q, answer);
+        extra = answer;
+        via =
+          (mode === 'cloud' ? answer.model : '本机 Qwen3-4B') +
+          ' · ' +
+          (answer.cached ? '已用缓存' : answer.tokens + ' tokens') +
+          ' · ' +
+          (answer.estimated ? '预留 ' : '') +
+          '¥' +
+          (answer.cost || 0).toFixed(6);
+      } catch (e) {
+        via = e.message + ' · 已用离线规则';
+      } finally {
+        try {
+          data.value = markRaw({ ...data.value, ai: (await api('data')).ai });
+        } catch {}
+      }
     }
+    const follow = clarification(plan, { q });
+    if (follow) {
+      pending.value = q;
+      result = { ...follow, choices: describeNeeds(plan.changes), steps: [] };
+    } else {
+      pending.value = '';
+      const noMatch = unknownProduct(q);
+      if (noMatch || !plan.calls?.length) result = backup;
+      else
+        result = evaluate(plan, {
+          items: [...picks.value, ...pairs.value],
+          o,
+          locks: locks.value,
+          own: own.value,
+          parts: parts.value,
+          history,
+        });
+      if (!result.text) result = backup;
+    }
+    s.chat.push({
+      ...result,
+      stamp,
+      via,
+      provider: extra?.tools ? extra.tools.join(' → ') : '',
+      date: data.value.date,
+    });
   } catch (e) {
-    s.chat.push({ ...advice, via: e.message + ' · 已用本机规则' });
+    s.chat.push({ text: '暂时无法核对该问题。请从详细需求修改，原清单没有改变。', url: 'auto', via });
   } finally {
     busy.value = false;
     await scroll();
   }
+}
+function openResult(m) {
+  s.sim = m.change || 2000;
+  s.simTab = '预算变化';
+  if (m.focusId) {
+    s.radarId = m.focusId;
+    s.sandbox = false;
+  }
+  go(m.url);
 }
 async function scroll() {
   await nextTick();
   if (top.value) top.value.scrollTop = top.value.scrollHeight;
 }
 function apply(m) {
-  remember();
-  Object.assign(o, m.changes);
-  s.quoted = 0;
-  setAuto();
-  go('auto');
+  if (m.stamp !== signature()) return note('清单或价格已经变化，请按最新清单重新询问。');
+  if (m.replaceId) {
+    const entry = byId.value[m.replaceId];
+    if (!entry) return note('此型号已不在当前快照。');
+    manualPick(entry);
+  } else {
+    remember();
+    Object.assign(o, m.changes);
+    s.quoted = 0;
+    s.q = '';
+    setAuto();
+  }
+  if (m.change) {
+    s.sim = m.change;
+    s.simTab = '预算变化';
+  }
+  go(m.change ? 'sim' : 'build');
 }
 </script>
 <template>
@@ -760,8 +836,9 @@ function apply(m) {
               ['rule', '规则解答'],
               ['local', '本机模型'],
               ['cloud', '云端'],
+              ['demo', '离线演练'],
             ]"
-            :disabled="k !== 'rule' && !data.ai[k]"
+            :disabled="busy || (!['rule', 'demo'].includes(k) && !data.ai[k])"
             :class="{ active: s.aiMode === k }"
             @click="s.aiMode = k"
           >
@@ -772,40 +849,96 @@ function apply(m) {
           {{ scenes[o.use] }} · 预算 {{ money(o.budget) }}<br />{{ parts.cpu?.code || '未选 CPU' }} /
           {{ parts.gpu?.code || '无独显' }} · {{ money(amount) }}
           <p>
-            按当前清单回答。{{ s.aiMode === 'local' ? '初次加载模型需要几秒。' : '规则解答离线可用。' }}
+            {{
+              s.aiMode === 'demo'
+                ? '练习问题在本机实时计算，不发模型请求。'
+                : s.aiMode === 'local'
+                  ? '明确的请求直接计算，歧义问题才启动本机模型。'
+                  : s.aiMode === 'cloud'
+                    ? '优先本机规则，仅在需要时单次确认云请求。'
+                    : '用本机规则核对，不消耗模型额度。'
+            }}
             <button class="text" @click="go('setup')">模型设置</button>
           </p>
         </div>
         <div class="row pills">
-          <button v-for="q in quick" :disabled="busy" @click="ask(q)">{{ q }}</button>
+          <button v-for="q in s.aiMode === 'demo' ? examples : quick" :disabled="busy" @click="ask(q)">
+            {{ q }}
+          </button>
         </div>
-        <div v-for="m in s.chat" :class="['bubble', { mine: m.me }]">
-          {{ m.text }}
-          <p v-if="m.via" class="fine">{{ m.via }}</p>
-          <button
-            v-if="m.url"
-            class="text"
-            @click="
-              s.sim = m.change || 2000;
-              s.simTab = '预算变化';
-              go(m.url);
-            "
-          >
+        <p v-if="!s.chat.length" class="fine gapTop">
+          可以一次问几个问题，例如“配 9000 元 2K 游戏主机，不要显示器，顺便对比多花 2000 元的变化”。
+        </p>
+        <button v-if="s.chat.length" class="text gapTop" :disabled="busy" @click="resetChat">重新提问</button>
+        <div v-for="(m, i) in s.chat" :class="['bubble', { mine: m.me }]">
+          <p>{{ m.text }}</p>
+          <p class="fine" v-if="m.choices?.length">{{ m.choices.join(' · ') }}</p>
+          <div class="row pills gapTop" v-if="m.options && i === s.chat.length - 1">
+            <button v-for="v in m.options" :disabled="busy" @click="ask(v)">{{ v }}</button>
+          </div>
+          <details v-if="m.steps?.length" class="stepReadout">
+            <summary>查看工具记录 · {{ m.steps.length }} 步</summary>
+            <small>{{ m.date }} · 未税渠道价，已采用的个人价优先，非最终售价</small>
+            <div class="agentStep" v-for="step in m.steps">
+              <b>{{ step.label }}</b>
+              <p>{{ step.message }}</p>
+              <button v-for="id in step.ids" class="text" @click="see(byId[id])">
+                {{ byId[id]?.title || id }} <ArrowUpRight />
+              </button>
+            </div>
+          </details>
+          <p class="fine" v-if="m.via">{{ m.via }}</p>
+          <button v-if="m.changes || m.replaceId" class="soft gapTop" :disabled="busy" @click="apply(m)">
+            {{ m.replaceId ? '确认换件' : '确认修改并重新搭配' }}
+          </button>
+          <button class="text gapTop" v-if="m.url && !m.changes" @click="openResult(m)">
             去查看 <ArrowRight />
           </button>
-          <button v-if="m.changes" class="text" @click="apply(m)">确认修改并重新搭配 <ArrowRight /></button>
         </div>
         <p class="fine" v-if="busy">正在核对当前清单…</p>
       </template>
     </div>
     <form class="send" v-if="s.panel === 'assistant'" @submit.prevent="ask(query)">
-      <input ref="field" v-model="query" maxlength="300" placeholder="想换件，还是省点钱？" /><button
-        class="primary"
-        :disabled="busy || !query.trim()"
-        aria-label="发送"
-      >
+      <input
+        ref="field"
+        v-model="query"
+        maxlength="300"
+        aria-label="询问装机顾问"
+        :placeholder="pending ? '继续补充条件…' : '想换件，还是省点钱？'"
+      /><button class="primary" :disabled="busy || !query.trim()" aria-label="发送">
         <Send />
       </button>
     </form>
   </dialog>
 </template>
+<style scoped>
+.stepReadout {
+  font-size: 13px;
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  margin-top: 13px;
+  white-space: normal;
+}
+.stepReadout summary {
+  color: var(--accent);
+}
+.stepReadout small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.75;
+}
+.agentStep {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.agentStep:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.agentStep button {
+  display: flex;
+  text-align: left;
+  font-size: 13px;
+  min-height: 32px;
+}
+</style>

@@ -32,8 +32,8 @@
 
 - 本机已验收 Python 3.14、Node 24，网页用 Vue 3、Vite 和 Three.js，图表用 SVG。新环境用 py -3 -m venv .venv，运行「安装识图依赖.cmd」，再运行 npm ci 与 npm run build。本机生成的 dist 不入库。在 pickpc 目录运行 .venv\Scripts\python.exe -B -X utf8 server.py --port 8456。
 - 数据快照在 data。SQLite 记录在当前用户 %LOCALAPPDATA%\PickPC-Radar\pickpc.db，切换数据库用 PICKPC_HOME。单机模式仅允许本机访问，不能直接公网托管。切换电脑时先关闭服务，复制整个 PickPC-Radar 用户数据目录。清单按最近写入版本核对，多窗口同时改动时避免重复覆盖。
-- 默认规则无需注册。本机模型选用已有 Qwen3-4B 和 llama.cpp。默认复用 %LOCALAPPDATA%\PaperWorld2\assistant 的模型文件，不访问旧书房。PICKPC_MODEL_DIR 可改为其他包含 Qwen3-4B-Q4_K_M.gguf 和 llama/llama-server.exe 的文件夹。关闭模型后可以继续操作。
-- 可选云接口使用兼容 Chat Completions 的 HTTPS 服务。复制 .env.example 为 .env，配置地址、模型、密钥、人民币单价及每日预算后重启。仅显式选择、确认后才发出本次问题。服务仅允许模型返回预设意图，不让其编写价格或改变订单。超时暂保留费用预估。额度为软件端估计，不代替服务商限制。未验证真实收费云端。
+- 默认规则无需注册。需要本机模型时，按[顾问说明](../docs/AI_AGENT.md)配置 Qwen3-4B 和 llama.cpp。默认在用户数据目录的 models 目录读取，可用 PICKPC_MODEL_DIR 指定。
+- 可选云接口使用兼容 Chat Completions 的 HTTPS 服务。复制 .env.example 为 .env，配置地址、模型、密钥、人民币单价及每日预算后重启。仅显式选择、确认后才发出本次问题。服务只接受通过校验的工具计划和条件，价格与兼容核对不交给模型。超时暂保留费用预估。额度为软件端估计，不代替服务商限制。未验证真实收费云端。
 - 重新导入公开报价用站内同步。打包的 sources.py 入口用于初次构建数据，开发环境中使用。不要在运行过程中手工覆盖数据文件。
 
 ## 回归检查

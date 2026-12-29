@@ -365,6 +365,22 @@ def checks(page, root, t):
         loc(".radGrid section").last.locator("button.primary").click()
         expect(loc(".bill")).to_be_visible()
         verify(amount() <= 8000 and "模拟合计" not in loc(".bill").inner_text(), "模拟转实价重新求解")
+        loc(".helper").click()
+        click("离线演练")
+        click("帮我配一台 8000 元的游戏电脑")
+        click("2K 游戏")
+        click("已有显示器")
+        expect(loc("dialog .stepReadout")).to_be_visible()
+        loc("dialog .stepReadout summary").click()
+        verify(
+            "按条件选配" in loc("dialog").inner_text() and "核对兼容与供电" in loc("dialog").inner_text(),
+            "顾问多轮澄清与工具记录",
+        )
+        verify(loc("dialog").get_by_text("确认修改并重新搭配").is_visible(), "修改前必须确认")
+        click("重新提问")
+        click("显卡换成 N 卡 16G，看看价格走势")
+        verify("2 步" in loc("dialog .stepReadout summary").inner_text(), "换件和价格查询串联")
+        close()
         page.keyboard.press("Control+k")
         expect(loc("dialog")).to_be_visible()
         close()
