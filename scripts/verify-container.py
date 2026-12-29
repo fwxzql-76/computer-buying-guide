@@ -3,6 +3,8 @@
 import json
 import os
 import re
+import sys
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
@@ -40,3 +42,19 @@ for path in ("device", "close"):
     else:
         raise AssertionError(path)
 print("容器首页、数据接口、隔离模拟和本机专用操作保护通过。")
+if "--ocr" in sys.argv[1:]:
+    # Use the public sample only. No personal hardware or receipt is read.
+    image = Path(__file__).resolve().parents[1] / "docs" / "examples" / "export.png"
+    with opener.open(
+        Request(
+            origin + "/api/ocr",
+            image.read_bytes(),
+            {**headers, "Content-Type": "image/png"},
+        ),
+        timeout=480,
+    ) as result:
+        text = json.load(result)["text"]
+    assert "装机雷达" in text and "13400" in text and "9070" in text, (
+        "OCR did not return the expected sample"
+    )
+    print("OCR sample OK: title, CPU, GPU")

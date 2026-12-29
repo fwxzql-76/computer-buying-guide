@@ -268,6 +268,22 @@ class Tests(unittest.TestCase):
             self.assertEqual(probe.call_count, 1)
             self.assertIn(["2026-06-01", 230], [list(t) for t in server.detail(key)["series"]])
 
+    def test_docker_probe_checks_host_status_and_mode(self):
+        import healthcheck
+
+        http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Page)
+        self.addCleanup(http.server_close)
+        self.addCleanup(http.shutdown)
+        http.host = "127.0.0.1:18456"
+        Thread(target=http.serve_forever, daemon=True).start()
+        with patch.object(server, "CONTAINER", True):
+            self.assertTrue(healthcheck.probe(http.server_port, 18456))
+            self.assertFalse(healthcheck.probe(http.server_port, 8456))
+        with patch.object(server, "CONTAINER", False):
+            self.assertFalse(healthcheck.probe(http.server_port, 18456))
+        with self.assertRaises(ValueError):
+            healthcheck.probe(http.server_port, "0")
+
     def test_container_api(self):
         import os
         import subprocess

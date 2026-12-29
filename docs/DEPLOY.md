@@ -62,7 +62,7 @@ py -3.14 -B scripts/package_submission.py --check ..\课程验收\装机雷达_�
 ~~~sh
 docker compose config --services
 docker compose up -d --build --wait radar
-python scripts/verify-container.py
+python scripts/verify-container.py --ocr
 docker compose logs --tail=40 radar
 ~~~
 
@@ -135,6 +135,10 @@ docker compose --profile sim-only logs --tail=80 frontend backend
 
 ## 验收与边界
 
-Windows 宿主已检查启动脚本、浏览器、服务接口与隔离测试。用 Compose 5.8.1 校验了默认、sim-only 和非默认端口配置。容器限制接口在隔离的回环 HTTP 测试中复核。当前 Windows 验收机未安装 Docker Engine，未完成 Linux 实机镜像构建、容器卷重启、跨系统原生安装和 HTTPS 实站验收。请勿把配置解析通过视为这些项目已通过。
+Windows 宿主验证了启动脚本、浏览器、服务接口与隔离测试。另在一次性 Linux x86_64 虚拟机内实际构建和运行了融合版，使用 Docker Engine 29.10.2 和 Compose 5.8.1。默认 8456 和另设 18456 端口均达到 healthy，复用了同一命名卷。一条专用于验收的收藏在强制重建后仍可读，过期修订号写入被拒绝，随后清除临时数据。未使用 Windows 的个人账本。
+
+使用默认端口时，验证脚本收到首页和数据，读取了模拟区，确认网页不能从容器里探测宿主硬件或关闭主服务。带 `--ocr` 时还会提交[公开清单样例](examples/export.png)，核对标题、处理器和显卡三项文字。软件模拟 CPU 很慢，识图按最长 480 秒等待。本次没有在 macOS、实体手机或公网 HTTPS 上验收。
+
+健康检查只访问容器内本地地址。其 Host 使用实际发布端口，须收到正常 HTTP 状态和容器应用标志。旧检查在软件模拟 CPU 上仅导入完整请求库就曾耗时 6.63 秒，超过 4 秒超时。现由[轻量探针](../pickpc/healthcheck.py)通过回环连接验证，单次总时限 12 秒，启动宽限 35 秒。若仍显示 unhealthy，用 `docker compose logs --tail=40 radar` 先检查依赖、端口和数据目录写权限。
 
 [测试配置模板](ci.example.yml)与[一键检查](../scripts/verify.py)使用相同顺序。模板存放在文档目录，本次没有启用远端工作流。

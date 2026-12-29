@@ -21,6 +21,6 @@ COPY pickpc/data ./data/
 COPY --from=ui /app/pickpc/dist ./dist/
 USER radar
 EXPOSE 8456
-HEALTHCHECK --interval=10s --timeout=4s --start-period=15s --retries=5 \
-  CMD ["python","-c","import os,urllib.request as u; r=u.Request('http://127.0.0.1:8456/api/health',headers={'Host':'127.0.0.1:'+os.getenv('PICKPC_SITE_PORT','8456')}); assert u.build_opener(u.ProxyHandler({})).open(r,timeout=3).status==200"]
+HEALTHCHECK --interval=20s --timeout=12s --start-period=35s --retries=4 \
+  CMD ["python", "-I", "-S", "-B", "healthcheck.py"]
 CMD ["python", "-B", "server.py", "--port", "8456", "--no-browser"]
