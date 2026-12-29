@@ -1,0 +1,546 @@
+import { sheet } from './excel'
+import { reactive, ref, shallowRef, computed, watch, toRaw, markRaw } from 'vue'
+import {
+  initial,
+  inventory,
+  cats,
+  frontier,
+  choose,
+  conflicts,
+  benefit,
+  assess,
+  cost,
+  parseWish,
+  scenes,
+  clean,
+  money,
+  names,
+  rawURL,
+} from './engine'
+const access = document.querySelector('meta[name=desk]').content
+export async function api(name, payload) {
+  const file = payload instanceof Blob
+  const res = await fetch('/api/' + name, {
+    method: payload ? 'POST' : 'GET',
+    headers: { 'X-Desk': access, ...(file ? {} : { 'Content-Type': 'application/json' }) },
+    keepalive: name === 'save' && JSON.stringify(payload).length < 15000,
+    body: payload ? (file ? payload : JSON.stringify(payload)) : undefined,
+  })
+  const data = await res.json()
+  if (!res.ok || data.error) throw Error(data.error || '请求失败')
+  return data
+}
+export const data = shallowRef(null),
+  history = reactive({}),
+  desk = reactive({
+    builds: [],
+    favorites: [],
+    alerts: {},
+    custom: {},
+    dark: false,
+    reduced: false,
+    last: null,
+  })
+export const s = reactive({
+  page: 'home',
+  radarId: '',
+  sandbox: false,
+  panel: '',
+  open: false,
+  spin: false,
+  info: '',
+  error: '',
+  q: '',
+  selected: '',
+  cat: 'gpu',
+  search: '',
+  tip: '',
+  pick: false,
+  prev: '',
+  marketTab: '硬件库',
+  style: '',
+  filter: '',
+  edit: false,
+  sim: 2000,
+  focus: '',
+  variant: new URLSearchParams(location.search).get('design') || 'a',
+  compare: [],
+  chat: [],
+  quoted: 0,
+  chartDays: 90,
+  saveMsg: '',
+  undo: [],
+  redo: [],
+  configName: '',
+  seriesBusy: false,
+  customText: '',
+  showAI: false,
+  aiMode: 'rule',
+  overrides: {},
+  simTab: '预算变化',
+  initialSearch: '',
+  archiveSelected: [],
+})
+export const o = reactive({ ...initial }),
+  manual = ref({}),
+  locks = ref({}),
+  own = ref({})
+export const catalog = computed(() => (data.value ? inventory(data.value, desk.custom) : []))
+export const byId = computed(() => Object.fromEntries(catalog.value.map((v) => [v.id, v])))
+export const picks = computed(() => catalog.value.filter((x) => x.verified))
+export const detail = computed(() => byId.value[s.selected])
+export const allBrands = computed(() => [...new Set(picks.value.map((x) => x.brand))].sort())
+export const status = ref(''),
+  rev = ref(0)
+let timer,
+  writing = false,
+  queued = '',
+  noticeTimer,
+  loaded = false,
+  lastData = ''
+export function note(t) {
+  s.tip = t
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => (s.tip = ''), 4100)
+}
+export async function boot() {
+  try {
+    const d = await api('data')
+    rev.value = d.rev
+    data.value = markRaw(d)
+    Object.assign(history, d.history)
+    Object.assign(desk, d.desk)
+    if (desk.last) restore(desk.last)
+    desk.extra ??= { total: o.budget, cart: {}, tax: 0 }
+    lastData = JSON.stringify({ ...desk, last: snap() })
+    s.error = ''
+    loaded = true
+    route()
+  } catch (err) {
+    s.error = '无法载入本机资料，请保留启动窗口后重新打开。' + err.message
+  }
+}
+export function snap() {
+  return JSON.parse(
+    JSON.stringify({
+      pref: o,
+      manual: manual.value,
+      locks: locks.value,
+      own: own.value,
+      edit: s.edit,
+      quoted: s.quoted,
+    })
+  )
+}
+export function restore(b) {
+  Object.assign(o, initial, b.pref)
+  manual.value = { ...b.manual }
+  locks.value = { ...b.locks }
+  own.value = { ...b.own }
+  s.edit = !!b.edit
+  s.quoted = b.quoted || 0
+}
+export function remember() {
+  s.undo.push(snap())
+  if (s.undo.length > 35) s.undo.shift()
+  s.redo = []
+}
+export function back(reverse = false) {
+  const from = reverse ? s.redo : s.undo,
+    to = reverse ? s.undo : s.redo
+  if (!from.length) return
+  to.push(snap())
+  restore(from.pop())
+  note(reverse ? '已重做' : '已撤销上次调整')
+}
+export function queue() {
+  if (!loaded) return
+  const body = JSON.stringify({ ...desk, last: snap() })
+  if (body === lastData) return
+  lastData = queued = body
+  status.value = '正在保存'
+  clearTimeout(timer)
+  timer = setTimeout(flush, 150)
+}
+export async function flush() {
+  clearTimeout(timer)
+  if (writing || !queued) return
+  writing = true
+  const raw = queued
+  queued = ''
+  try {
+    const saved = await api('save', { desk: JSON.parse(raw), rev: rev.value })
+    rev.value = saved.rev
+    status.value = '已保存到本机'
+  } catch (e) {
+    note(e.message)
+    status.value = '未保存 · ' + e.message
+    lastData = ''
+  } finally {
+    writing = false
+    if (queued) flush()
+  }
+}
+watch(() => [desk, o, manual.value, locks.value, own.value, s.edit, s.quoted], queue, { deep: true })
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flush()
+})
+window.addEventListener('beforeunload', (e) => {
+  if (writing || queued) {
+    flush()
+    e.preventDefault()
+    e.returnValue = true
+  }
+})
+const pages = [
+  'radar',
+  'lab',
+  'extra',
+  'upgrade',
+  'home',
+  'auto',
+  'build',
+  'parts',
+  'market',
+  'rank',
+  'brands',
+  'check',
+  'sim',
+  'saved',
+  'setup',
+  'learn',
+]
+function route() {
+  const hash = location.hash.slice(1)
+  s.page = pages.includes(hash) ? hash : 'home'
+  s.panel = ''
+  s.open = false
+  s.showAI = false
+  window.scrollTo(0, 0)
+}
+window.addEventListener('hashchange', route)
+export function go(page) {
+  if (location.hash === '#' + page) route()
+  else {
+    location.hash = page
+    route()
+  }
+}
+export const front = computed(() => {
+  let prefs = Object.fromEntries(
+    Object.keys(o)
+      .filter((k) => k !== 'budget')
+      .map((k) => [k, o[k]])
+  )
+  return frontier(locks.value.hdd ? catalog.value : picks.value, prefs, locks.value, own.value)
+})
+export const result = computed(() => choose(front.value, +o.budget, o.style))
+export const parts = computed(() => (s.edit ? decode(manual.value) : result.value?.parts || {}))
+export const amount = computed(() => cost(parts.value, own.value))
+export const report = computed(() => assess(parts.value, o, +s.quoted, own.value, result.value))
+export const performance = computed(() => benefit(parts.value, o))
+export const setIds = (x) =>
+  Object.fromEntries(
+    Object.entries(x)
+      .filter(([k, r]) => r)
+      .map(([k, r]) => [k, r.id])
+  )
+export const decode = (x) =>
+  Object.fromEntries(
+    Object.entries(x)
+      .filter(([k, id]) => byId.value[id]?.cat === k)
+      .map(([k, id]) => [k, byId.value[id]])
+  )
+export function favorite(x) {
+  let i = desk.favorites.indexOf(x.id)
+  if (i < 0) desk.favorites.push(x.id)
+  else desk.favorites.splice(i, 1)
+  note(i < 0 ? '已收藏，可在「我的清单」查看' : '已取消收藏')
+}
+export function see(x) {
+  if (!x) return
+  s.prev = s.panel === 'pick' ? 'pick' : ''
+  s.selected = x.id
+  s.panel = 'detail'
+  s.chartDays = 90
+}
+export function pick(k) {
+  s.cat = k
+  s.search = ''
+  s.filter = ''
+  s.panel = 'pick'
+}
+export function manualPick(x) {
+  if (!x) return
+  if (!x.price) return note('该商品暂无报价，先在详情中填写个人价格。')
+  remember()
+  const k = x.cat
+  manual.value = { ...setIds(parts.value), [k]: x.id }
+  s.edit = true
+  if (locks.value[k] && locks.value[k] !== x.id) {
+    delete locks.value[k]
+    delete own.value[k]
+  }
+  if (k === 'monitor') {
+    o.monitor = true
+    if (x.verified) o.res = x.res
+  }
+  s.quoted = 0
+  s.panel = ''
+  note('已加入 ' + x.title)
+}
+export function lock(k, mine = false) {
+  const x = parts.value[k]
+  if (!x) return
+  remember()
+  if (mine) {
+    if (own.value[k]) delete own.value[k]
+    else {
+      own.value[k] = x.id
+      locks.value[k] = x.id
+    }
+  } else if (locks.value[k]) {
+    delete locks.value[k]
+    delete own.value[k]
+  } else locks.value[k] = x.id
+}
+export function removePart(k) {
+  remember()
+  manual.value = setIds(parts.value)
+  s.edit = true
+  delete manual.value[k]
+  delete locks.value[k]
+  delete own.value[k]
+  s.quoted = 0
+  if (k === 'monitor') o.monitor = false
+}
+export function solve() {
+  remember()
+  s.edit = false
+  s.quoted = 0
+  go('build')
+}
+export function start() {
+  remember()
+  if (s.q.trim()) {
+    const change = parseWish(s.q)
+    if (change.unsupported) {
+      note(change.unsupported)
+      return
+    }
+    Object.assign(o, change)
+  }
+  if (!(o.budget >= 500 && o.budget <= 100000)) {
+    note('请设置 500 到 100,000 元之间的预算')
+    return
+  }
+  s.edit = false
+  s.quoted = 0
+  go('build')
+}
+export function blank() {
+  remember()
+  manual.value = {}
+  locks.value = {}
+  own.value = {}
+  s.edit = true
+  s.quoted = 0
+  go('build')
+}
+export function reset() {
+  remember()
+  s.q = ''
+  Object.assign(o, initial)
+  locks.value = {}
+  own.value = {}
+  s.edit = false
+  s.quoted = 0
+  manual.value = {}
+}
+export function setAuto() {
+  if (s.edit) {
+    s.edit = false
+    s.quoted = 0
+  }
+}
+export function useBuild(x) {
+  remember()
+  restore({ ...x, manual: x.ids, edit: true })
+  go('build')
+}
+export function saveBuild() {
+  if (!Object.keys(parts.value).length) return note('请先选配件')
+  const title = s.configName.trim() || scenes[o.use] + ' · ' + money(amount.value)
+  const record = {
+    ...snap(),
+    ids: setIds(parts.value),
+    id: crypto.randomUUID(),
+    title,
+    date: new Date().toLocaleString('zh-CN'),
+    cost: amount.value,
+    prices: Object.fromEntries(Object.entries(parts.value).map(([k, v]) => [k, v.price])),
+  }
+  desk.builds.unshift(record)
+  s.panel = ''
+  s.configName = ''
+  note('已存为新版本，可到「我的清单」对照')
+  queue()
+  flush()
+}
+export function download(content, name, type = 'text/plain') {
+  const a = document.createElement('a'),
+    url = URL.createObjectURL(new Blob([content], { type }))
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 3000)
+}
+export function exportParts(fmt) {
+  const c = parts.value,
+    rows = Object.entries(c).map(([k, v]) => [
+      names[k],
+      v.name,
+      v.id,
+      v.custom ? '个人报价' : '未税渠道参考',
+      own.value[k] === v.id ? '已有' : v.price || '缺价',
+      rawURL(v),
+    ])
+  if (fmt === 'json')
+    return download(
+      JSON.stringify({ version: 1, items: setIds(c), budget: +o.budget, use: o.use }, null, 2),
+      'PickPC.json',
+      'application/json'
+    )
+  if (fmt === 'excel')
+    return download(
+      sheet(rows, amount.value, data.value.date),
+      '机选配置.xlsx',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+  if (fmt === 'csv')
+    return download(
+      '\uFEFF' +
+        [
+          ['品类', '型号', '商品编号', '口径', '金额', '来源'],
+          ...rows,
+          ['采购合计', amount.value],
+          ['快照日期', data.value.date],
+        ]
+          .map((row) =>
+            row
+              .map(
+                (t) =>
+                  '"' +
+                  String(t)
+                    .replace(/^[=+\-@]/, "'$&")
+                    .replaceAll('"', '""') +
+                  '"'
+              )
+              .join(',')
+          )
+          .join('\r\n'),
+      '机选配置.csv',
+      'text/csv'
+    )
+  if (fmt === 'pdf') {
+    window.print()
+    return
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = 1080
+  canvas.height = 455 + rows.length * 102
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#f7f6f0'
+  ctx.fillRect(0, 0, 1080, canvas.height)
+  function write(t, x, y, fs, clr = '#163e32', max = 900) {
+    ctx.fillStyle = clr
+    ctx.font = '600 ' + fs + 'px "Microsoft YaHei",sans-serif'
+    ctx.fillText(t, x, y, max)
+  }
+  write('机选  PickPC', 55, 78, 41)
+  write(scenes[o.use] + '  /  ' + data.value.date, 55, 158, 26)
+  write('采购参考合计   ' + money(amount.value), 55, 248, 55)
+  rows.forEach(([k, n, id, t, p], i) => {
+    let y = 350 + i * 102
+    ctx.fillStyle = '#d9d9cb'
+    ctx.fillRect(55, y - 58, 970, 2)
+    write(k, 55, y, 23, '#567466')
+    write(n, 204, y, 26, '#182f28', 633)
+    write(typeof p === 'number' ? money(p) : p, 866, y, 27, '#a04d31', 172)
+  })
+  write(
+    report.value.errors.length
+      ? '有冲突，暂勿购买'
+      : report.value.missing.length
+        ? '信息待补全'
+        : '核对 BIOS、供电接口及实际尺寸后购买',
+    55,
+    canvas.height - 97,
+    24
+  )
+  write(
+    '电脑报价网 · 未税渠道参考，非最终售价。已有件不计，个人报价优先。',
+    55,
+    canvas.height - 44,
+    23,
+    '#586861'
+  )
+  canvas.toBlob((b) => download(b, '机选配置.png', 'image/png'))
+}
+export async function fillHistory(id) {
+  if (s.seriesBusy) return
+  s.seriesBusy = true
+  try {
+    const r = await api('history', { id })
+    history[id] = r.series
+    note('已核对 ' + r.series.length + ' 个报价日')
+  } catch (e) {
+    note(e.message)
+  } finally {
+    s.seriesBusy = false
+  }
+}
+export function gotoList(x) {
+  s.cat = x.cat
+  s.filter = ''
+  s.search = x.chip || x.code || x.name
+  go('parts')
+}
+export const daily = computed(() =>
+  catalog.value.filter((x) => x.price > 0 && !x.custom && x.prev > 0 && x.prev !== x.price && !x.used)
+)
+export function compareAdd(x) {
+  if (s.compare.includes(x.id)) s.compare = s.compare.filter((t) => t !== x.id)
+  else if (s.compare.length >= 4) note('最多同时比较四项')
+  else {
+    s.compare.push(x.id)
+    note('已加入对比栏')
+  }
+}
+export function saveLocalPrice(id, price) {
+  if (price === '' || price === null) {
+    delete desk.custom[id]
+    note('已恢复渠道参考价')
+    return
+  }
+  if (!Number.isFinite(+price) || +price <= 0 || +price > 1000000) return note('请输入有效金额')
+  desk.custom[id] = Math.round(price * 100) / 100
+  note('个人报价已应用，未改动历史记录')
+}
+export function importBuild(x) {
+  if (
+    !x ||
+    x.version !== 1 ||
+    !x.items ||
+    !Object.keys(x.items).length ||
+    Object.entries(x.items).some(
+      ([k, id]) => !cats.includes(k) || typeof id !== 'string' || byId.value[id]?.cat !== k
+    )
+  )
+    throw Error('需要机选导出的有效 JSON 配置')
+  blank()
+  manual.value = { ...x.items }
+  o.monitor = !!x.items.monitor
+  if (Number.isFinite(x.budget) && x.budget >= 500 && x.budget <= 100000) o.budget = x.budget
+  if ([0, 1, 2, 3].includes(x.use)) o.use = x.use
+}

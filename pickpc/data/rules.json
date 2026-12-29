@@ -1,0 +1,1540 @@
+{
+ "cpu-9627c63b0f": {
+  "sourceName": "i3 12100 4核8线集成",
+  "code": "i3-12100",
+  "watts": 89,
+  "game": 38,
+  "multi": 16,
+  "benchCPU": false,
+  "igpu": true,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-5734d1058e": {
+  "sourceName": "I5-12400",
+  "code": "i5-12400",
+  "watts": 117,
+  "game": 48,
+  "multi": 24,
+  "benchCPU": false,
+  "igpu": true,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-b5ec219953": {
+  "sourceName": "I5-12400F",
+  "code": "i5-12400F",
+  "watts": 117,
+  "game": 48,
+  "multi": 24,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "LGA1700",
+  "ref": "https://www.intel.com/content/www/us/en/products/sku/134587/intel-core-i512400f-processor-18m-cache-up-to-4-40-ghz/specifications.html?wapkw=Intel+Core+i5-12400F"
+ },
+ "cpu-20ab800960": {
+  "sourceName": "I3-14100F",
+  "code": "i3-14100F",
+  "watts": 110,
+  "game": 43,
+  "multi": 19,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-161fb4102b": {
+  "sourceName": "I5-13400F",
+  "code": "i5-13400F",
+  "watts": 148,
+  "game": 55,
+  "multi": 30,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-c900e5e3bd": {
+  "sourceName": "I5-13400",
+  "code": "i5-13400",
+  "watts": 154,
+  "game": 55,
+  "multi": 30,
+  "benchCPU": false,
+  "igpu": true,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-50a2249f8f": {
+  "sourceName": "I5-14400F",
+  "code": "i5-14400F",
+  "watts": 148,
+  "game": 58,
+  "multi": 31,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-257e5c19a6": {
+  "sourceName": "I514400 10核16线集显",
+  "code": "i5-14400",
+  "watts": 148,
+  "game": 58,
+  "multi": 31.4,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-897131c191": {
+  "sourceName": "i5-12600KF",
+  "code": "i5-12600KF",
+  "watts": 150,
+  "game": 60,
+  "multi": 32,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-b3a6484dd5": {
+  "sourceName": "I5-14600KF",
+  "code": "i5-14600KF",
+  "watts": 181,
+  "game": 72,
+  "multi": 51,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-5ad420298c": {
+  "sourceName": "I5-14600K",
+  "code": "i5-14600K",
+  "watts": 181,
+  "game": 72.8,
+  "multi": 51.9,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-6a38ecb79c": {
+  "sourceName": "I7-13700 16核24线集成",
+  "code": "i7-13700",
+  "watts": 219,
+  "game": 68,
+  "multi": 56,
+  "benchCPU": false,
+  "igpu": true,
+  "auto": true,
+  "socket": "LGA1700"
+ },
+ "cpu-d3d0af5d8e": {
+  "sourceName": "I714700 20核28核集显",
+  "code": "i7-14700",
+  "watts": 219,
+  "game": 72,
+  "multi": 65,
+  "benchCPU": false,
+  "igpu": true,
+  "auto": false,
+  "socket": "LGA1700"
+ },
+ "cpu-c830f731e1": {
+  "sourceName": "I714700k 20核28核集显",
+  "code": "i7-14700K",
+  "watts": 253,
+  "game": 76.4,
+  "multi": 72.2,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": false,
+  "socket": "LGA1700"
+ },
+ "cpu-1b9dd27d5f": {
+  "sourceName": "I714700KF 20核28核",
+  "code": "i7-14700KF",
+  "watts": 253,
+  "game": 76,
+  "multi": 72,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": false,
+  "socket": "LGA1700"
+ },
+ "cpu-e726e65345": {
+  "sourceName": "I9 14900k 24核32核",
+  "code": "i9-14900K",
+  "watts": 253,
+  "game": 78.2,
+  "multi": 82,
+  "benchCPU": false,
+  "igpu": true,
+  "auto": false,
+  "socket": "LGA1700"
+ },
+ "cpu-f3f7122c07": {
+  "sourceName": "Ultra 7 265K 原封",
+  "code": "Ultra 7 265K",
+  "watts": 250,
+  "game": 70.3,
+  "multi": 75.9,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": false,
+  "socket": "LGA1851"
+ },
+ "cpu-087f62b022": {
+  "sourceName": "U1tra9 285K集显",
+  "code": "Ultra 9 285K",
+  "watts": 250,
+  "game": 71.8,
+  "multi": 85.3,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": false,
+  "socket": "LGA1851"
+ },
+ "cpu-2f1d68522b": {
+  "sourceName": "RYzen5 5500不带集显",
+  "code": "R5 5500",
+  "watts": 88,
+  "game": 38,
+  "multi": 19,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "AM4"
+ },
+ "cpu-004abfd698": {
+  "sourceName": "RYzen5 5600GT集显",
+  "code": "R5 5600GT",
+  "watts": 88,
+  "game": 41,
+  "multi": 22,
+  "benchCPU": false,
+  "igpu": true,
+  "auto": true,
+  "socket": "AM4"
+ },
+ "cpu-d16113c7f6": {
+  "sourceName": "RYzen5 5600不带集显",
+  "code": "R5 5600",
+  "watts": 88,
+  "game": 47,
+  "multi": 23,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "AM4"
+ },
+ "cpu-8ac7f11a25": {
+  "sourceName": "R5 5600X不带集显",
+  "code": "R5 5600X",
+  "watts": 88,
+  "game": 49,
+  "multi": 25,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "AM4"
+ },
+ "cpu-3bb1817836": {
+  "sourceName": "R7 5700X不带集显",
+  "code": "R7 5700X",
+  "watts": 88,
+  "game": 52,
+  "multi": 31,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "AM4"
+ },
+ "cpu-e80278f716": {
+  "sourceName": "R5-7500F不带集显",
+  "code": "R5 7500F",
+  "watts": 88,
+  "game": 64,
+  "multi": 32,
+  "benchCPU": false,
+  "igpu": false,
+  "auto": true,
+  "socket": "AM5"
+ },
+ "cpu-2ac2aa9616": {
+  "sourceName": "R7-7800X3D集显",
+  "code": "R7 7800X3D",
+  "watts": 162,
+  "game": 85.6,
+  "multi": 42.8,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": true,
+  "socket": "AM5"
+ },
+ "cpu-6fa0a1b93a": {
+  "sourceName": "R5-9600X集显",
+  "code": "R5 9600X",
+  "watts": 88,
+  "game": 72.6,
+  "multi": 38.2,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": true,
+  "socket": "AM5",
+  "ref": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-5-9600x.html"
+ },
+ "cpu-82c5cd50cc": {
+  "sourceName": "R7-9700X集显",
+  "code": "R7 9700X",
+  "watts": 88,
+  "game": 75,
+  "multi": 45.4,
+  "benchCPU": false,
+  "igpu": true,
+  "auto": true,
+  "socket": "AM5"
+ },
+ "cpu-b2e0b1df48": {
+  "sourceName": "R7-9800X3D集显",
+  "code": "R7 9800X3D",
+  "watts": 162,
+  "game": 97,
+  "multi": 54.7,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": true,
+  "socket": "AM5"
+ },
+ "cpu-d750744d8d": {
+  "sourceName": "R9-9950X集显",
+  "code": "R9 9950X",
+  "watts": 230,
+  "game": 76.9,
+  "multi": 93,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": true,
+  "socket": "AM5"
+ },
+ "cpu-edc80f1716": {
+  "sourceName": "R9-9950X3D集显",
+  "code": "R9 9950X3D",
+  "watts": 230,
+  "game": 95.7,
+  "multi": 96.2,
+  "benchCPU": true,
+  "igpu": true,
+  "auto": true,
+  "socket": "AM5"
+ },
+ "gpu-fc9e75ccf7": {
+  "sourceName": "华硕DUAL-RTX3050-O6G雪豹双扇",
+  "code": "RTX 3050 6GB",
+  "chip": "RTX 3050",
+  "vram": 6,
+  "watts": 70,
+  "fps": [],
+  "rt": [],
+  "length": 201,
+  "power": 550,
+  "pins": "无需外接",
+  "ref": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx3050-o6g/techspec/",
+  "white": false
+ },
+ "gpu-5242cedfb7": {
+  "sourceName": "华硕DUAL-RTX3060-O12G-V2雪豹双扇",
+  "code": "RTX 3060 12GB",
+  "chip": "RTX 3060",
+  "vram": 12,
+  "watts": 170,
+  "fps": [
+   61.5,
+   41.9,
+   22.2
+  ],
+  "rt": [
+   30.4,
+   20.7,
+   9.5
+  ],
+  "length": 200,
+  "power": 650,
+  "pins": "8-pin",
+  "ref": "https://www.asus.com/uk/motherboards-components/graphics-cards/dual/dual-rtx3060-o12g-v2/techspec/",
+  "white": false
+ },
+ "gpu-bec4bdc1a0": {
+  "sourceName": "华硕DUAL-RTX5050-O8G雪豹双扇",
+  "code": "RTX 5050 8GB",
+  "chip": "RTX 5050",
+  "vram": 8,
+  "watts": 130,
+  "fps": [
+   69.3,
+   45.2,
+   17
+  ],
+  "rt": [
+   31.2,
+   18.7,
+   6.2
+  ],
+  "length": 203,
+  "power": 550,
+  "pins": "8-pin",
+  "ref": "https://www.asus.com/uk/motherboards-components/graphics-cards/dual/dual-rtx5050-o8g/techspec/",
+  "white": false
+ },
+ "gpu-cf71f3623f": {
+  "sourceName": "华硕PRIME-RX9060XT-O8G大师三风扇",
+  "code": "RX 9060 XT 8GB",
+  "chip": "RX 9060 XT",
+  "vram": 8,
+  "watts": 150,
+  "fps": [
+   93.2,
+   62.5,
+   29.7
+  ],
+  "rt": [
+   33,
+   20.2,
+   7.3
+  ],
+  "length": 304,
+  "power": 550,
+  "pins": "8-pin",
+  "ref": "https://www.asus.com/sa-en/motherboards-components/graphics-cards/prime/prime-rx9060xt-o8g/techspec/",
+  "white": false
+ },
+ "gpu-67b03f4ace": {
+  "sourceName": "华硕DUAL-RTX5060-8G-A雪豹双扇",
+  "code": "RTX 5060 8GB",
+  "chip": "RTX 5060",
+  "vram": 8,
+  "watts": 145,
+  "fps": [
+   88.5,
+   59.8,
+   21.8
+  ],
+  "rt": [
+   40.9,
+   24.6,
+   6.8
+  ],
+  "length": 228,
+  "power": 550,
+  "pins": "8-pin",
+  "ref": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx5060-8g-a/techspec/",
+  "white": false
+ },
+ "gpu-43f7b95872": {
+  "sourceName": "微星RTX 5060 8G VENTUS 2X OC WHITE万图师双风扇 白",
+  "code": "RTX 5060 8GB",
+  "chip": "RTX 5060",
+  "vram": 8,
+  "watts": 145,
+  "fps": [
+   88.5,
+   59.8,
+   21.8
+  ],
+  "rt": [
+   40.9,
+   24.6,
+   6.8
+  ],
+  "length": 197,
+  "power": 550,
+  "pins": "8-pin",
+  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-2X-OC-WHITE/Specification",
+  "white": true
+ },
+ "gpu-c6b85386c4": {
+  "sourceName": "微星RTX 5060 8G VENTUS 3X OC 万图师三风扇 黑",
+  "code": "RTX 5060 8GB",
+  "chip": "RTX 5060",
+  "vram": 8,
+  "watts": 145,
+  "fps": [
+   88.5,
+   59.8,
+   21.8
+  ],
+  "rt": [
+   40.9,
+   24.6,
+   6.8
+  ],
+  "length": 303,
+  "power": 600,
+  "pins": "8-pin",
+  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-3X-OC/Specification",
+  "white": false
+ },
+ "gpu-4f1b684a5d": {
+  "sourceName": "华硕DUAL-RTX5060TI-O8G雪豹双扇",
+  "code": "RTX 5060 Ti 8GB",
+  "chip": "RTX 5060 Ti",
+  "vram": 8,
+  "watts": 180,
+  "fps": [
+   100.4,
+   68.6,
+   28.1
+  ],
+  "rt": [
+   46,
+   26.6,
+   7.2
+  ],
+  "length": 229,
+  "power": 600,
+  "pins": "8-pin",
+  "ref": "https://www.asus.com/es/motherboards-components/graphics-cards/dual/dual-rtx5060ti-o8g/techspec/",
+  "white": false
+ },
+ "gpu-49774e1d12": {
+  "sourceName": "华硕DUAL-RTX5060TI-O16G雪豹双扇",
+  "code": "RTX 5060 Ti 16GB",
+  "chip": "RTX 5060 Ti",
+  "vram": 16,
+  "watts": 180,
+  "fps": [
+   105.2,
+   73.4,
+   40.2
+  ],
+  "rt": [
+   56.2,
+   38.9,
+   20.6
+  ],
+  "length": 229,
+  "power": 600,
+  "pins": "8-pin",
+  "ref": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx5060ti-o16g/techspec/",
+  "white": false
+ },
+ "gpu-dd88b62597": {
+  "sourceName": "华硕ATS-RX9070GRE-O12G巨齿鲨三风扇",
+  "code": "RX 9070 GRE 12GB",
+  "chip": "RX 9070 GRE",
+  "vram": 12,
+  "watts": 220,
+  "fps": [
+   120.6,
+   86.6,
+   46.3
+  ],
+  "rt": [
+   58.4,
+   37.3,
+   15.5
+  ],
+  "length": 305,
+  "power": 650,
+  "pins": "2 × 8-pin",
+  "ref": "https://www.asus.com/us/motherboards-components/graphics-cards/asus/ats-rx9070gre-o12g/techspec/",
+  "white": false
+ },
+ "gpu-c39534dfcb": {
+  "sourceName": "微星RTX 5070 12G VENTUS 2X OC 万图师双风扇 黑",
+  "code": "RTX 5070 12GB",
+  "chip": "RTX 5070",
+  "vram": 12,
+  "watts": 250,
+  "fps": [
+   132.6,
+   96.4,
+   54.3
+  ],
+  "rt": [
+   74.1,
+   51.5,
+   22.7
+  ],
+  "length": 236,
+  "power": 650,
+  "pins": "16-pin",
+  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5070-12G-VENTUS-2X-OC/Specification",
+  "white": false
+ },
+ "gpu-29e823eb1d": {
+  "sourceName": "微星RTX 5070 12G GAMING TRIO OC 魔龙三风扇 黑",
+  "code": "RTX 5070 12GB",
+  "chip": "RTX 5070",
+  "vram": 12,
+  "watts": 250,
+  "fps": [
+   132.6,
+   96.4,
+   54.3
+  ],
+  "rt": [
+   74.1,
+   51.5,
+   22.7
+  ],
+  "length": 338,
+  "power": 650,
+  "pins": "16-pin",
+  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5070-12G-GAMING-TRIO-OC/Specification",
+  "white": false
+ },
+ "gpu-11b626caf7": {
+  "sourceName": "华硕DUAL-RTX5070-O12G雪豹双扇",
+  "code": "RTX 5070 12GB",
+  "chip": "RTX 5070",
+  "vram": 12,
+  "watts": 250,
+  "fps": [
+   132.6,
+   96.4,
+   54.3
+  ],
+  "rt": [
+   74.1,
+   51.5,
+   22.7
+  ],
+  "length": 249,
+  "power": 750,
+  "pins": "16-pin",
+  "ref": "https://www.asus.com/ea-sw/motherboards-components/graphics-cards/dual/dual-rtx5070-o12g/techspec/",
+  "white": false
+ },
+ "gpu-2bdff2646f": {
+  "sourceName": "华硕PRIME-RTX5070-O12G大师三风扇",
+  "code": "RTX 5070 12GB",
+  "chip": "RTX 5070",
+  "vram": 12,
+  "watts": 250,
+  "fps": [
+   132.6,
+   96.4,
+   54.3
+  ],
+  "rt": [
+   74.1,
+   51.5,
+   22.7
+  ],
+  "length": 304,
+  "power": 750,
+  "pins": "16-pin",
+  "ref": "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070-o12g/techspec/?sku=90YV0M10-M0NA00",
+  "white": false
+ },
+ "gpu-5be2295650": {
+  "sourceName": "华硕PRIME-RX9070XT-O16G大师三风扇",
+  "code": "RX 9070 XT 16GB",
+  "chip": "RX 9070 XT",
+  "vram": 16,
+  "watts": 304,
+  "fps": [
+   156.6,
+   116.5,
+   65.8
+  ],
+  "rt": [
+   77.8,
+   55.5,
+   30.1
+  ],
+  "length": 312,
+  "power": 750,
+  "pins": "3 × 8-pin",
+  "ref": "https://www.asus.com/uk/motherboards-components/graphics-cards/prime/prime-rx9070xt-o16g/techspec/",
+  "white": false
+ },
+ "gpu-702dc0fe56": {
+  "sourceName": "微星RTX 5070 Ti 16G VENTUS 3X OC万图师三风扇 黑",
+  "code": "RTX 5070 Ti 16GB",
+  "chip": "RTX 5070 Ti",
+  "vram": 16,
+  "watts": 300,
+  "fps": [
+   155.4,
+   116.8,
+   68.6
+  ],
+  "rt": [
+   90.4,
+   66.2,
+   36.7
+  ],
+  "length": 303,
+  "power": 750,
+  "pins": "16-pin",
+  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5070-Ti-16G-VENTUS-3X-OC/Specification",
+  "white": false
+ },
+ "gpu-7b98006a2f": {
+  "sourceName": "微星RTX 5080 16G VENTUS 3X OC万图师三风扇 黑",
+  "code": "RTX 5080 16GB",
+  "chip": "RTX 5080",
+  "vram": 16,
+  "watts": 360,
+  "fps": [
+   166.9,
+   128.3,
+   77.4
+  ],
+  "rt": [
+   98.3,
+   74,
+   42.1
+  ],
+  "length": 303,
+  "power": 850,
+  "pins": "16-pin",
+  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5080-16G-VENTUS-3X-OC/Specification",
+  "white": false
+ },
+ "gpu-a55658e216": {
+  "sourceName": "华硕TUF-RTX5080-O16G-GAMINGTUF三风扇",
+  "code": "RTX 5080 16GB",
+  "chip": "RTX 5080",
+  "vram": 16,
+  "watts": 360,
+  "fps": [
+   166.9,
+   128.3,
+   77.4
+  ],
+  "rt": [
+   98.3,
+   74,
+   42.1
+  ],
+  "length": 348,
+  "power": 850,
+  "pins": "16-pin",
+  "ref": "https://www.asus.com/uk/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5080-o16g-gaming/techspec/",
+  "white": false
+ },
+ "gpu-c4a71bf1f3": {
+  "sourceName": "华硕TUF-RTX5070TI-O16G-GAMINGTUF三风扇",
+  "code": "RTX 5070 Ti 16GB",
+  "chip": "RTX 5070 Ti",
+  "vram": 16,
+  "watts": 300,
+  "fps": [
+   155.4,
+   116.8,
+   68.6
+  ],
+  "rt": [
+   90.4,
+   66.2,
+   36.7
+  ],
+  "length": 329,
+  "power": 850,
+  "pins": "16-pin",
+  "ref": "https://www.asus.com/ea-sw/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5070ti-o16g-gaming/techspec/",
+  "white": false
+ },
+ "mb-815ac99da5": {
+  "sourceName": "华硕 H610M-K D4（VGA+HDMI+M.2）",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 4
+ },
+ "mb-f9e71b10d4": {
+  "sourceName": "华硕 B760M-K D4（VGA+HDMI+2*M.2 ARGB）",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 4
+ },
+ "mb-80304d000c": {
+  "sourceName": "华硕 B760M-K（D5 VGA+HDMI+2*M.2 ARGB）",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-735dfb527b": {
+  "sourceName": "华硕B760M-A WIFI D4（2*HDMI+DP+2*M.2 ARGB）",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 4
+ },
+ "mb-849da28458": {
+  "sourceName": "华硕 B760M-A WIFI D5 2*HDMI+DP+2*M.2 ARGB）",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-7b4b64b37c": {
+  "sourceName": "技嘉B550M DS3H R2 (D4)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "AM4",
+  "ddr": 4
+ },
+ "mb-11aef07ffa": {
+  "sourceName": "技嘉B550M DS3H AC R2 (D4)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "AM4",
+  "ddr": 4
+ },
+ "mb-26fa4b6e08": {
+  "sourceName": "微星B550M-A PRO (D4)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "auto": true,
+  "socket": "AM4",
+  "ddr": 4
+ },
+ "mb-41fb8dc859": {
+  "sourceName": "微星B550M PRO-VDH WIFI (D4)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "AM4",
+  "ddr": 4
+ },
+ "mb-19de3c0f08": {
+  "sourceName": "华硕PRIME B650M-K (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "auto": true,
+  "socket": "AM5",
+  "ddr": 5
+ },
+ "mb-dbffa84f24": {
+  "sourceName": "技嘉B650M GAMING WIFI白魔鹰 (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 1,
+  "auto": true,
+  "socket": "AM5",
+  "ddr": 5
+ },
+ "mb-f04a1e16e1": {
+  "sourceName": "微星B650M GAMING PLUS WIFI (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 3,
+  "auto": true,
+  "socket": "AM5",
+  "ddr": 5
+ },
+ "mb-9f67545233": {
+  "sourceName": "微星PRO B850M-A WIFI (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 3,
+  "auto": true,
+  "socket": "AM5",
+  "ddr": 5
+ },
+ "mb-a736649be6": {
+  "sourceName": "华硕PRIME B860M-AYW GAMING WIFI (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "LGA1851",
+  "ddr": 5
+ },
+ "mb-2a37fd418e": {
+  "sourceName": "微星PRO B860M-A WIFI7 (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 3,
+  "auto": true,
+  "socket": "LGA1851",
+  "ddr": 5
+ },
+ "mb-db8b480ac6": {
+  "sourceName": "华硕TUF GAMING B550M-PLUS(WIFI) II (D4)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "AM4",
+  "ddr": 4
+ },
+ "mb-9a390665a5": {
+  "sourceName": "华硕Z790-P WIFI（D5 HDMI+DP+type-c+3*M.2 ARGB）",
+  "wifi": true,
+  "size": "ATX",
+  "boardClass": 3,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-fd0bffcd4a": {
+  "sourceName": "华硕ROG Z790-A GAMING WIFI 吹雪（D5 HDMI+DP+type-c+5*M.2 ARGB）",
+  "wifi": true,
+  "size": "ATX",
+  "boardClass": 3,
+  "auto": false,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-b53ab1518e": {
+  "sourceName": "微星 PRO Z790-P WIFI DDR4",
+  "wifi": true,
+  "size": "ATX",
+  "boardClass": 3,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 4
+ },
+ "mb-cd7f32368c": {
+  "sourceName": "微星 Z790M GAMING PLUS WIFI DDR5 电竞星",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 3,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-41b3415cdb": {
+  "sourceName": "微星 Z790M power WIFI (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 3,
+  "auto": false,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-9266d1053c": {
+  "sourceName": "微星 Z790 GAMING PLUS WIFI DDR5 电竞星",
+  "wifi": true,
+  "size": "ATX",
+  "boardClass": 3,
+  "auto": false,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-73663d154a": {
+  "sourceName": "微星 PRO Z790-A MAX WIFI DDR5 白色",
+  "wifi": true,
+  "size": "ATX",
+  "boardClass": 3,
+  "auto": false,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-a5f2023368": {
+  "sourceName": "微星 PRO Z790-A WIFI II (D5)",
+  "wifi": true,
+  "size": "ATX",
+  "boardClass": 3,
+  "auto": false,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-582f3e3949": {
+  "sourceName": "华硕B550M-K ARGB (D4)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "auto": true,
+  "socket": "AM4",
+  "ddr": 4
+ },
+ "mb-8ea56634f3": {
+  "sourceName": "华硕B550M-K ARGB WIFI6 (D4)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 1,
+  "auto": true,
+  "socket": "AM4",
+  "ddr": 4
+ },
+ "mb-34609f6cd7": {
+  "sourceName": "微星 PRO B760M-A II DDR4",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": false,
+  "socket": "LGA1700",
+  "ddr": 4
+ },
+ "mb-7a23e8f39f": {
+  "sourceName": "微星 PRO B760M-A II DDR4 WIFI6E",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": false,
+  "socket": "LGA1700",
+  "ddr": 4
+ },
+ "mb-ea462960e4": {
+  "sourceName": "华硕B760M-A D4（2*HDMI+DP+2*M.2 ARGB）",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 4
+ },
+ "mb-b8bdd3e5c2": {
+  "sourceName": "华硕 B760M-A（D5 2*HDMI+DP+2*M.2 ARGB）",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "LGA1700",
+  "ddr": 5
+ },
+ "mb-ae701a33d8": {
+  "sourceName": "技嘉B550M AORUS ELITE 小雕 (D4)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 2,
+  "auto": true,
+  "socket": "AM4",
+  "ddr": 4
+ },
+ "ram-bcebc51866": {
+  "sourceName": "科赋 DDR4 16G(8G*2) 3200 海力士C16 灯条",
+  "capacity": 16,
+  "ddr": 4,
+  "kit": true,
+  "white": false,
+  "auto": true
+ },
+ "ram-23533294ec": {
+  "sourceName": "16G3200 万紫千红",
+  "capacity": 16,
+  "ddr": 4,
+  "kit": false,
+  "white": false,
+  "auto": true
+ },
+ "ram-b7eadbe249": {
+  "sourceName": "金士顿 16G 3200",
+  "capacity": 16,
+  "ddr": 4,
+  "kit": false,
+  "white": false,
+  "auto": false
+ },
+ "ram-f8b3323aca": {
+  "sourceName": "泽域内存16G3200 台式机",
+  "capacity": 16,
+  "ddr": 4,
+  "kit": false,
+  "white": false,
+  "auto": true
+ },
+ "ram-f8b4e2f14c": {
+  "sourceName": "海盗船复仇者 32G3200",
+  "capacity": 32,
+  "ddr": 4,
+  "kit": false,
+  "white": false,
+  "auto": true
+ },
+ "ram-a9b7737bc2": {
+  "sourceName": "金百达 银爵16G DDR4 3200Hz",
+  "capacity": 16,
+  "ddr": 4,
+  "kit": false,
+  "white": false,
+  "auto": true
+ },
+ "ram-a412db3fbe": {
+  "sourceName": "金百达 银爵16G DDR5 6000Hz 长鑫/C38",
+  "capacity": 16,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": true
+ },
+ "ram-99235dfc79": {
+  "sourceName": "科赋 DDR5 32G(16G*2) 6000 C28 套装 黑 灯条",
+  "capacity": 32,
+  "ddr": 5,
+  "kit": true,
+  "white": false,
+  "auto": true
+ },
+ "ram-958afa4d65": {
+  "sourceName": "科赋 DDR5 32G(16G*2) 6000 C28 套装 白",
+  "capacity": 32,
+  "ddr": 5,
+  "kit": true,
+  "white": true,
+  "auto": true
+ },
+ "ram-0d93a127cd": {
+  "sourceName": "海盗船复仇者16G6000 Z38 C38",
+  "capacity": 16,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": true
+ },
+ "ram-04c2f0ee33": {
+  "sourceName": "海盗船复仇者 32G6000",
+  "capacity": 32,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": true
+ },
+ "ram-caaff4485f": {
+  "sourceName": "银爵16G 3200",
+  "capacity": 16,
+  "ddr": 4,
+  "kit": false,
+  "white": false,
+  "auto": false
+ },
+ "ram-d250bd2e36": {
+  "sourceName": "海盗船复仇者16G 3200",
+  "capacity": 16,
+  "ddr": 4,
+  "kit": false,
+  "white": false,
+  "auto": true
+ },
+ "ram-d55d66aa5d": {
+  "sourceName": "金百达 银爵32G DDR4 3200Hz 优选颗粒/C16",
+  "capacity": 32,
+  "ddr": 4,
+  "kit": false,
+  "white": false,
+  "auto": false
+ },
+ "ram-a7a5644b2d": {
+  "sourceName": "金百达 刃灯条16G DDR5 6000Hz 国产长鑫/C36(黑)",
+  "capacity": 16,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": false
+ },
+ "ram-9eb0259c76": {
+  "sourceName": "冰刃 32G(16G*2)6000 C28灯条 黑",
+  "capacity": 32,
+  "ddr": 5,
+  "kit": true,
+  "white": false,
+  "auto": false
+ },
+ "ram-92842e6469": {
+  "sourceName": "XPG D300 16G 6000马甲 黑 M C30",
+  "capacity": 16,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": false
+ },
+ "ram-a5147431e0": {
+  "sourceName": "金邦 异极16G 6000 C36 ROG联名",
+  "capacity": 16,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": false
+ },
+ "ram-1267bde53e": {
+  "sourceName": "海盗船复仇者 16G6000 C36",
+  "capacity": 16,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": false
+ },
+ "ram-f70afd8069": {
+  "sourceName": "金百达 黑刃无灯16G DDR5 6000Hz 长鑫/C36",
+  "capacity": 16,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": false
+ },
+ "ssd-95de6e461f": {
+  "sourceName": "雷克沙NM790 PCIE4.0 512G",
+  "gb": 512,
+  "nvme": true
+ },
+ "ssd-8a4033c48b": {
+  "sourceName": "雷克沙NM790 PCIE4.0 1TB",
+  "gb": 1000,
+  "nvme": true
+ },
+ "ssd-85dbb53f6d": {
+  "sourceName": "雷克沙NM790 PCIE4.0 2TB",
+  "gb": 2000,
+  "nvme": true
+ },
+ "ssd-3f672434c5": {
+  "sourceName": "西数BLACK SN7100 1TB",
+  "gb": 1000,
+  "nvme": true
+ },
+ "ssd-9cc2ff68f4": {
+  "sourceName": "西数BLACK SN7100 2TB",
+  "gb": 2000,
+  "nvme": true
+ },
+ "ssd-b02f3c0fd4": {
+  "sourceName": "三星 990 EVO PLUS 1T",
+  "gb": 1000,
+  "nvme": true
+ },
+ "ssd-554ca47aeb": {
+  "sourceName": "三星 990 EVO PLUS 2T",
+  "gb": 2000,
+  "nvme": true
+ },
+ "ssd-a2b17cdba9": {
+  "sourceName": "致态Ti600 1T 盒包",
+  "gb": 1000,
+  "nvme": true
+ },
+ "ssd-75361583ca": {
+  "sourceName": "致态Ti600 2T",
+  "gb": 2000,
+  "nvme": true
+ },
+ "ssd-218849143e": {
+  "sourceName": "金士顿NV3 500 NVME",
+  "gb": 500,
+  "nvme": true
+ },
+ "ssd-5451181d2b": {
+  "sourceName": "金士顿NV3 1T NVME",
+  "gb": 1000,
+  "nvme": true
+ },
+ "ssd-c317f6a41b": {
+  "sourceName": "金士顿NV3 2T NVME",
+  "gb": 2000,
+  "nvme": true
+ },
+ "ssd-83426eef1c": {
+  "sourceName": "致态TiPlus9100 1T",
+  "gb": 1000,
+  "nvme": true
+ },
+ "ssd-af7ab7191f": {
+  "sourceName": "西数BLACK SN7100 4TB",
+  "gb": 4000,
+  "nvme": true
+ },
+ "ssd-cb39ec9cab": {
+  "sourceName": "三星990 EVO PLUS 4TB",
+  "gb": 4000,
+  "nvme": true
+ },
+ "ssd-845e3e887e": {
+  "sourceName": "致态Ti600 4T",
+  "gb": 4000,
+  "nvme": true
+ },
+ "ssd-f15a8c2501": {
+  "sourceName": "致钛 Ti600 500G",
+  "gb": 500,
+  "nvme": true
+ },
+ "ssd-5a0f08a094": {
+  "sourceName": "佰维 NV3500 512G M.2 PCIE 3.0 TLC颗粒",
+  "gb": 512,
+  "nvme": true
+ },
+ "case-897e6f1d61": {
+  "sourceName": "启航者F4 黑色",
+  "limit": 330,
+  "height": 175,
+  "size": "MATX",
+  "white": false,
+  "style": "mesh",
+  "ref": "https://www.baike.com/wikiid/7578586868967964726"
+ },
+ "case-df135752fa": {
+  "sourceName": "A21白色",
+  "limit": 380,
+  "height": 165,
+  "size": "MATX",
+  "white": true,
+  "style": "mesh",
+  "ref": "https://www.asus.com/motherboards-components/cases/asus/asus-a21-case/"
+ },
+ "case-4fc10e0df4": {
+  "sourceName": "AP202灵光岛曲面机箱（白色）",
+  "limit": 420,
+  "height": 175,
+  "size": "MATX",
+  "white": true,
+  "style": "glass",
+  "ref": "https://www.asus.com/motherboards-components/cases/prime/asus-prime-ap202/techspec/"
+ },
+ "case-2c417388d3": {
+  "sourceName": "GT502弹药库（白色）",
+  "limit": 400,
+  "height": 163,
+  "size": "ATX",
+  "white": true,
+  "style": "glass",
+  "ref": "https://www.asus.com/motherboards-components/cases/tuf-gaming/tuf-gaming-gt502/techspec/"
+ },
+ "case-bd8c88894e": {
+  "sourceName": "PA401 木艺版",
+  "limit": 315,
+  "height": 160,
+  "size": "ATX",
+  "white": false,
+  "style": "wood",
+  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa401-wood-edition-metal-panel/techspec/"
+ },
+ "case-6e2959483c": {
+  "sourceName": "PA401 燕麦白 MESH",
+  "limit": 315,
+  "height": 160,
+  "size": "ATX",
+  "white": true,
+  "style": "mesh",
+  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa401-metal-panel/techspec/"
+ },
+ "case-cf2b165e5c": {
+  "sourceName": "PA602创意国度",
+  "limit": 440,
+  "height": 190,
+  "size": "ATX",
+  "white": false,
+  "style": "mesh",
+  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa602/techspec/"
+ },
+ "psu-e6c252ed29": {
+  "sourceName": "长城华夏650HC 铜牌 额定650W 盒装",
+  "power": 650,
+  "white": false,
+  "modern": false,
+  "auto": true
+ },
+ "psu-6a21cc0cd9": {
+  "sourceName": "TT 钢影 GT 650 额定650W盒 ATX3.1",
+  "power": 650,
+  "white": false,
+  "modern": true,
+  "auto": true
+ },
+ "psu-ac950d4d91": {
+  "sourceName": "TT 钢影GT 750额定750W 盒白ATX3.1",
+  "power": 750,
+  "white": true,
+  "modern": true,
+  "auto": true
+ },
+ "psu-89f7828db1": {
+  "sourceName": "TT 钢影 GT 750 额定750W 黑 ATX3.1",
+  "power": 750,
+  "white": false,
+  "modern": true,
+  "auto": true
+ },
+ "psu-d9926dd4ef": {
+  "sourceName": "TT 钢影 GT 850 额定850W 黑 ATX3.1",
+  "power": 850,
+  "white": false,
+  "modern": true,
+  "auto": true
+ },
+ "psu-5d5d9f585a": {
+  "sourceName": "TT钢影 GT 850 额定850W 白盒ATX 3.1",
+  "power": 850,
+  "white": true,
+  "modern": true,
+  "auto": true
+ },
+ "psu-1594d1ca87": {
+  "sourceName": "长城电源X7金牌全模ATX3.1 额定 750W",
+  "power": 750,
+  "white": false,
+  "modern": true,
+  "auto": true
+ },
+ "psu-98d99b66ea": {
+  "sourceName": "长城电源X7金牌全模（白）ATX3.1额定 750W",
+  "power": 750,
+  "white": true,
+  "modern": true,
+  "auto": true
+ },
+ "psu-d4ae86fd79": {
+  "sourceName": "长城电源X6金牌全模额定 650W",
+  "power": 650,
+  "white": false,
+  "modern": false,
+  "auto": true
+ },
+ "psu-63b8d891b1": {
+  "sourceName": "航嘉WD650EVO炫金战神金牌（650W) 白色",
+  "power": 650,
+  "white": true,
+  "modern": false,
+  "auto": true
+ },
+ "psu-f303b9d4df": {
+  "sourceName": "航嘉WD650K金牌（650W）",
+  "power": 650,
+  "white": false,
+  "modern": false,
+  "auto": true
+ },
+ "psu-d59454ae95": {
+  "sourceName": "长城华夏.汉850HX 白金全模组 额定850W",
+  "power": 850,
+  "white": false,
+  "modern": false,
+  "auto": true
+ },
+ "psu-3d7320c632": {
+  "sourceName": "TT DRAGON 斗龙 850W盒包",
+  "power": 850,
+  "white": false,
+  "modern": false,
+  "auto": false
+ },
+ "psu-e1d9841873": {
+  "sourceName": "航嘉MVPK750金牌全模组白色（750W)",
+  "power": 750,
+  "white": true,
+  "modern": false,
+  "auto": false
+ },
+ "psu-9144e31141": {
+  "sourceName": "长城电源X8金牌全模 额定 850W",
+  "power": 850,
+  "white": false,
+  "modern": false,
+  "auto": true
+ },
+ "psu-ff28af68fb": {
+  "sourceName": "长城电源X8金牌全模（白） 额定 850W",
+  "power": 850,
+  "white": true,
+  "modern": false,
+  "auto": true
+ },
+ "psu-0a65f427cf": {
+  "sourceName": "长城电源GX850金牌全模白 额定 850W",
+  "power": 850,
+  "white": true,
+  "modern": false,
+  "auto": false
+ },
+ "psu-7dfae07a35": {
+  "sourceName": "长城电源G7金牌全模（ATX3.0） 额定 750W",
+  "power": 750,
+  "white": false,
+  "modern": true,
+  "auto": true
+ },
+ "psu-eafe78bcac": {
+  "sourceName": "航嘉WD650K金牌模组（650W）白色",
+  "power": 650,
+  "white": true,
+  "modern": false,
+  "auto": false
+ },
+ "psu-745c6e085c": {
+  "sourceName": "航嘉WD750K金牌（750W）",
+  "power": 750,
+  "white": false,
+  "modern": false,
+  "auto": false
+ },
+ "cooler-7519f3e34a": {
+  "sourceName": "利民风冷/TL-AX 120 R SE（单塔四热管 无光 双平台 ）",
+  "height": 148,
+  "cooling": 1,
+  "white": false,
+  "ref": "https://www.thermalright.com/product/assassin-x-120-refined-se/"
+ },
+ "cooler-4994c32636": {
+  "sourceName": "利民风冷/TL-AX 120 R SE WHITE（白 单塔四热管 ARGB ）",
+  "height": 148,
+  "cooling": 1,
+  "white": true,
+  "ref": "https://www.thermalright.com/product/assassin-x-120-refined-se/"
+ },
+ "cooler-4a0007341d": {
+  "sourceName": "利民风冷/TL-AK 120 SE（单塔五热管 无光）",
+  "height": 148,
+  "cooling": 2,
+  "white": false,
+  "ref": "https://www.thermalright.com/product/assassin-king-120-se/"
+ },
+ "cooler-b8c1bd7cce": {
+  "sourceName": "利民风冷/TR-PA 120 SE WHITE ARGB（白 双塔六热管 ARGB）",
+  "height": 155,
+  "cooling": 3,
+  "white": true,
+  "ref": "https://www.thermalright.com/product/peerless-assassin-120-se/"
+ },
+ "cooler-9eb443449e": {
+  "sourceName": "利民风冷/FC140（双塔五热管 无光）",
+  "height": 158,
+  "cooling": 3,
+  "white": false,
+  "ref": "https://www.thermalright.com/product/frost-commander-140/"
+ },
+ "cooler-25dafcee7e": {
+  "sourceName": "利民风冷/AXP120-X67（下压六热管 无光）",
+  "height": 67,
+  "cooling": 1,
+  "white": false,
+  "ref": "https://www.thermalright.com/product/axp120-x67/"
+ },
+ "cooler-08ce88ea45": {
+  "sourceName": "利民风冷/AXP120-X67 WHITE ARGB（白 下压六热管 ARGB）",
+  "height": 67,
+  "cooling": 1,
+  "white": true,
+  "ref": "https://www.thermalright.com/product/axp120-x67/"
+ },
+ "monitor-fcff119fc5": {
+  "sourceName": "AOC 24G50F",
+  "res": 0,
+  "ref": "https://www.aocmonitor.com.cn/product-15983.html"
+ },
+ "monitor-3b70db5019": {
+  "sourceName": "AOC Q27G50F",
+  "res": 1,
+  "ref": "https://www.aocdisplay.com.cn/sku-3588.html"
+ },
+ "monitor-0b9c09c3ad": {
+  "sourceName": "AOC U27G40E/P",
+  "res": 2,
+  "ref": "https://www.aocmonitor.com.cn/h5/pages/productCenter/details?id=15690"
+ }
+}

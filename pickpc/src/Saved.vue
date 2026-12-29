@@ -1,0 +1,293 @@
+<script setup>
+import { ref, computed } from 'vue';
+import {
+  data,
+  s,
+  desk,
+  go,
+  byId,
+  api,
+  note,
+  see,
+  manualPick,
+  favorite,
+  flush,
+  queue,
+  decode,
+  download,
+  useBuild,
+  importBuild,
+  history,
+  boot,
+} from './state';
+import { cats, names, money, round, scenes, benefit, cost, rawURL } from './engine';
+async function closeApp() {
+  if (!confirm('将停止本机机选服务，所有已打开的页面都会断开。下次双击启动机选即可。')) return;
+  try {
+    await flush();
+    await api('close', {});
+    s.error = '本机服务已停止。请双击「启动机选.cmd」重新打开。';
+    data.value = null;
+  } catch (e) {
+    note(e.message);
+  }
+}
+const busy = ref(false),
+  sync = ref(''),
+  selected = ref(desk.builds.slice(0, 2).map((t) => t.id)),
+  upload = ref(),
+  jsonFile = ref(),
+  logs = ref('');
+const active = computed(() => selected.value.map((k) => desk.builds.find((x) => x.id === k)).filter(Boolean));
+const alerts = computed(() => Object.entries(desk.alerts).filter(([k]) => byId.value[k]));
+const favorites = computed(() => desk.favorites.map((k) => byId.value[k]).filter(Boolean));
+const waiting = computed(() =>
+  alerts.value.filter(([k, v]) => byId.value[k]?.channel > 0 && byId.value[k].channel <= +v)
+);
+async function refresh() {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    let response = await api('sync', {});
+    while (response.state === 'busy') {
+      sync.value = '正在同步 ' + response.count + ' 条，按来源限制逐页读取…';
+      await new Promise((r) => setTimeout(r, 900));
+      response = await api('sync');
+    }
+    if (response.state === 'ok') {
+      const v = await api('data');
+      data.value = v;
+      Object.assign(history, v.history);
+      sync.value = '已同步至 ' + v.date + '，成功读取 ' + response.count + ' 条有价记录。';
+    } else sync.value = response.message;
+  } catch (e) {
+    sync.value = e.message;
+  } finally {
+    busy.value = false;
+  }
+}
+function forget(b) {
+  if (!confirm('删除这个版本？其他清单和当前工作台都不会改动。')) return;
+  desk.builds = desk.builds.filter((x) => x.id !== b.id);
+  selected.value = selected.value.filter((id) => id !== b.id);
+}
+async function loadFile(e, pricing = false) {
+  try {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > 2000000) throw Error('文件限 2 MB');
+    if (!pricing) {
+      importBuild(JSON.parse(await f.text()));
+      return;
+    }
+    let result = {};
+    const rows = (await f.text()).trim().split(/\r?\n/).slice(1);
+    for (const line of rows) {
+      const [id, value] = line.split(',').map((x) => x.trim().replaceAll('"', ''));
+      if (!byId.value[id] || !(+value > 0 && +value < 1000000))
+        throw Error('发现未知编号或无效价格，未写入任何一行。');
+      result[id] = round(+value);
+    }
+    if (rows.length && confirm('确认将 ' + rows.length + ' 条个人价格用于本机试算？')) {
+      Object.assign(desk.custom, result);
+      logs.value = '已更新 ' + rows.length + ' 条本机报价，历史数据不变。';
+    }
+  } catch (e) {
+    note(e.message);
+  } finally {
+    e.target.value = '';
+  }
+}
+const exportCSV = () =>
+  download(
+    '\uFEFF商品编号,个人价格,名称\n' +
+      Object.values(byId.value)
+        .filter((x) => x.verified)
+        .map((x) => [x.id, desk.custom[x.id] || '', '"' + x.name.replaceAll('"', '""') + '"'].join(','))
+        .join('\r\n'),
+    '个人报价模板.csv',
+    'text/csv'
+  );
+function backup() {
+  download(JSON.stringify({ ...desk }, null, 2), '机选个人清单备份.json', 'application/json');
+}
+function saveCopy(b) {
+  download(
+    JSON.stringify({ version: 1, items: b.ids, budget: b.pref.budget, use: b.pref.use }, null, 2),
+    '机选分享.json',
+    'application/json'
+  );
+}
+</script>
+<template>
+  <div class="max page" v-if="s.page === 'saved'">
+    <div class="pagehead row">
+      <div>
+        <h1>我的清单</h1>
+        <p>每次保存都留下一份独立快照。选择两份，看看价格和用料的变化。</p>
+      </div>
+      <button class="outline push" @click="jsonFile.click()"><Upload />导入 JSON</button
+      ><input ref="jsonFile" type="file" accept=".json" hidden @change="loadFile($event)" /><button
+        class="primary"
+        @click="go('build')"
+      >
+        去装机 <ArrowRight />
+      </button>
+    </div>
+    <div class="surface" v-if="waiting.length">
+      <h3>已经达到目标价</h3>
+      <button v-for="[k, v] in waiting" @click="see(byId[k])" class="text">
+        {{ byId[k].title }}　{{ money(byId[k].channel) }} ≤ {{ money(v) }}
+      </button>
+    </div>
+    <div v-if="!desk.builds.length" class="blank surface">
+      <Bookmark />
+      <h3>留住第一份清单</h3>
+      <p>到工作台点「保存配置」，就能在这里重开、分享和对比。</p>
+      <button class="soft" @click="go('auto')">帮我配一台</button>
+    </div>
+    <div class="surface gapTop" v-else>
+      <div class="rankrow row" v-for="b in desk.builds">
+        <input
+          type="checkbox"
+          :aria-label="'对比' + b.title"
+          v-model="selected"
+          :value="b.id"
+          :disabled="selected.length >= 2 && !selected.includes(b.id)"
+        />
+        <div class="grow">
+          <b>{{ b.title }}</b>
+          <p class="fine">
+            {{ b.date }} · {{ scenes[b.pref.use] }} · {{ byId[b.ids.cpu]?.code || '待选' }} /
+            {{ byId[b.ids.gpu]?.code || '无独显' }}
+          </p>
+        </div>
+        <strong>{{ money(b.cost) }}</strong><button class="soft" @click="useBuild(b)">按当前价格打开</button
+        ><button @click="saveCopy(b)" title="导出分享文件"><Download /></button
+        ><button @click="forget(b)" title="删除此版本"><Trash2 /></button>
+      </div>
+      <div v-if="active.length === 2" class="gapTop">
+        <h3>版本对照</h3>
+        <div
+          class="diffrow"
+          style="grid-template-columns: 80px 1fr 1fr"
+          v-for="k in ['title', ...cats.filter((k) => active.some((b) => b.ids[k])), 'cost']"
+        >
+          <small>{{ names[k] || (k === 'title' ? '清单' : '保存时合计') }}</small>
+          <div v-for="b in active">
+            <b v-if="k === 'title'">{{ b.title }}</b><b v-else-if="k === 'cost'">{{ money(b.cost) }}</b
+            ><span v-else
+              >{{ byId[b.ids[k]]?.title || '—' }}
+              <small v-if="b.ids[k]">{{ b.own?.[k] ? '已有' : money(b.prices[k]) }}</small></span
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="lineTitle"><h2>关注的配件</h2></div>
+    <div class="surface">
+      <p v-if="!favorites.length">点硬件旁的心形图标即可收藏。</p>
+      <div v-for="x in favorites" class="row rankrow">
+        <button class="product grow" @click="see(x)"><Part :kind="x.cat" />{{ x.title }}</button
+        ><b>{{ money(x.price) }}</b
+        ><button @click="favorite(x)" aria-label="取消收藏"><Heart fill="currentColor" /></button>
+      </div>
+    </div>
+    <div class="lineTitle">
+      <h2>我的到价提醒</h2>
+      <small>按每次同步后的未税渠道价核对，仅在站内显示。</small>
+    </div>
+    <div class="surface">
+      <p v-if="!alerts.length">在商品详情设置目标价格。</p>
+      <div v-for="[k, v] in alerts" class="row rankrow">
+        <button class="text grow" @click="see(byId[k])">{{ byId[k].title }}</button><span
+          >目标 {{ money(v) }} · 渠道 {{ money(byId[k]?.channel) }}</span
+        ><button @click="delete desk.alerts[k]"><X /></button>
+      </div>
+    </div>
+  </div>
+  <div class="max page" v-else>
+    <div class="pagehead">
+      <h1>偏好与数据</h1>
+      <p>清单保存在当前电脑的 PickPC 目录。默认离线，可以随时手动核对报价。</p>
+    </div>
+    <div class="grid2 alignStart">
+      <div class="surface">
+        <h2>渠道快照</h2>
+        <p class="guide">
+          电脑报价网 · {{ data.updated }} ·
+          {{ data.items.length }}
+          条<br />仅供选购比较，未税、非最终售价。每日手动同步一次即可。失败会保留旧数据。
+        </p>
+        <div class="row">
+          <button class="primary" @click="refresh" :disabled="busy"><RefreshCw />同步报价</button
+          ><button class="text" @click="s.panel = 'source'">数据来源 <Info /></button>
+        </div>
+        <p>{{ sync }}</p>
+        <div class="rule" />
+        <h3>个人价格 · {{ Object.keys(desk.custom).length }} 条</h3>
+        <p class="fine gapTop">
+          下载模板，在第二列填到手价，删除不想改的行，再以 UTF-8 CSV
+          导入。保留首行。个人价格只影响选配，不写进原始历史。
+        </p>
+        <div class="row gapTop">
+          <button class="outline" @click="exportCSV">下载模板</button
+          ><button class="soft" @click="upload.click()">导入报价</button>
+        </div>
+        <input type="file" ref="upload" hidden accept=".csv" @change="loadFile($event, true)" />
+        <p class="fine">{{ logs }}</p>
+        <div class="rankrow row" v-for="(v, k) in desk.custom">
+          <button class="text grow" @click="see(byId[k])">{{ byId[k]?.name || k }}</button>{{ money(v)
+          }}<button title="恢复渠道价" @click="delete desk.custom[k]"><RotateCcw /></button>
+        </div>
+        <div class="rule" />
+        <button @click="backup" class="text"><Download />导出清单与偏好备份</button>
+      </div>
+      <div class="surface">
+        <h2>我的偏好</h2>
+        <div class="checks gapTop">
+          <label><input type="checkbox" v-model="desk.dark" />深色界面</label
+          ><label><input type="checkbox" v-model="desk.reduced" />减少动态</label>
+        </div>
+        <div class="rule" />
+        <h3>硬件顾问</h3>
+        <p class="guide">
+          规则解答始终可用。{{
+            data.ai.local ? '已找到本机 Qwen3-4B，可在问机选中选择。' : '未找到本机模型。'
+          }}
+          {{ data.ai.cloud ? '已配置云接口 ' + data.ai.host + ' · ' + data.ai.model : '没有配置付费接口。' }}
+        </p>
+        <p>
+          云端今日请求 {{ data.ai.usage[0] }} 次，输入 / 输出 {{ data.ai.usage[1] }} /
+          {{ data.ai.usage[2] }} token。累计估算及待核预留 ¥{{ data.ai.usage[3].toFixed(5) }}。
+        </p>
+        <div class="row gapTop">
+          <button class="primary" @click="s.panel = 'assistant'">问机选</button
+          ><button
+            class="outline"
+            @click="
+              api('unload', {})
+                .then(() => note('模型已从内存释放'))
+                .catch((e) => note(e.message))
+            "
+          >
+            释放本机模型
+          </button>
+        </div>
+        <div class="rule" />
+        <details>
+          <summary>如何接入自己的 API Key？</summary>
+          <p class="fine">
+            将项目目录的 .env.example 复制为 .env，在电脑本地填写兼容 Chat Completions 的 HTTPS
+            接口根地址、密钥、模型、每百万 token
+            的人民币单价和当日预算，重启即可。只在你选择云端并确认后发送当前问题做意图分类，清单在本机核算，不要在提问框粘贴密钥。估算不能替代服务商账单。
+          </p>
+        </details>
+        <button class="outline gapTop" @click="closeApp">关闭本机服务</button>
+        <p class="fine gapTop">
+          OCR · {{ data.ocr ? '本机识别模块可用' : '此环境未安装' }}　/　机选 本机体验版
+        </p>
+      </div>
+    </div>
+  </div>
+</template>

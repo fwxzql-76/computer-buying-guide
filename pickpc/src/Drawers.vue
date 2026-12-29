@@ -1,0 +1,796 @@
+<script setup>
+import { computed, ref, watch, onMounted, nextTick } from 'vue';
+import {
+  desk,
+  s,
+  data,
+  api,
+  parts,
+  manual,
+  amount,
+  o,
+  byId,
+  allBrands,
+  picks,
+  history,
+  fillHistory,
+  detail as x,
+  manualPick,
+  see,
+  favorite,
+  compareAdd,
+  saveBuild,
+  note,
+  go,
+  exportParts,
+  catalog,
+  saveLocalPrice,
+  report,
+  own,
+  front,
+  start,
+  remember,
+  setAuto,
+  locks,
+  performance,
+} from './state';
+import {
+  names,
+  cats,
+  money,
+  matchQuery,
+  clean,
+  rawURL,
+  round,
+  trend,
+  forecast,
+  resolutions,
+  conflicts,
+  psNeed,
+  gpuSource,
+  cpuSource,
+  scenes,
+  choose,
+  parseWish,
+  cost,
+  benefit,
+} from './engine';
+const titles = {
+  save: '保存新版本',
+  export: '导出清单',
+  pick: '更换配件',
+  search: '搜索硬件',
+  detail: '配件详情',
+  compare: '并排对比',
+  source: '报价与选配依据',
+  assistant: '问机选',
+};
+const editing = ref(''),
+  target = ref(''),
+  localOnly = ref(true),
+  showNum = ref(35),
+  secondary = ref(''),
+  query = ref(''),
+  busy = ref(false),
+  panel = ref(),
+  field = ref(),
+  top = ref(),
+  chatbox = ref(),
+  err = ref('');
+const close = () => {
+  if (s.panel === 'detail' && s.prev === 'pick') s.panel = 'pick';
+  else s.panel = '';
+  s.prev = '';
+};
+const compared = computed(() => s.compare.map((id) => byId.value[id]).filter(Boolean));
+const candidates = computed(() =>
+  catalog.value
+    .filter(
+      (v) =>
+        s.panel === 'search' ||
+        (v.cat === s.cat &&
+          v.price &&
+          (!localOnly || v.verified || v.cat === 'hdd') &&
+          (!s.filter || v.brand === s.filter))
+    )
+    .filter((v) => matchQuery(v, s.search))
+    .sort((a, b) => +b.verified - +a.verified || +!a.price - +!b.price || a.price - b.price)
+);
+const filters = computed(() => [
+  ...new Set(catalog.value.filter((v) => v.cat === s.cat).map((v) => v.brand)),
+]);
+const conflictText = (v) =>
+  conflicts({ ...parts.value, [v.cat]: v }, o)
+    .errors.filter((r) => r.keys.includes(v.cat))
+    .map((t) => t.s)
+    .join(' ');
+const previous = (v) => cost({ ...parts.value, [v.cat]: v }, own.value) - amount.value;
+const limited = (k) =>
+  (history[k] || []).filter((v) => Date.parse(data.value.date) - Date.parse(v[0]) < s.chartDays * 86400000);
+const points = computed(() => (x.value ? limited(x.value.id) : []));
+const prices = computed(() => trend(points.value));
+const fc = computed(() => forecast(points.value));
+const same = computed(() =>
+  catalog.value
+    .filter((v) => v.cat === x.value?.cat && v.id !== x.value?.id && history[v.id]?.length >= 2)
+    .sort((a, b) => Math.abs(a.price - x.value.price) - Math.abs(b.price - x.value.price))
+);
+const spec = (v) => {
+  const fields = {
+    原始规格: v.spec,
+    品牌: v.brand,
+    显卡芯片: v.chip,
+    平台插槽: v.socket,
+    内存代际: v.ddr && 'DDR' + v.ddr,
+    内存容量: v.capacity && v.capacity + ' GB',
+    存储空间: v.gb && v.gb + ' GB',
+    显存: v.vram && v.vram + ' GB',
+    核显: v.igpu === undefined ? '' : v.igpu ? '有' : '无',
+    无线: v.wifi === undefined ? '' : v.wifi ? '有' : '未标配',
+    主板规格: v.size,
+    显卡长度: v.length && v.length + ' mm',
+    显卡限长: v.limit && v.limit + ' mm',
+    供电口: v.pins,
+    散热高度: v.height && v.height + ' mm',
+    功耗预留: v.watts && v.watts + ' W',
+    '电源下限 / 额定': v.power && v.power + ' W',
+    '测试均帧 · 2K': v.fps?.[1] && v.fps[1] + ' FPS',
+    '测试均帧 · 4K': v.fps?.[2] && v.fps[2] + ' FPS',
+    处理器游戏参考: v.game && v.game + (v.benchCPU ? '% · 测试' : ' · 分档'),
+    多线程参考: v.multi && v.multi + (v.benchCPU ? '% · 测试' : ' · 分档'),
+  };
+  return Object.entries(fields).filter(([k, val]) => val);
+};
+function alertPrice() {
+  if (target.value === '' || target.value === null) {
+    delete desk.alerts[x.value.id];
+    return note('已取消提醒');
+  }
+  if (!(target.value > 0 && target.value < 1000000)) return note('请输入有效金额');
+  desk.alerts[x.value.id] = +target.value;
+  note('目标已保存，下次同步后在我的清单查看');
+}
+async function loadPanel() {
+  if (s.panel === 'detail' && x.value) {
+    editing.value = desk.custom[x.value.id] || '';
+    target.value = desk.alerts[x.value.id] || '';
+    secondary.value = '';
+  }
+  if (s.panel === 'pick' && s.cat === 'hdd') localOnly.value = false;
+  showNum.value = 35;
+  await nextTick();
+  if (top.value) top.value.scrollTop = 0;
+  field.value?.focus();
+}
+watch(() => [s.panel, s.selected], loadPanel);
+onMounted(() => {
+  panel.value.showModal();
+  loadPanel();
+});
+const quick = ['为什么这样配？', '多花 2000 元值吗？', '电源够用吗？', '显卡现在贵吗？', '帮我改成 32G 内存'];
+const routeKeys = {
+  build: '为什么',
+  price: '价格',
+  budget: '多花 2000',
+  power: '电源',
+  fit: '体检',
+  cut: '剪辑',
+  memory: '内存',
+  play: '游戏',
+  limits: '核实',
+  local: '大模型',
+  replace: '换显卡',
+  upgrade: '升级旧机',
+};
+function unknownProduct(q) {
+  const core = q.match(/(?:rtx|gtx|rx|i[3579]|r[3579])[\s-]*\d{4,5}(?:\s*ti|xt|x3d|kf|[xkf])?/gi) || [];
+  return core.find((id) => !catalog.value.some((x) => x.key.includes(clean(id))));
+}
+function local(q) {
+  const unknown = unknownProduct(q);
+  if (unknown)
+    return {
+      text: '库中无法核实 ' + unknown + '，不提供这个型号的报价或性能。试着输入完整后缀再查。',
+      url: 'parts',
+      fixed: true,
+    };
+  const c = parts.value,
+    g = c.gpu,
+    a = c.cpu,
+    t = trend(history[g?.id] || []);
+  const value = parseWish(q);
+  if (value.unsupported) return { text: value.unsupported, fixed: true };
+  if (/换成|改成|帮我配|改为|重配|预算是/.test(q) && Object.keys(value).length)
+    return {
+      text:
+        '可以按以下要求重新计算。锁定的配件将保留。' +
+        JSON.stringify(value)
+          .replace(/"ram":/, '内存 GB ')
+          .replace(/"budget":/, '预算 ')
+          .replace(/"use":(\d)/, (_, i) => scenes[i])
+          .replace(/[{}]/g, ''),
+      changes: value,
+    };
+  if (!a) return { text: '先选一份配置，再具体分析。你可以说“帮我配 8000 元的游戏电脑”。', url: 'auto' };
+  if (/加|多花|省|削减|降预算|降低/.test(q)) {
+    const change = (q.match(/\d{3,5}/)?.[0] || 2000) * (/削减|省|降/.test(q) ? -1 : 1);
+    const next = choose(front.value, +o.budget + change, o.style);
+    if (!next) return { text: '调整后没有可行组合，可先放宽最低容量或配件锁定条件。', url: 'auto' };
+    return {
+      text:
+        '预算变为 ' +
+        money(+o.budget + change) +
+        '，备选清单合计 ' +
+        money(next.cost) +
+        '。处理器 ' +
+        next.parts.cpu.code +
+        '，' +
+        (next.parts.gpu?.code || '核显') +
+        '。当前清单的采购参考合计是 ' +
+        money(amount.value) +
+        '。' +
+        (next.cost === amount.value ? '没有必要为了花完预算而换件。' : '打开模拟页查看逐项差额。'),
+      url: 'sim',
+      change,
+    };
+  }
+  if (!a.verified || report.value.errors.length || report.value.missing.length)
+    return {
+      text:
+        '先处理清单中的未核实项。' +
+        report.value.errors.map((x) => x.s).join('') +
+        ' ' +
+        report.value.missing.join('、'),
+      url: 'check',
+      fixed: true,
+    };
+  if (/显卡.*换|换显卡|平替|同核心/.test(q) && g?.verified) {
+    const others = picks.value
+      .filter(
+        (x) =>
+          x.cat === 'gpu' &&
+          x.id !== g.id &&
+          x.code === g.code &&
+          x.price &&
+          !conflicts({ ...c, gpu: x }, o).errors.length
+      )
+      .sort((x, y) => x.price - y.price);
+    return {
+      text: others.length
+        ? '同核心同容量中，另一个可选型号是 ' +
+          others[0].name +
+          '，' +
+          money(others[0].price) +
+          '。卡长 ' +
+          others[0].length +
+          ' mm。替换前还要复核电源线与侧板。'
+        : '没有满足现有条件的同核心同容量替代款。可以检查其他核心。',
+      url: 'brands',
+    };
+  }
+  if (/升级旧机|已有|旧电脑/.test(q))
+    return {
+      text: '在工作台把打算保留的部件标为已有。系统会锁定并扣除它的购置费。重新生成后，比较新旧平台的成本。',
+      url: 'build',
+    };
+  if (/剪辑|剪视频|达芬奇|渲染|PR\b|premiere/i.test(q))
+    return {
+      text:
+        '当前是 ' +
+        a.code +
+        '、' +
+        (c.ram?.capacity || 0) +
+        ' GB 内存、' +
+        (g?.code || '核显') +
+        '。' +
+        (c.ram?.capacity < 32 ? '先评估 32 GB 内存，再考虑升级显卡。' : '内存达到 32 GB 建议起点。') +
+        ' ' +
+        (g?.vram ? '显存 ' + g.vram + ' GB。' : '复杂特效需评估独显。') +
+        '请核对素材编码、软件的硬件加速支持与缓存盘空间。没有该软件实测，不能承诺导出速度。',
+      url: 'auto',
+    };
+  if (/内存|多开|容量/.test(q))
+    return {
+      text:
+        '选用 ' +
+        c.ram?.capacity +
+        ' GB DDR' +
+        c.ram?.ddr +
+        '。' +
+        (c.ram?.kit ? '这款标注为套装。' : '请核实总条数和通道。') +
+        '建议先看工作时内存占用峰值。DDR4 和 DDR5 不能混插。',
+      url: 'build',
+    };
+  if (/游戏|帧率|跑分|电竞|黑神话|fps/i.test(q)) {
+    return {
+      text:
+        g && performance.value.fps
+          ? g.code +
+            ' 在 ' +
+            resolutions[o.res] +
+            ' Ultra ' +
+            (o.rt ? '光追' : '光栅') +
+            '综合基准为 ' +
+            performance.value.fps +
+            ' FPS。数据取自 Tom’s Hardware 的同核心测试，不能换算成单个游戏的实测结果。'
+          : '此配置缺少该画质的独显测试依据。',
+      url: 'rank',
+    };
+  }
+  if (/模型|本地AI|显存|cuda/i.test(q)) {
+    return {
+      text:
+        (g?.vram ? '当前 ' + g.code + '，显存 ' + g.vram + ' GB。' : '缺少独显显存数据。') +
+        '仅权重的理论占用约等于参数量乘量化位数再除以 8。还要给上下文与运行框架预留空间。' +
+        (g?.chip?.startsWith('RX') ? '此卡不能直接使用 CUDA，先核对后端支持。' : ''),
+      url: 'auto',
+    };
+  }
+  if (/电源|供电|功耗/.test(q))
+    return {
+      text:
+        '按当前处理器及显卡预留，建议至少 ' +
+        psNeed(a, g) +
+        ' W，已选 ' +
+        (c.psu?.power ? c.psu.power + ' W' : '电源待确认') +
+        '。' +
+        (g?.pins ? '显卡供电要求为 ' + g.pins + '，还要核实线材。' : '') +
+        report.value.errors.map((x) => x.s).join(''),
+      url: 'build',
+    };
+  if (/贵|跌|价格|降价|买入/.test(q))
+    return {
+      text:
+        g && t
+          ? g.code +
+            ' 在 ' +
+            t.cur +
+            ' 元附近，所存渠道记录中位数 ' +
+            money(t.mid) +
+            '，低点 ' +
+            money(t.low) +
+            '。' +
+            t.advice +
+            '。历史不能保证将来的价格。'
+          : '没有可对照的显卡报价记录。',
+      url: 'market',
+    };
+  if (/冲突|不兼容|体检|问题/.test(q))
+    return {
+      text:
+        report.value.errors.map((e) => e.s).join('') ||
+        '需要进一步核对的项目有 ' + [...report.value.missing, ...report.value.warnings].join('、'),
+      url: 'check',
+    };
+  if (/为什么|方案|优势|点评|推荐|用途/.test(q))
+    return {
+      text:
+        '当前按' +
+        scenes[o.use] +
+        '比较。' +
+        a.code +
+        ' 搭配 ' +
+        (g?.code || '核显') +
+        '，内存 ' +
+        (c.ram?.capacity || '待核') +
+        ' GB。' +
+        [
+          '优先看同画质下的显卡基准，再权衡处理器和内存。',
+          '日常工作优先保证内存与基础性能，核显可以减少采购成本。',
+          '看重多线程吞吐和 GPU 加速，并核对编码支持。',
+          '优先考虑显存容量，建议另查模型量化与 CUDA 要求。',
+        ][o.use] +
+        ' ' +
+        (performance.value.fps ? '显卡综合参考 ' + performance.value.fps + ' FPS，非整机保证。' : ''),
+      url: 'auto',
+    };
+  return { text: '规则模式无法核实这个问题。可查询硬件库，或在上方切换到本机模型。', url: 'parts' };
+}
+async function ask(v) {
+  if (busy.value || !v?.trim()) return;
+  const q = v.trim(),
+    mode = s.aiMode;
+  if (
+    mode === 'cloud' &&
+    !confirm('仅发送本次问题以判断意图，接收方为 ' + data.value.ai.host + '，可能产生费用。确认继续？')
+  )
+    return;
+  busy.value = true;
+  query.value = '';
+  s.chat.push({ me: true, text: q });
+  await scroll();
+  const advice = local(q);
+  try {
+    if (mode === 'rule' || advice.changes || advice.fixed) s.chat.push({ ...advice, via: '本机规则' });
+    else {
+      const r = await api('ask', { mode, question: q, consent: mode === 'cloud' });
+      const resolved = advice.url === 'parts' && routeKeys[r.route] ? local(routeKeys[r.route]) : advice;
+      s.chat.push({
+        ...resolved,
+        via:
+          (mode === 'cloud' ? r.model : '本机 Qwen3-4B') +
+          ' 意图识别 · ' +
+          (r.cached ? '缓存' : r.tokens + ' tokens') +
+          ' · 清单规则核算',
+      });
+      if (mode === 'cloud') data.value.ai = (await api('data')).ai;
+    }
+  } catch (e) {
+    s.chat.push({ ...advice, via: e.message + ' · 已用本机规则' });
+  } finally {
+    busy.value = false;
+    await scroll();
+  }
+}
+async function scroll() {
+  await nextTick();
+  if (top.value) top.value.scrollTop = top.value.scrollHeight;
+}
+function apply(m) {
+  remember();
+  Object.assign(o, m.changes);
+  s.quoted = 0;
+  setAuto();
+  go('auto');
+}
+</script>
+<template>
+  <dialog
+    ref="panel"
+    @cancel.prevent="close"
+    @click.self="close"
+    :class="{ wide: ['compare', 'pick', 'detail', 'source'].includes(s.panel) }"
+  >
+    <div v-if="s.tip" class="toast">{{ s.tip }}</div>
+    <div class="modalhead">
+      <button v-if="s.prev === 'pick' && s.panel === 'detail'" @click="close"><ArrowLeft /></button>
+      <h2>{{ titles[s.panel] }} {{ s.panel === 'pick' ? '· ' + names[s.cat] : '' }}</h2>
+      <button class="push" @click="s.panel = ''" aria-label="关闭"><X /></button>
+    </div>
+    <div class="modalbody" ref="top" @click.stop>
+      <template v-if="['pick', 'search'].includes(s.panel)">
+        <div class="row">
+          <div class="searchbox grow">
+            <Search /><input
+              v-model="s.search"
+              ref="field"
+              type="search"
+              placeholder="搜索型号、品牌、规格"
+            />
+          </div>
+          <template v-if="s.panel === 'pick'"
+            ><select v-model="s.filter">
+              <option value="">所有品牌</option>
+              <option v-for="b in filters">{{ b }}</option></select
+            ><label><input type="checkbox" v-model="localOnly" />仅有规则</label></template
+          >
+        </div>
+        <div class="disclaimer">
+          {{ candidates.length }} 条 · {{ data.date }} 渠道参考价，未税、非最终售价。个人价优先。
+        </div>
+        <div v-for="v in candidates.slice(0, showNum)" class="row rankrow">
+          <button class="product grow" @click="see(v)">
+            <Part :kind="v.cat" />
+            <div>
+              {{ v.name }}
+              <p class="fine">{{ v.spec }} {{ !v.verified ? '· 需手动核对' : '' }}</p>
+              <p class="negative" v-if="s.panel === 'pick'">{{ conflictText(v) }}</p>
+            </div>
+          </button>
+          <div class="tagprice">
+            <b>{{ v.price ? money(v.price) : '询价' }}</b><small v-if="s.panel === 'pick'"
+              >{{ previous(v) > 0 ? '+' : '' }}{{ money(previous(v)) }}</small
+            >
+          </div>
+          <button class="soft" @click="s.panel === 'pick' ? manualPick(v) : see(v)">
+            {{ s.panel === 'pick' ? '换成这款' : '查看' }}
+          </button>
+        </div>
+        <button class="text full" v-if="showNum < candidates.length" @click="showNum += 50">显示更多</button>
+        <p v-if="!candidates.length" class="guide">没有符合条件的商品，请缩短关键词，或取消“仅有规则”。</p>
+      </template>
+      <template v-else-if="s.panel === 'detail' && x">
+        <div class="product detailhead">
+          <Part :kind="x.cat" />
+          <div>
+            <small>{{ names[x.cat] }} · {{ x.brand }} · 品类示意</small>
+            <h2>{{ x.name }}</h2>
+            <strong>{{ x.price ? money(x.price) : '无有效价格' }}</strong>
+            <small
+              >{{ x.custom ? '个人报价 · 原渠道 ' + money(x.channel) : '未税渠道参考价，非最终售价' }} ·
+              {{ data.date }}</small
+            >
+          </div>
+        </div>
+        <div class="row">
+          <button
+            class="primary"
+            :disabled="!x.price"
+            @click="
+              manualPick(x);
+              go('build');
+            "
+          >
+            加入工作台</button
+          ><button class="outline" @click="favorite(x)">
+            <Heart />{{ desk.favorites.includes(x.id) ? '已收藏' : '收藏' }}</button
+          ><button class="outline" @click="compareAdd(x)">
+            <Scale />{{ s.compare.includes(x.id) ? '取消对比' : '加入对比' }}</button
+          ><button
+            class="text"
+            v-if="s.compare.length > 1"
+            @click="
+              s.panel = 'compare';
+              s.prev = '';
+            "
+          >
+            看对比</button
+          ><a :href="rawURL(x)" target="_blank" class="text push" rel="noreferrer"
+            >原始渠道记录 <ArrowUpRight
+          /></a>
+        </div>
+        <div class="rule"></div>
+        <div class="row">
+          <button
+            class="text"
+            @click="
+              s.radarId = x.id;
+              s.sandbox = false;
+              go('radar');
+            "
+          >
+            <Activity />去雷达比价
+          </button>
+          <h3>渠道价格走势</h3>
+          <div class="pills row push">
+            <button
+              v-for="n in [7, 30, 90, 180, 365]"
+              @click="s.chartDays = n"
+              :class="{ active: s.chartDays === n }"
+            >
+              {{ n }}天
+            </button>
+          </div>
+        </div>
+        <Chart :points="points" :other="secondary ? limited(secondary) : []" />
+        <div class="row">
+          <small>{{ points.length }} 日有记录，按实际日期连线，不补造缺价。未税渠道价，不含个人输入。</small
+          ><button class="text push" @click="fillHistory(x.id)" :disabled="s.seriesBusy">
+            {{ s.seriesBusy ? '读取中…' : '联网补取记录' }}
+          </button>
+        </div>
+        <select v-if="same.length" v-model="secondary" class="full gapTop">
+          <option value="">叠加另一款的走势（橙线）</option>
+          <option v-for="a in same" :value="a.id">{{ a.name }}</option>
+        </select>
+        <div class="guide" v-if="prices && points.length >= 2">
+          <b>{{ prices.advice }}</b>　低点 {{ money(prices.low) }} · 中位 {{ money(prices.mid) }} · 高点
+          {{ money(prices.high) }}。{{ prices.percentile }}% 的观测日低于最新记录。
+          <p v-if="fc">
+            7 天滚动回测 {{ fc.n }} 次，七点中位法平均绝对误差 {{ money(fc.mae) }}，按原价不变为
+            {{ money(fc.base) }}。{{
+              fc.ok
+                ? '以过去误差九十分位作示意，七天后区间 ' +
+                  money(Math.max(0, fc.point - fc.delta)) +
+                  ' 至 ' +
+                  money(fc.point + fc.delta) +
+                  '，并非概率保证。'
+                : '没有可靠的预测优势，不建议据此押注降价。'
+            }}
+          </p>
+          <p v-else>可回测样本不足，暂不预测。可在决策模拟里试算等待成本。</p>
+        </div>
+        <details v-if="points.length">
+          <summary>逐日明细</summary>
+          <div class="obs">
+            <div v-for="[day, price] in points">{{ day }}　{{ money(price) }}</div>
+          </div>
+        </details>
+        <div class="rule" />
+        <h3>型号和规格</h3>
+        <div class="specgrid gapTop">
+          <div v-for="[k, v] in spec(x)">
+            <small>{{ k }}</small><b>{{ v }}</b>
+          </div>
+        </div>
+        <p class="fine gapTop">
+          {{
+            x.verified
+              ? '选配参数来自原始规格与型号映射。功耗、电源下限、处理器分档是选配策略值。'
+              : '只有报价商给出的摘要，未纳入自动选件。'
+          }}
+          {{ x.note }} {{ x.ask }}
+        </p>
+        <div class="row gapTop">
+          <a v-if="x.ref" :href="x.ref" class="text" rel="noreferrer" target="_blank"
+            >规格资料 <ArrowUpRight /></a
+          ><a
+            v-if="x.fps?.length || x.benchCPU"
+            :href="x.fps ? gpuSource : cpuSource"
+            class="text"
+            target="_blank"
+            rel="noreferrer"
+            >Tom’s Hardware 测试 <ArrowUpRight
+          /></a>
+        </div>
+        <div class="rule" />
+        <div class="two">
+          <label class="column"
+            >到价提醒（按渠道报价）<input
+              type="number"
+              v-model.number="target"
+              placeholder="清空即取消"
+            /><button @click="alertPrice" class="soft">保存提醒</button></label
+          ><label class="column"
+            >当前个人报价<input type="number" v-model.number="editing" placeholder="清空恢复原价" /><button
+              @click="saveLocalPrice(x.id, editing)"
+              class="soft"
+            >
+              用于试算
+            </button></label
+          >
+        </div>
+      </template>
+      <template v-else-if="s.panel === 'save'"
+        ><p>清单、已有配件、锁定项和各项价格会作为一份新记录保留。</p>
+        <form @submit.prevent="saveBuild">
+          <input
+            class="full gapTop"
+            ref="field"
+            v-model="s.configName"
+            maxlength="40"
+            placeholder="给清单起个名字，例如 宿舍主机"
+          /><button class="primary full gapTop">保存 {{ money(amount) }} 的方案</button>
+        </form></template
+      >
+      <template v-else-if="s.panel === 'export'"
+        ><p>选择导出格式。分享文件只含型号编号、用途和预算。PDF 会打开系统打印窗口。</p>
+        <div class="two gapTop">
+          <button
+            class="outline"
+            v-for="[k, n] in [
+              ['png', '长图 PNG'],
+              ['json', '分享 JSON'],
+              ['excel', 'Excel 表格'],
+              ['csv', '表格 CSV'],
+              ['pdf', '打印 / PDF'],
+            ]"
+            @click="
+              s.panel = '';
+              nextTick(() => exportParts(k));
+            "
+          >
+            <Download />{{ n }}
+          </button>
+        </div></template
+      >
+      <template v-else-if="s.panel === 'compare'">
+        <div class="overflow">
+          <table>
+            <thead>
+              <tr>
+                <th>比较项</th>
+                <th v-for="v in compared">
+                  <button @click="see(v)"><Part :kind="v.cat" />{{ v.name }}</button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>参考金额</th>
+                <td v-for="v in compared">
+                  {{ v.price ? money(v.price) : '缺价' }} {{ v.custom ? '个人' : '' }}
+                </td>
+              </tr>
+              <tr v-for="key in [...new Set(compared.flatMap((x) => spec(x).map((r) => r[0])))]">
+                <th>{{ key }}</th>
+                <td v-for="v in compared">{{ Object.fromEntries(spec(v))[key] || '—' }}</td>
+              </tr>
+              <tr>
+                <th>操作</th>
+                <td v-for="v in compared">
+                  <button
+                    class="text"
+                    @click="
+                      manualPick(v);
+                      go('build');
+                    "
+                  >
+                    选用
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine gapTop">
+          {{ data.date }} · 未税渠道参考，非最终售价。测试参考为同一 GPU 核心的 Ultra 综合光栅成绩。
+        </p>
+      </template>
+      <template v-else-if="s.panel === 'source'"
+        ><h3>价格怎么来的？</h3>
+        <p class="guide">
+          {{ data.items.length }} 条渠道记录来自
+          <a href="https://diannaobaojia.com/llms.txt" target="_blank" rel="noreferrer"
+            >电脑报价网开放接口 ↗</a
+          >。采样于
+          {{ data.updated }}。未税、非零售，不代表库存或可成交。没有可核实到手价时，可以输入你手上的报价。
+        </p>
+        <h3>自动推荐怎么选？</h3>
+        <p>
+          有
+          {{ picks.length }}
+          个型号建立了额外选配规则。先筛接口、内存代际、主板尺寸、卡长、塔高和供电，再逐组剔除更贵但效用不增的方案。偏好会改变排序。均衡模式容许距最高效用
+          1.5 分，节省模式 9 分，优先性能不留余量。结果只在当前候选和已知规则内成立。
+        </p>
+        <div class="rule" />
+        <h3>评分与测试能说明什么？</h3>
+        <p>
+          显卡使用
+          <a :href="gpuSource" target="_blank" rel="noreferrer">Tom’s Hardware GPU 综合测试 ↗</a
+          >，按核心、显存、分辨率和渲染模式匹配。处理器天梯使用其
+          <a :href="cpuSource" target="_blank" rel="noreferrer">CPU 测试 ↗</a
+          >。其他型号的处理器点数是启发式分档。整机效用、体检分与 FPS 含义不同，前两者是选购辅助。
+        </p>
+        <p class="guide">
+          没有覆盖每个 BIOS 版本、扣具、内存超频、扇叶净距、PCIe
+          通道共享和配件售后。标记待核实的项目请在付款前向商家确认。三维预览和品类图片均为示意。
+        </p>
+        <button @click="go('setup')" class="text">数据更新与隐私 <ArrowRight /></button
+      ></template>
+      <template v-else-if="s.panel === 'assistant'">
+        <div class="row pills">
+          <button
+            v-for="[k, label] in [
+              ['rule', '规则解答'],
+              ['local', '本机模型'],
+              ['cloud', '云端'],
+            ]"
+            :disabled="k !== 'rule' && !data.ai[k]"
+            :class="{ active: s.aiMode === k }"
+            @click="s.aiMode = k"
+          >
+            {{ label }}
+          </button>
+        </div>
+        <div class="guide">
+          {{ scenes[o.use] }} · 预算 {{ money(o.budget) }}<br />{{ parts.cpu?.code || '未选 CPU' }} /
+          {{ parts.gpu?.code || '无独显' }} · {{ money(amount) }}
+          <p>
+            按当前清单回答。{{ s.aiMode === 'local' ? '初次加载模型需要几秒。' : '规则解答离线可用。' }}
+            <button class="text" @click="go('setup')">模型设置</button>
+          </p>
+        </div>
+        <div class="row pills">
+          <button v-for="q in quick" :disabled="busy" @click="ask(q)">{{ q }}</button>
+        </div>
+        <div v-for="m in s.chat" :class="['bubble', { mine: m.me }]">
+          {{ m.text }}
+          <p v-if="m.via" class="fine">{{ m.via }}</p>
+          <button
+            v-if="m.url"
+            class="text"
+            @click="
+              s.sim = m.change || 2000;
+              s.simTab = '预算变化';
+              go(m.url);
+            "
+          >
+            去查看 <ArrowRight />
+          </button>
+          <button v-if="m.changes" class="text" @click="apply(m)">确认修改并重新搭配 <ArrowRight /></button>
+        </div>
+        <p class="fine" v-if="busy">正在核对当前清单…</p>
+      </template>
+    </div>
+    <form class="send" v-if="s.panel === 'assistant'" @submit.prevent="ask(query)">
+      <input ref="field" v-model="query" maxlength="300" placeholder="想换件，还是省点钱？" /><button
+        class="primary"
+        :disabled="busy || !query.trim()"
+        aria-label="发送"
+      >
+        <Send />
+      </button>
+    </form>
+  </dialog>
+</template>

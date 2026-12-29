@@ -1,0 +1,619 @@
+<script setup>
+import { defineAsyncComponent, ref, computed, watch } from 'vue';
+import {
+  desk,
+  o,
+  s,
+  go,
+  start,
+  solve,
+  blank,
+  setAuto,
+  reset,
+  lock,
+  locks,
+  own,
+  manual,
+  parts,
+  amount,
+  report,
+  result,
+  picks,
+  api,
+  data,
+  performance,
+  front,
+  see,
+  byId,
+  back,
+  note,
+  removePart,
+  pick,
+  exportParts,
+  remember,
+  allBrands,
+  status,
+} from './state';
+import {
+  base,
+  names,
+  money,
+  scenes,
+  resolutions,
+  benefit,
+  initial,
+  draw,
+  psNeed,
+  choose,
+  assess,
+  round,
+  unionHistory,
+} from './engine';
+const Rig = defineAsyncComponent(() => import('./Rig.vue'));
+const list = computed(() => [
+  ...base,
+  ...(o.monitor || parts.value.monitor ? ['monitor'] : []),
+  ...(parts.value.hdd ? ['hdd'] : []),
+]);
+const expanded = ref(false),
+  mode = ref('3D'),
+  stats = ref(false);
+const styles = ['均衡', '省预算', '优先性能', '看重扩展'];
+const bad = (k) => report.value.errors.some((x) => x.keys.includes(k));
+function modify() {
+  if (s.edit) {
+    s.edit = false;
+    s.quoted = 0;
+  }
+}
+function fast(i) {
+  remember();
+  o.style = i;
+  modify();
+}
+function onUse(i) {
+  o.use = i;
+  if (i !== 1) o.integrated = false;
+  modify();
+}
+function compensate() {
+  remember();
+  const wrong = new Set(report.value.errors.flatMap((x) => x.keys));
+  const keep = Object.fromEntries(
+    Object.entries(parts.value)
+      .filter(([k, x]) => x.verified && !wrong.has(k) && !report.value.missing.includes(names[k]))
+      .map(([k, x]) => [k, x.id])
+  );
+  locks.value = { ...keep, ...locks.value };
+  s.edit = false;
+  s.quoted = 0;
+  note('已保留无冲突的已知配件，可点锁头逐个释放');
+}
+const saving = computed(() => choose(front.value, +o.budget, 1));
+const fastest = computed(() => choose(front.value, +o.budget, 2));
+const gain = computed(() => {
+  if (!fastest.value || !result.value) return '';
+  const g = fastest.value.parts.gpu,
+    current = performance.value,
+    other = benefit(fastest.value.parts, o);
+  if (!current.fps || !other.fps || o.use !== 0) return '';
+  const delta = round(other.fps - current.fps);
+  return delta > 0
+    ? '再花 ' +
+        money(fastest.value.cost - amount.value) +
+        ' 可换到 ' +
+        g.code +
+        '，显卡综合基准多 ' +
+        delta +
+        ' FPS。'
+    : '当前预算的最高效用方案没有更高的显卡基准。';
+});
+const minimum = computed(() => front.value.list[0]?.cost);
+const kitChoices = computed(() =>
+  [
+    ['更省预算', saving.value, 1],
+    ['优先性能', fastest.value, 2],
+  ]
+    .filter(([, row]) => row && row.cost !== amount.value)
+    .filter((el, i, a) => a.findIndex((v) => v[1].cost === el[1].cost) === i)
+);
+const needs = computed(() =>
+  [
+    o.monitor ? '含显示器' : '仅主机',
+    o.ram + 'GB 内存起',
+    o.ssd + 'GB 固态起',
+    o.wifi ? 'Wi-Fi' : '',
+    o.white ? '白色机箱' : '',
+    o.black ? '深色机箱' : '',
+    o.glass ? '海景房' : '',
+    o.quiet ? '低功耗' : '',
+    o.platform,
+    o.gpuBrand,
+    o.modelCPU,
+    o.modelGPU,
+    o.gpuMemory ? o.gpuMemory + ' GB 显卡版' : '',
+    o.ddr ? 'DDR' + o.ddr : '',
+    o.vram ? o.vram + 'GB 显存起' : '',
+    o.fps ? '综合 ≥ ' + o.fps + ' FPS' : '',
+    o.rt ? '光追' : '',
+    o.ban ? '排除 ' + o.ban : '',
+    o.prefer ? '偏好 ' + o.prefer : '',
+  ].filter(Boolean)
+);
+const costPercent = computed(() => (amount.value / Math.max(1, +o.budget)) * 100);
+const choices = computed(() => front.value.list.filter((x) => x.cost > +o.budget));
+function why(k) {
+  const p = parts.value,
+    x = p[k];
+  if (!x) return '';
+  if (!x.verified) return x.spec || '规格待核实';
+  return (
+    {
+      cpu: [x.socket, x.spec.split(' / ')[0], x.igpu ? '有核显' : '需独显'].join(' · '),
+      mb: [x.socket, 'DDR' + x.ddr, x.size, x.wifi ? '含无线' : ''].filter(Boolean).join(' · '),
+      ram: x.capacity + ' GB · DDR' + x.ddr + (x.kit ? ' · 套装' : ''),
+      ssd: x.gb + ' GB · NVMe',
+      psu: x.power + ' W · 建议至少 ' + psNeed(p.cpu, p.gpu) + ' W',
+      case: '显卡限长 ' + x.limit + ' mm · 限高 ' + x.height + ' mm',
+      cooler: '风冷 · 高 ' + x.height + ' mm',
+      gpu: x.code + ' · ' + x.length + ' mm',
+      monitor: resolutions[x.res],
+    }[k] || x.spec
+  );
+}
+const reasons = computed(() => {
+  const { cpu: a, gpu: g, ram: r, ssd: d } = parts.value;
+  if (!a?.verified) return '可以从处理器或显卡开始，也可以把手里已有的配件标成「已有」，再自动补齐。';
+  return [
+    o.use === 1 && !g
+      ? '用处理器核显承担日常显示，省下独显成本。'
+      : g?.fps?.length
+        ? '按 ' + resolutions[o.res] + ' ' + (o.rt ? '光追' : '光栅') + ' 测试套件对比显卡。'
+        : '当前没有适用的显卡测试数据。',
+    o.use === 3 && g?.vram
+      ? '显存 ' + g.vram + ' GB，能否运行模型还取决于量化与上下文。'
+      : o.use === 2
+        ? '剪辑优先多线程能力和内存，也要核实软件的编码支持。'
+        : '',
+    o.quiet ? '按较低功耗与散热余量筛选，未实测噪音。' : '',
+    o.white ? '白色要求作用于机箱，其余配件尽量匹配。' : '',
+  ].join(' ');
+});
+</script>
+<template>
+  <div class="max page">
+    <div class="row pagehead">
+      <div>
+        <h1>{{ s.page === 'auto' ? '智能装机' : '装机工作台' }}</h1>
+        <p>
+          {{
+            s.page === 'auto'
+              ? '按需求自动配好一台电脑。调整左侧条件，右边同步更新。'
+              : '点配件换型号，点锁头保留，再让机选补齐其他部件。'
+          }}
+        </p>
+      </div>
+      <div class="row push">
+        <button
+          class="text"
+          @click="
+            s.radarId = parts.gpu?.id || parts.cpu?.id || '';
+            s.sandbox = false;
+            go('radar');
+          "
+        >
+          <Activity />清单比价</button
+        ><button class="text" @click="go('upgrade')"><Wrench />旧机升级</button
+        ><button class="outline" @click="blank"><Plus />从空清单开始</button
+        ><button class="soft" @click="go('check')"><ScanLine />导入报价</button>
+      </div>
+    </div>
+    <div class="work" :class="{ auto: s.page === 'auto' }">
+      <section class="toolpanel" v-if="s.page === 'auto'">
+        <div class="row">
+          <h3>装机需求</h3>
+          <button class="text push" @click="reset"><RotateCcw />重置</button>
+        </div>
+        <form @submit.prevent="start" class="needtext">
+          <textarea
+            rows="2"
+            v-model="s.q"
+            placeholder="例如 8500 玩游戏，白色海景房，32G 内存"
+            maxlength="200"
+          ></textarea
+          ><button class="soft full">识别并生成 <ArrowRight /></button>
+        </form>
+        <div class="eyeline">常用场景</div>
+        <div class="two pills">
+          <button v-for="(t, i) in scenes" :class="{ active: o.use === i }" @click="onUse(i)">{{ t }}</button>
+        </div>
+        <div class="eyeline">显示分辨率</div>
+        <div class="pills row">
+          <button
+            v-for="(r, i) in resolutions"
+            :class="{ active: o.res === i }"
+            @click="
+              o.res = i;
+              modify();
+            "
+          >
+            {{ r }}
+          </button>
+        </div>
+        <div v-if="o.modelCPU || o.modelGPU" class="lockline">
+          <button
+            v-if="o.modelCPU"
+            @click="
+              o.modelCPU = '';
+              modify();
+            "
+          >
+            {{ o.modelCPU }} <X /></button
+          ><button
+            v-if="o.modelGPU"
+            @click="
+              o.modelGPU = '';
+              o.gpuMemory = 0;
+              modify();
+            "
+          >
+            {{ o.modelGPU }} {{ o.gpuMemory ? o.gpuMemory + 'GB' : '' }} <X />
+          </button>
+        </div>
+        <div class="eyeline">最低容量</div>
+        <div class="two">
+          <label class="column"
+            >内存<select v-model="o.ram" @change="modify">
+              <option v-for="n in [16, 32, 64]" :value="n">{{ n }} GB</option>
+            </select></label
+          ><label class="column"
+            >固态<select v-model="o.ssd" @change="modify">
+              <option v-for="n in [500, 1000, 2000, 4000]" :value="n">{{ n }} GB</option>
+            </select></label
+          >
+        </div>
+        <div class="rule"></div>
+        <div class="checks">
+          <label
+            v-for="(t, k) in {
+              monitor: '含显示器',
+              white: '白色机箱',
+              black: '深色机箱',
+              glass: '海景房',
+              wifi: 'Wi-Fi',
+              quiet: '低功耗',
+              rt: '看光追',
+            }"
+            ><input
+              type="checkbox"
+              v-model="o[k]"
+              @change="
+                if (k === 'white') o.black = false;
+                if (k === 'black') o.white = false;
+                modify();
+              "
+            />{{ t }}</label
+          >
+        </div>
+        <div class="rule"></div>
+        <details>
+          <summary>品牌与性能条件</summary>
+          <div class="options">
+            <label>仅使用处理器核显<input type="checkbox" v-model="o.integrated" @change="modify" /></label
+            ><label
+              >内存代际<select v-model="o.ddr" @change="modify">
+                <option :value="0">不限</option>
+                <option :value="4">DDR4</option>
+                <option :value="5">DDR5</option>
+              </select></label
+            >
+            <label
+              >处理器平台<select v-model="o.platform" @change="modify">
+                <option value="">不限</option>
+                <option v-for="x in ['Intel', 'AMD', 'AM4', 'AM5', 'LGA1700', 'LGA1851']">{{ x }}</option>
+              </select></label
+            >
+            <label
+              >显卡系列<select v-model="o.gpuBrand" @change="modify">
+                <option value="">不限</option>
+                <option>RTX</option>
+                <option>RX</option>
+              </select></label
+            >
+            <label
+              >显存下限<select v-model="o.vram" @change="modify">
+                <option v-for="n in [0, 8, 12, 16]" :value="n">{{ n ? n + ' GB' : '不限' }}</option>
+              </select></label
+            >
+            <label
+              >综合 FPS 下限<input
+                type="number"
+                v-model.number="o.fps"
+                min="0"
+                max="500"
+                @change="
+                  o.fps = Math.max(0, o.fps);
+                  modify();
+                "
+            /></label>
+            <label v-for="(t, k) in { prefer: '优先品牌', ban: '排除品牌' }"
+              >{{ t
+              }}<select v-model="o[k]" @change="modify">
+                <option value="">不限</option>
+                <option v-for="brand in allBrands">{{ brand }}</option>
+              </select></label
+            ><small>已锁定配件优先于排除条件。帧率为显卡测试套件指标，非指定游戏承诺。</small>
+          </div>
+        </details>
+      </section>
+      <section class="preview" v-else>
+        <div class="row">
+          <div class="pills row">
+            <button v-for="v in ['3D', '平面']" @click="mode = v" :class="{ active: mode === v }">
+              {{ v }} 预览
+            </button>
+          </div>
+          <button class="more" @click="go('auto')"><SlidersHorizontal />详细需求</button>
+        </div>
+        <Rig v-if="mode === '3D'" :pc="parts" @pick="pick" @fallback="mode = '平面'" />
+        <div v-else class="flatRig">
+          <button v-for="k in list" @click="pick(k)">
+            <Part :kind="k" />{{ names[k] }}<small>{{ parts[k]?.short || '未安装' }}</small>
+          </button>
+        </div>
+      </section>
+      <section class="bill">
+        <div class="row">
+          <h2>{{ s.edit ? '我的搭配' : '推荐清单' }}</h2>
+          <div class="row push" v-if="!s.edit">
+            <small v-if="front.combos">{{ front.list.length }} 个预算节点</small
+            ><button class="text" @click="s.panel = 'source'"><Info />怎么算的</button>
+          </div>
+          <div v-else class="row push"><button class="text" @click="solve">按锁定项重新配</button></div>
+        </div>
+        <div class="billBudget">
+          <div class="row">
+            <label
+              >预算 ¥
+              <input
+                aria-label="调整预算金额"
+                type="number"
+                min="500"
+                max="100000"
+                step="100"
+                v-model.number="o.budget"
+                @change="o.budget = Math.max(500, Math.min(100000, +o.budget))"
+            /></label>
+            <span class="push">{{ o.use === 1 ? '办公' : resolutions[o.res] + ' · ' + scenes[o.use] }}</span>
+          </div>
+          <input
+            type="range"
+            aria-label="预算"
+            min="2000"
+            max="25000"
+            step="100"
+            v-model.number="o.budget"
+            :style="{ '--fill': Math.min(100, Math.max(0, (o.budget - 2000) / 230)) + '%' }"
+          />
+          <div class="row pills" v-if="!s.edit">
+            <button v-for="(t, i) in styles" :class="{ active: o.style === i }" @click="fast(i)">
+              {{ t }}
+            </button>
+          </div>
+          <div class="row" v-else>
+            <small>手选时调整预算不会覆盖清单</small
+            ><button class="text push" @click="compensate">保留可用件并补齐</button>
+          </div>
+        </div>
+        <div class="row">
+          <button @click="back()" :disabled="!s.undo.length" class="text"><RotateCcw />撤销</button
+          ><button @click="back(true)" :disabled="!s.redo.length" class="text"><RotateCw />重做</button
+          ><button
+            v-if="Object.keys(locks).length"
+            class="text push"
+            @click="
+              remember();
+              locks = {};
+              own = {};
+            "
+          >
+            解除全部锁定</button
+          ><small v-else class="push">{{ data.date }} · 渠道未税，非最终售价</small>
+        </div>
+        <div v-if="!s.edit && (o.integrated || o.ddr)" class="lockline">
+          <button v-if="o.integrated" @click="o.integrated = false">仅核显 <X /></button
+          ><button v-if="o.ddr" @click="o.ddr = 0">DDR{{ o.ddr }} <X /></button>
+        </div>
+        <div v-if="!s.edit && (o.modelCPU || o.modelGPU)" class="lockline">
+          <button v-if="o.modelCPU" @click="o.modelCPU = ''">{{ o.modelCPU }} <X /></button
+          ><button
+            v-if="o.modelGPU"
+            @click="
+              o.modelGPU = '';
+              o.gpuMemory = 0;
+            "
+          >
+            {{ o.modelGPU }} {{ o.gpuMemory ? o.gpuMemory + 'GB' : '' }} <X />
+          </button>
+        </div>
+        <div class="lockline" v-if="Object.keys(locks).length">
+          <button
+            v-for="(id, k) in locks"
+            @click="
+              remember();
+              delete locks[k];
+              delete own[k];
+            "
+          >
+            {{ own[k] ? '已有' : '锁定' }} {{ names[k] }} <X />
+          </button>
+        </div>
+        <template v-if="s.edit || result">
+          <div class="costbar">
+            <div>
+              <span>采购参考合计</span><strong>{{ money(amount) }}</strong>
+            </div>
+            <b :class="{ negative: costPercent > 100 }"
+              >{{ amount <= o.budget ? '剩余 ' : '超出 ' }}{{ money(Math.abs(o.budget - amount)) }}</b
+            >
+          </div>
+          <small v-if="Object.values(parts).some((x) => x.custom) || Object.keys(own).length"
+            >个人输入报价优先，已有配件不计费。渠道参考价未税，非最终售价。</small
+          >
+          <div v-if="report.errors.length" class="warning">
+            <div v-for="e in report.errors">{{ e.s }}</div>
+            <button class="text" @click="compensate">保留其他配件，重新选配 <ArrowRight /></button>
+          </div>
+          <div v-else class="guide">{{ reasons }}</div>
+          <details v-if="!s.edit" class="explainPlan">
+            <summary>
+              为什么这样配？<small>{{
+                kitChoices.length ? '还有 ' + kitChoices.length + ' 个取舍' : '查看依据'
+              }}</small>
+            </summary>
+            <p>
+              {{ needs.join(' · ') }}。已比较 {{ front.combos.toLocaleString() }} 个剪枝后的组合，最低可行成本
+              {{ money(minimum) }}。
+            </p>
+            <p v-if="parts.gpu">
+              显卡占采购预算
+              {{ Math.round(((own.gpu ? 0 : parts.gpu.price) / Math.max(1, amount)) * 100) }}%，{{
+                parts.gpu.length
+              }}
+              mm 卡长在 {{ parts.case.limit }} mm 的上限内，理论余量
+              {{ parts.case.limit - parts.gpu.length }} mm，前置冷排等可能占用空间。
+            </p>
+            <p>
+              {{ parts.cpu.socket }} 和 DDR{{ parts.ram.ddr }} 匹配。电源按
+              {{ psNeed(parts.cpu, parts.gpu) }} W 下限筛选。{{ gain }}
+            </p>
+            <button class="otherKit" v-for="[label, row, index] of kitChoices" @click="fast(index)">
+              <div>
+                <b>{{ label }} · {{ money(row.cost) }}</b
+                ><small
+                  >{{ row.parts.cpu.code }} / {{ row.parts.gpu?.code || '核显' }} /
+                  {{ row.parts.ram.capacity }} GB 内存 / {{ row.parts.ssd.gb }} GB 固态</small
+                >
+              </div>
+              <ChevronRight />
+            </button>
+          </details>
+          <div v-for="k in list" class="billrow" :class="{ bad: bad(k) }">
+            <button @click="pick(k)" class="productThumb" :title="'替换' + names[k]">
+              <Part :kind="k" />
+            </button>
+            <div class="desc">
+              <small>{{ names[k] }}</small><button @click="parts[k] ? see(parts[k]) : pick(k)">
+                {{
+                  parts[k]?.title || (k === 'gpu' && parts.cpu?.igpu ? '使用处理器核显' : '选择' + names[k])
+                }}</button
+              ><small v-if="parts[k]">{{ why(k) }}</small>
+            </div>
+            <div v-if="parts[k]" class="val">
+              <b>{{ own[k] ? '已持有' : parts[k].price ? money(parts[k].price) : '缺价' }}</b><button
+                @click="lock(k, true)"
+                :class="{ positive: own[k] }"
+              >
+                {{ own[k] ? '恢复计价' : '标为已有' }}
+              </button>
+            </div>
+            <div class="row ops">
+              <button
+                v-if="parts[k]"
+                :title="locks[k] ? '解锁' : '保留这项'"
+                :aria-label="'锁定' + names[k]"
+                @click="lock(k)"
+              >
+                <Lock class="positive" v-if="locks[k]" /><Unlock v-else /></button
+              ><button @click="pick(k)" class="text">换件</button
+              ><button v-if="s.edit && parts[k]" title="移除" @click="removePart(k)"><X /></button>
+            </div>
+          </div>
+          <div class="row billExtra">
+            <button
+              v-for="k in ['monitor', 'hdd'].filter((x) => !list.includes(x))"
+              @click="pick(k)"
+              class="text"
+            >
+              <Plus />{{ names[k] }}</button
+            ><small class="push">{{ status }}</small>
+          </div>
+          <details open class="rulebox">
+            <summary>
+              装机前检查 ·
+              {{
+                report.errors.length ? '有冲突' : report.missing.length ? '信息待补全' : '已核规则未发现冲突'
+              }}
+            </summary>
+            <p v-if="report.missing.length">待确认　{{ report.missing.join('、') }}</p>
+            <p v-if="parts.cpu?.verified">
+              功耗规划 {{ draw(parts.cpu, parts.gpu) }} W，建议电源 ≥
+              {{ psNeed(parts.cpu, parts.gpu) }} W。按处理器预留、显卡公版功耗与 65 W 其他部件估算。
+            </p>
+            <p v-for="w in report.warnings">{{ w }}</p>
+          </details>
+          <div v-if="performance.fps" class="guide">
+            {{ parts.gpu.chip }} · {{ resolutions[o.res] }} Ultra {{ o.rt ? '光追' : '光栅' }}综合基准
+            {{ performance.fps }} FPS，非本机实测。<button @click="go('rank')" class="text">看天梯</button>
+          </div>
+          <div class="billFoot">
+            <button class="primary" @click="s.panel = 'save'"><Bookmark />保存配置</button
+            ><button class="outline" @click="go('sim')">模拟加预算</button
+            ><button class="outline" @click="s.panel = 'export'"><Download />导出</button
+            ><button class="text" @click="go('check')">体检 {{ report.score }}</button>
+          </div>
+        </template>
+        <div class="blank" v-else>
+          <h3>当前条件下没有可行方案</h3>
+          <p>
+            {{
+              front.reason ||
+              '最省的可行组合也需要 ' +
+                money(front.list[0]?.cost) +
+                '。可减少容量要求、移除独显需求或提高预算。'
+            }}
+          </p>
+          <button v-if="front.list.length" class="primary" @click="o.budget = front.list[0].cost">
+            改用最低可行预算 {{ money(front.list[0].cost) }}
+          </button>
+          <button class="outline" @click="reset">重置条件</button>
+        </div>
+      </section>
+      <aside class="autoSide" v-if="s.page === 'auto'">
+        <button class="goRig" @click="go('build')">
+          <img src="/studio.png" alt="概念机箱示意" /><span><Box />去 3D 工作台</span>
+        </button>
+        <h3>钱花在哪里</h3>
+        <div
+          class="breakdown"
+          v-for="[k, x] of Object.entries(parts).sort((a, b) => b[1].price - a[1].price)"
+        >
+          <div class="row">
+            <span>{{ names[k] }}</span><b class="push">{{ own[k] ? '已有' : money(x.price) }}</b>
+          </div>
+          <div class="bar">
+            <i :style="{ width: (own[k] ? 0 : (x.price / Math.max(1, amount)) * 100) + '%' }" />
+          </div>
+        </div>
+        <div class="rule"></div>
+        <h3>多花两千，值吗？</h3>
+        <p class="fine" v-if="result && choose(front, +o.budget + 2000, o.style)">
+          {{
+            choose(front, +o.budget + 2000, o.style).cost === amount
+              ? '这次加钱不会改变推荐方案。'
+              : '比较当前清单与加预算后的可行方案，逐件查看差价。'
+          }}
+        </p>
+        <button
+          class="more"
+          @click="
+            s.sim = 2000;
+            go('sim');
+          "
+        >
+          试算一次 <ArrowRight />
+        </button>
+      </aside>
+    </div>
+  </div>
+</template>

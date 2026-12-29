@@ -1,0 +1,684 @@
+export const names = {
+  cpu: '处理器',
+  gpu: '显卡',
+  mb: '主板',
+  ram: '内存',
+  ssd: '固态硬盘',
+  psu: '电源',
+  cooler: '散热器',
+  case: '机箱',
+  monitor: '显示器',
+  hdd: '机械硬盘',
+}
+export const cats = Object.keys(names),
+  base = cats.slice(0, 8)
+export const scenes = ['游戏娱乐', '学习办公', '剪辑创作', '本地 AI']
+export const resolutions = ['1080p', '2K', '4K']
+export const initial = {
+  budget: 8000,
+  use: 0,
+  res: 1,
+  monitor: false,
+  wifi: false,
+  black: false,
+  white: false,
+  glass: false,
+  ram: 16,
+  ssd: 1000,
+  vram: 0,
+  platform: '',
+  gpuBrand: '',
+  ban: '',
+  prefer: '',
+  modelGPU: '',
+  gpuMemory: 0,
+  ddr: 0,
+  integrated: false,
+  modelCPU: '',
+  style: 0,
+  fps: 0,
+  rt: false,
+  quiet: false,
+}
+export const money = (v) =>
+  Number.isFinite(v) ? '¥' + v.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—'
+export const gpuSource = 'https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html'
+export const cpuSource = 'https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html'
+export const rawURL = (x) => 'https://diannaobaojia.com/p/' + x.id + '.html'
+export const round = (n) => Math.round(n * 10) / 10
+export const clean = (s) =>
+  String(s || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/英特尔/g, 'intel')
+    .replace(/锐龙|ryzen/g, 'r')
+    .replace(/nvidia|geforce|radeon|intel|amd/g, '')
+    .replace(/[\s()×＊*+。·_:,，.—/\\-]/g, '')
+export function inventory(data, custom = {}) {
+  return data.items.map((row) => {
+    const r = data.rules[row.id],
+      verified = r?.sourceName === row.name
+    let x = {
+      ...row,
+      ...(verified ? r : {}),
+      verified,
+      brand: row.brand.replace(/^Intel .*/, 'Intel').replace(/^AMD .*/, 'AMD') || '未标品牌',
+      channel: row.price,
+      custom: !!custom[row.id],
+    }
+    x.price = x.custom ? custom[x.id] : x.ask ? 0 : row.price
+    x.used = /二手|拆机|冲新|翻新|拆卡/.test(row.name)
+    x.short =
+      x.code && x.cat === 'cpu'
+        ? x.code
+        : x.name
+            .replace(/（.*?）/g, '')
+            .replace(/(双|三)风扇.*$/, '')
+            .replace(/盒包|集显|台式机/g, '')
+            .trim()
+    x.title = (x.short.includes(x.brand) ? '' : x.brand + ' ') + x.short
+    x.key = clean([x.name, x.brand, x.code, x.spec, x.chip, x.socket].join(' '))
+    return x
+  })
+}
+export function matchQuery(x, s) {
+  return s
+    .trim()
+    .split(/\s+/)
+    .every((q) =>
+      /^(amd|intel|nvidia)$/i.test(q)
+        ? q.toLowerCase() === 'nvidia'
+          ? /RTX|GTX/i.test(x.name)
+          : x.brand.toLowerCase() === q.toLowerCase() ||
+            (q.toLowerCase() === 'amd' && /RX\s?\d/i.test(x.name))
+        : x.key.includes(clean(q))
+    )
+}
+export function parseWish(s) {
+  const t = s.replace(/[，。]/g, ' ').toLowerCase(),
+    o = {}
+  const cash = t.match(/(?:预算|大约|大概|^|\s)\s*([1-9]\d*\.?\d*)\s*(千|万|k)(?!屏|游戏|分辨率)/)
+  const direct = t.match(
+    /(?:预算|总价|花|准备|控制在)\D{0,5}(\d{4,5})|(\d{4,5})\s*(?:块|元|左右|以内)|^\s*(\d{4,5})(?![a-z\d])/
+  )
+  if (direct && !/^\s*(?:50[5-9]0|40[6-9]0|90[67]0|30[5-9]0)\s*(?:ti|xt|gre|\d{1,2}\s*g)/.test(t))
+    o.budget = +(direct[1] || direct[2] || direct[3])
+  else if (cash && !['2k', '4k'].includes(cash[1] + cash[2]))
+    o.budget = +cash[1] * (cash[2] === '万' ? 10000 : 1000)
+  else if (/一万|八千|六千|五千|三千/.test(t))
+    o.budget = /一万/.test(t)
+      ? 10000
+      : /八千/.test(t)
+        ? 8000
+        : /六千/.test(t)
+          ? 6000
+          : /五千/.test(t)
+            ? 5000
+            : 3000
+  const main = t.split(/偶尔|兼顾|其次|有时/)[0]
+  const uses = [
+    /游戏|3a|黑神话|永劫|lol|瓦罗兰特|cs2|高帧|吃鸡|三角洲|电竞|fps/,
+    /办公|学习|上网课|写代码|上网|编程|文档/,
+    /剪辑|剪片|渲染|建模|影视|创作|剪视频|设计|blender|premiere|ps\b/,
+    /ai|模型|大语言|推理|深度学习|机器学习|stable diffusion|训练/,
+  ]
+  let u = uses.findIndex((x) => x.test(main))
+  if (u >= 0) o.use = u
+  if (/1080|(?:^|\D)[24]k|1440|2160/.test(t))
+    o.res = /(?:^|\D)4k|2160/.test(t) ? 2 : /(?:^|\D)2k|1440/.test(t) ? 1 : 0
+  if (/显示器|屏幕|只要主机|仅主机/.test(t))
+    o.monitor = !/不.{0,4}(屏幕|显示器)|已有.{0,3}显示器|只要主机|仅主机/.test(t)
+  if (/wi-?fi|无线|蓝牙/.test(t)) o.wifi = !/不要无线|不需.*wifi/.test(t)
+  if (/白色|纯白|全白/.test(t)) o.white = true
+  if (/黑色/.test(t)) {
+    o.white = false
+    o.glass = false
+    o.black = true
+  }
+  if (o.white) o.black = false
+  if (/海景/.test(t)) {
+    o.glass = true
+    if (!/黑色/.test(t)) {
+      o.white = true
+      o.black = false
+    }
+  }
+  if (/安静|静音|噪音|低功耗/.test(t)) o.quiet = true
+  if (/光追/.test(t)) o.rt = !/不开光追/.test(t)
+  if (/英特尔|intel|锐龙|amd|am5/i.test(t))
+    o.platform = /intel|英特尔/i.test(t) ? 'Intel' : /am5/.test(t) ? 'AM5' : 'AMD'
+  if (/英伟达|n卡|nvidia|cuda/.test(t)) o.gpuBrand = 'RTX'
+  if (/a卡/.test(t)) o.gpuBrand = 'RX'
+  const disk = t.match(/(?:^|\D)([124])\s*t(?:b|\b|固态|硬盘)/),
+    m = t.match(/(?:内存|ram)\s*(16|32|64)\s*g|(16|32|64)\s*g(?:b)?\s*内存/),
+    v = t.match(/显存\s*(8|12|16)\s*g|(8|12|16)\s*g(?:b)?\s*显存/),
+    fps = t.match(/(\d{2,3})\s*(帧|fps)/)
+  if (disk) o.ssd = +disk[1] * 1000
+  if (m) o.ram = +(m[1] || m[2])
+  if (v) o.vram = +(v[1] || v[2])
+  if (fps) o.fps = +fps[1]
+  if (/性价比|省钱/.test(t)) o.style = 1
+  if (/性能优先/.test(t)) o.style = 2
+  if (/升级空间/.test(t)) o.style = 3
+  if (/ddr\s*[45]/.test(t)) o.ddr = +t.match(/ddr\s*([45])/)[1]
+  const bare = t.match(
+    /(?:^|\s|\+)(50[5-9]0|40[6-9]0|90[67]0|30[5-9]0)\s*(ti|xtx|xt|gre|super)?(?=\s*(?:\d{1,2}\s*g|显卡|\+|$))/
+  )
+  const wantGPU =
+    t.match(
+      /(?:rtx|rx|gtx)\s*[- ]?(\d{4})\s*(ti|xtx|xt|gre|super)?|(?:要|配|选|用|显卡|锁定|上|换成)\s*(50[5-9]0|40[6-9]0|90[67]0|30[5-9]0)\s*(ti|xtx|xt|gre|super)?/i
+    ) || bare
+  if (wantGPU) {
+    const n = wantGPU[1] || wantGPU[3],
+      suffix = wantGPU[2] || wantGPU[4]
+    const core =
+      (t.includes('gtx') ? 'GTX ' : n[0] === '9' || wantGPU[0].includes('rx') ? 'RX ' : 'RTX ') +
+      n +
+      (suffix ? ' ' + (suffix === 'ti' ? 'Ti' : suffix.toUpperCase()) : '')
+    o.modelGPU = core
+    o.integrated = false
+    const size = t
+      .slice(wantGPU.index + wantGPU[0].length)
+      .match(/^\s*[-/（(]?\s*(6|8|12|16|20|24|32)\s*g(?:b)?(?!\s*内存)/)
+    o.gpuMemory = size ? +size[1] : 0
+    if (t.match(/amd\s*(显卡|rx)/)) o.platform = ''
+  }
+  const wantCPU = t.match(
+    /(?:i[3579]|r[3579]|ryzen\s?[3579]|锐龙\s?[3579])\s*[- ]?(\d{4,5}(?:x3d|gt|kf|k|x|f|g)?)|(?:^|\D)(\d{4,5}(?:x3d|kf|x|f))(?=\s|[，。+]|$|[\u4e00-\u9fff])/i
+  )
+  if (wantCPU) o.modelCPU = (wantCPU[1] || wantCPU[2]).toUpperCase()
+  if (/(?:不要|不需要|不用|去掉)独显|核显办公/.test(t)) {
+    o.use = 1
+    o.gpuBrand = ''
+    o.modelGPU = ''
+    o.gpuMemory = 0
+    o.integrated = true
+    o.fps = 0
+    o.vram = 0
+  }
+  if (/(?:笔记本|轻薄本|游戏本)/.test(t)) o.unsupported = '当前只支持台式主机，不能以台式机参数代替笔记本。'
+  return o
+}
+export const rates = (g, o) => (o.rt ? g?.rt : g?.fps)?.[o.res] || 0
+export const draw = (a, g) => (a?.watts || 0) + (g?.watts || 0) + 65
+export const psNeed = (a, g) => Math.max(g?.power || 0, Math.ceil((draw(a, g) * 1.25) / 50) * 50)
+const v = (x, y) => x?.verified && y?.verified
+export function conflicts(c, o = {}) {
+  const { cpu: a, gpu: g, mb: m, ram: r, case: b, psu: p, cooler: h, monitor: l } = c
+  const errors = [],
+    warnings = [],
+    missing = []
+  function fail(keys, s) {
+    errors.push({ keys, s })
+  }
+  for (let k of [...base, ...(o.monitor ? ['monitor'] : [])]) {
+    if (!c[k] && !(k === 'gpu' && a?.igpu)) missing.push(names[k])
+  }
+  for (const x of Object.values(c).filter(Boolean)) {
+    if (!x.verified) warnings.push(names[x.cat] + '仅有报价，需人工核对 ' + x.name)
+    if (x.used) warnings.push('包含二手或拆机件，核对成色和保修。')
+  }
+  if (v(a, m) && a.socket !== m.socket)
+    fail(['cpu', 'mb'], a.socket + ' 处理器无法装入 ' + m.socket + ' 主板。')
+  if (v(r, m) && r.ddr !== m.ddr) fail(['mb', 'ram'], 'DDR' + r.ddr + ' 内存与 DDR' + m.ddr + ' 插槽不匹配。')
+  if (v(m, b) && m.size === 'ATX' && b.size === 'MATX')
+    fail(['mb', 'case'], 'ATX 大板超出这款机箱的主板规格。')
+  if (v(g, b) && g.length > b.limit)
+    fail(
+      ['gpu', 'case'],
+      '显卡长 ' + g.length + ' mm，机箱限长 ' + b.limit + ' mm，超出 ' + (g.length - b.limit) + ' mm。'
+    )
+  if (v(h, b) && h.height > b.height)
+    fail(['cooler', 'case'], '散热塔高 ' + h.height + ' mm，机箱限高 ' + b.height + ' mm。')
+  if (p?.verified && a?.verified && (!g || g.verified) && p.power < psNeed(a, g))
+    fail(
+      ['psu', 'gpu', 'cpu'],
+      '电源 ' + p.power + ' W 低于本方案建议 ' + psNeed(a, g) + ' W，需更换或重新核算。'
+    )
+  if (v(a, h) && a.watts > h.cooling * 55 + 95)
+    warnings.push('处理器功耗预留较高，建议升级散热并确认功耗墙。')
+  if (v(a, m) && a.watts > boardMax(m)) warnings.push('高负载供电余量需复核，优先选择更高规格的供电。')
+  if (v(p, g) && g.pins === '16-pin' && !p.modern)
+    warnings.push('需核对原生 16-pin 线材或随卡转接线及独立供电线数量。')
+  if (g?.pins?.includes('3 ×')) warnings.push('需要三个 8-pin，逐一确认电源线材与接口数量。')
+  if (!g && a?.verified && !a.igpu) fail(['cpu', 'gpu'], '处理器没有核显，必须配独立显卡才有正常视频输出。')
+  if (g && b && v(g, b) && b.limit >= g.length && b.limit - g.length <= 15)
+    warnings.push('显卡与机箱标称余量只有 ' + (b.limit - g.length) + ' mm，请确认风扇及前置冷排位置。')
+  if (o.wifi && m?.verified && !m.wifi) fail(['mb'], '当前主板没有满足内置 Wi-Fi 要求。')
+  if (o.black && b?.verified && b.white) fail(['case'], '机箱不符合黑色要求。')
+  if (o.white && b?.verified && !b.white) fail(['case'], '机箱不符合指定的白色外观。')
+  if (o.glass && b?.verified && b.style !== 'glass') fail(['case'], '机箱不符合海景房要求。')
+  if (r?.verified && r.capacity < o.ram) fail(['ram'], '内存低于要求的 ' + o.ram + ' GB。')
+  if (c.ssd?.verified && c.ssd.gb < o.ssd) fail(['ssd'], '硬盘低于要求的 ' + o.ssd + ' GB。')
+  if (o.platform && a?.verified && a.brand !== o.platform && a.socket !== o.platform)
+    fail(['cpu'], '处理器不符合指定平台。')
+  if (o.integrated && g) fail(['gpu'], '指定只用核显，请移除独立显卡。')
+  if (o.gpuMemory && g?.vram !== o.gpuMemory) fail(['gpu'], '显存容量与指定显卡版本不符。')
+  if (o.ddr && r?.ddr !== o.ddr) fail(['ram'], '不符合指定内存代际。')
+  if (o.modelGPU && g?.verified && g.chip !== o.modelGPU) fail(['gpu'], '与指定的显卡核心不符。')
+  if (o.modelCPU && a?.verified && a.code.split(/[- ]/).pop().toUpperCase() !== o.modelCPU)
+    fail(['cpu'], '与指定的处理器不符。')
+  if (o.gpuBrand && g?.verified && !g.chip.startsWith(o.gpuBrand)) fail(['gpu'], '显卡系列不符。')
+  if (o.vram && (!g || (g.verified && g.vram < o.vram))) fail(['gpu'], '显存不满足 ' + o.vram + ' GB 要求。')
+  if (o.fps && rates(g, o) < o.fps) fail(['gpu'], '没有达到所选综合帧率门槛的依据。')
+  if (o.monitor && l?.verified && l.res !== o.res) warnings.push('显示器与目标分辨率不一致。')
+  if (v(a, m)) warnings.push('装机前核对主板 CPU 支持列表和 BIOS 版本、内存兼容表、散热扣具与机箱风扇。')
+  if (g) warnings.push('还需确认插槽厚度、侧板线材净距和电源接头。')
+  return { errors, warnings, missing }
+}
+export const cost = (x, own = {}) =>
+  Object.entries(x).reduce((s, [k, r]) => s + (r && own[k] !== r.id ? r.price : 0), 0)
+const boardMax = (m) => [0, 155, 205, 260][m?.boardClass] || 0
+const cap = (n) => Math.min(1, Math.max(0, n))
+export function benefit(c, o) {
+  const a = c.cpu,
+    g = c.gpu,
+    m = c.mb
+  const fps = rates(g, o),
+    game = a?.game || 0,
+    multi = a?.multi || 0
+  const raster = g ? (fps ? Math.sqrt(fps / [166.9, 128.3, 77.4][o.res]) * 100 : 0) : 0
+  const ai = cap((g?.vram || 0) / 16) * 75 + 0.25 * raster
+  const render = multi * 0.57 + raster * 0.23 + cap((g?.vram || 0) / 16) * 20
+  const daily = Math.min(85, game * 1.6) + Math.min(15, multi * 0.55)
+  const main = [raster * 0.72 + game * 0.28, daily, render, ai * 0.85 + multi * 0.15][o.use]
+  const mem = cap((c.ram?.capacity || 0) / (o.use === 1 ? 16 : 32)),
+    disk = cap((c.ssd?.gb || 0) / (o.use === 1 ? 1000 : 2000))
+  const platform = (m?.socket === 'AM5' ? 4 : 0) + (m?.wifi ? 1.2 : 0) + (m?.boardClass || 0) * 0.6
+  return {
+    score: round(main * 0.78 + mem * 11 + disk * 5 + platform * 0.8),
+    fps,
+    game,
+    multi,
+    mem,
+    disk,
+    platform,
+  }
+}
+// Keep only non-dominated candidates. Monotonic constraints are resolved before each merge.
+function skyline(list) {
+  list.sort((a, b) => a.cost - b.cost || b.u - a.u)
+  let peak = -Infinity
+  const ok = []
+  for (const x of list)
+    if (x.u > peak + 1e-7) {
+      peak = x.u
+      ok.push(x)
+    }
+  return ok
+}
+export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
+  const groups = {},
+    expense = (x) => (!x || own[x.cat] === x.id || reuse[x.cat] === x.id ? 0 : x.price)
+  const pref = (x) => (!x ? 0 : (o.prefer === x.brand ? 1 : 0) + (o.white && x.white ? 0.75 : 0))
+  const valid = (key, fn = () => true) =>
+    items.filter(
+      (x) =>
+        x.cat === key &&
+        x.verified &&
+        (!locks[key] ? x.auto !== false && !x.used && x.brand !== o.ban : locks[key] === x.id) &&
+        (x.price > 0 || own[key] === x.id) &&
+        fn(x)
+    )
+  groups.cpu = valid(
+    'cpu',
+    (x) =>
+      (!o.integrated || x.igpu) &&
+      (!o.platform || x.brand === o.platform || x.socket === o.platform) &&
+      (!o.modelCPU || x.code.split(/[- ]/).pop().toUpperCase() === o.modelCPU)
+  )
+  groups.mb = valid('mb', (x) => !o.wifi || x.wifi)
+  groups.ram = valid('ram', (x) => (!o.ddr || x.ddr === o.ddr) && x.capacity >= o.ram)
+  groups.ssd = valid('ssd', (x) => x.gb >= o.ssd)
+  groups.cooler = valid('cooler')
+  groups.case = valid(
+    'case',
+    (x) => (!o.black || !x.white) && (!o.white || x.white) && (!o.glass || x.style === 'glass')
+  )
+  groups.psu = valid('psu')
+  groups.gpu = valid(
+    'gpu',
+    (g) =>
+      (!o.gpuMemory || o.gpuMemory === g.vram) &&
+      (!o.modelGPU || g.chip === o.modelGPU) &&
+      (!o.gpuBrand || g.chip.startsWith(o.gpuBrand)) &&
+      g.vram >= o.vram &&
+      rates(g, o) >= o.fps
+  )
+  groups.monitor =
+    o.monitor || locks.monitor ? valid('monitor', (x) => !o.monitor || x.res === o.res) : [null]
+  if (o.integrated && locks.gpu) return { list: [], reason: '核显模式与锁定的独显冲突，请解除其中一项。' }
+  if (o.integrated && (o.fps || o.vram || o.gpuBrand))
+    return { list: [], reason: '核显模式无法同时满足独立显卡的条件。' }
+  if (o.integrated) groups.gpu = [null]
+  if (o.use === 1 && !locks.gpu && !o.gpuBrand && !o.modelGPU && !o.vram && !o.fps)
+    groups.gpu = groups.cpu.some((a) => a.igpu) ? [null] : groups.gpu
+  if (locks.hdd) groups.hdd = items.filter((x) => x.cat === 'hdd' && x.id === locks.hdd && x.price)
+  for (let [k, rows] of Object.entries(groups))
+    if (!rows.length)
+      return {
+        list: [],
+        reason:
+          names[k] +
+          (k === 'gpu' && o.modelGPU
+            ? ' ' + o.modelGPU + (o.gpuMemory ? ' ' + o.gpuMemory + ' GB' : '')
+            : k === 'cpu' && o.modelCPU
+              ? ' ' + o.modelCPU
+              : '') +
+          '没有符合条件的已核对选项。请放宽要求或解除锁定。',
+      }
+  const pack = (k, x, u) => ({ parts: { [k]: x }, cost: expense(x), u: u + pref(x) })
+  function join(a, b) {
+    const rows = []
+    for (const x of a)
+      for (const y of b) rows.push({ cost: x.cost + y.cost, u: x.u + y.u, parts: { ...x.parts, ...y.parts } })
+    return skyline(rows)
+  }
+  const mem = groups.ram.map((x) =>
+    pack('ram', x, 11 * cap(x.capacity / (o.use === 1 ? 16 : 32)) + (x.kit ? 0.5 : 0))
+  )
+  const storage = skyline(groups.ssd.map((x) => pack('ssd', x, 5 * cap(x.gb / (o.use === 1 ? 1000 : 2000)))))
+  let misc = join(storage, skyline(groups.monitor.map((x) => pack('monitor', x, 0))))
+  if (groups.hdd)
+    misc = join(
+      misc,
+      groups.hdd.map((x) => pack('hdd', x, 0))
+    )
+  const basis = new Map(),
+    cool = new Map(),
+    power = new Map(),
+    cases = new Map()
+  function boards(a, size) {
+    const key = a.socket + size + '-' + a.watts
+    if (!basis.has(key)) {
+      const rows = []
+      for (const m of groups.mb) {
+        if (a.socket !== m.socket || a.watts > boardMax(m) || (size === 'MATX' && m.size === 'ATX')) continue
+        const merit = benefit({ mb: m }, o).platform * (o.style === 3 ? 2.5 : 0.8)
+        for (const r of mem)
+          if (r.parts.ram.ddr === m.ddr)
+            rows.push({
+              cost: r.cost + expense(m),
+              u: r.u + merit + pref(m),
+              parts: { mb: m, ram: r.parts.ram },
+            })
+      }
+      basis.set(key, skyline(rows))
+    }
+    return basis.get(key)
+  }
+  const all = []
+  let combos = 0
+  for (const a of groups.cpu)
+    for (const g of groups.gpu) {
+      if (!g && !a.igpu) continue
+      const need = psNeed(a, g),
+        modern = g?.pins === '16-pin' || g?.pins?.includes('3 ×')
+      const pkey = need + ':' + modern
+      if (!power.has(pkey))
+        power.set(
+          pkey,
+          skyline(
+            groups.psu
+              .filter((x) => x.power >= need && (!modern || x.modern))
+              .map((x) => pack('psu', x, o.style === 3 ? x.power / 400 : 0))
+          )
+        )
+      const supplies = power.get(pkey)
+      if (!supplies.length) continue
+      const ckey = [a.socket, a.watts, g?.length || 0].join('-')
+      if (!cases.has(ckey)) {
+        const sides = []
+        for (const b of groups.case) {
+          if (g && g.length > b.limit) continue
+          const parts = boards(a, b.size)
+          if (!parts.length) continue
+          const ckey2 = a.watts + '-' + b.height
+          if (!cool.has(ckey2))
+            cool.set(
+              ckey2,
+              skyline(
+                groups.cooler
+                  .filter((x) => x.height <= b.height && a.watts <= x.cooling * 55 + 95)
+                  .map((x) => pack('cooler', x, o.quiet ? x.cooling * 0.65 : 0))
+              )
+            )
+          for (const v of join(parts, cool.get(ckey2)))
+            sides.push({ parts: { ...v.parts, case: b }, u: v.u + pref(b), cost: v.cost + expense(b) })
+        }
+        cases.set(ckey, skyline(sides))
+      }
+      const b = cases.get(ckey)
+      if (!b.length) continue
+      const util = benefit({ cpu: a, gpu: g }, o).score + pref(a) + pref(g) - (o.quiet ? draw(a, g) / 55 : 0)
+      const fixed = expense(a) + expense(g)
+      for (const combo of join(join(b, supplies), misc)) {
+        combos++
+        const parts = { ...combo.parts, cpu: a, gpu: g }
+        for (const k of Object.keys(parts)) if (!parts[k]) delete parts[k]
+        all.push({ parts, cost: combo.cost + fixed, u: combo.u + util })
+      }
+    }
+  return {
+    list: skyline(all),
+    combos,
+    reason: !combos ? '没有同时满足接口、供电、空间及锁定条件的组合。试试解锁配件或放宽品牌限制。' : '',
+  }
+}
+export function choose(f, budget, mode = 0) {
+  if (!f?.list?.length || !Number.isFinite(+budget) || budget <= 0) return null
+  const viable = f.list.filter((x) => x.cost <= budget)
+  if (!viable.length) return null
+  const best = viable.at(-1),
+    loss = [1.5, 9, 0, 1][mode] ?? 1.5
+  return viable.find((x) => x.u >= best.u - loss)
+}
+
+// Only matched rows with sufficient metadata contribute to the known part of a score.
+export function assess(c, o, quoted = 0, own = {}, best = null) {
+  const check = conflicts(c, o),
+    amount = cost(c, own),
+    b = benefit(c, o)
+  const need = base
+    .filter((k) => k !== 'gpu' || !c.cpu?.igpu || o.use !== 1 || c.gpu)
+    .concat(o.monitor ? ['monitor'] : [])
+  const missing = need.filter((k) => !c[k] || !c[k].verified || (!c[k].price && own[k] !== c[k].id))
+  const complete = !missing.length
+  const paid = quoted > 0 ? quoted : amount
+  const rows = []
+  function item(label, max, ready, value, why) {
+    rows.push({ label, max, value: ready ? Math.round(cap(value) * max) : null, why })
+  }
+  const full = (...ks) => ks.every((k) => !missing.includes(k))
+  const fit =
+    o.use === 1
+      ? cap(b.game / 48)
+      : o.use === 2
+        ? cap(b.multi / 54) * 0.65 + cap((c.gpu?.vram || 0) / 12) * 0.35
+        : o.use === 3
+          ? cap((c.gpu?.vram || 0) / 16)
+          : cap(b.fps / (o.fps || 60))
+  item(
+    '用途匹配',
+    25,
+    full('cpu', 'gpu', 'ram') && (o.use !== 0 || b.fps > 0),
+    fit * 0.8 + b.mem * 0.2,
+    '按所选用途的目标能力与内存容量估计'
+  )
+  item(
+    '预算与价格',
+    25,
+    complete && amount > 0,
+    Math.min(cap(o.budget / paid), cap(amount / paid)) *
+      (best ? Math.min(1, (b.score || 1) / (benefit(best.parts, o).score || 1)) : 1),
+    '与预算、有效报价合计及可行备选比较，不含服务费'
+  )
+  item(
+    '搭配均衡',
+    15,
+    full('cpu', 'gpu', 'mb', 'ssd'),
+    b.disk * 0.3 + 0.35 * cap(boardMax(c.mb) / c.cpu?.watts) + 0.35 * cap(b.game / (c.gpu?.vram * 4 || 32)),
+    '查看平台余量、容量和处理器分档'
+  )
+  item(
+    '规格适配',
+    15,
+    complete || check.errors.length,
+    !check.errors.length ? 1 : 0,
+    '只覆盖已建规则，仍需人工确认线材、扣具与 BIOS'
+  )
+  item(
+    '散热供电',
+    10,
+    full('cooler', 'psu', 'cpu', 'gpu'),
+    0.5 * cap((c.cooler?.cooling * 55 + 95) / c.cpu?.watts) + 0.5 * cap(c.psu?.power / psNeed(c.cpu, c.gpu)),
+    '采用保守功耗预留值，非实测'
+  )
+  item(
+    '扩展余量',
+    5,
+    full('mb', 'psu', 'cpu', 'gpu'),
+    cap((b.platform + 1) / 7) * 0.6 + cap((c.psu?.power - psNeed(c.cpu, c.gpu)) / 150) * 0.4,
+    '主板平台分档及电源余量'
+  )
+  item(
+    '外观与偏好',
+    5,
+    full('case', 'mb', 'cpu', 'gpu'),
+    (!o.white || c.case?.white) && (!o.glass || c.case?.style === 'glass') && (!o.wifi || c.mb?.wifi)
+      ? o.quiet
+        ? cap(350 / draw(c.cpu, c.gpu))
+        : 1
+      : 0,
+    '只核对已填写偏好，低功耗作为静音潜力参考'
+  )
+  let low = rows.reduce((s, x) => s + (x.value || 0), 0),
+    unclear = rows.reduce((s, x) => s + (x.value == null ? x.max : 0), 0)
+  return {
+    ...check,
+    missing,
+    amount,
+    b,
+    rows,
+    low,
+    high: low + unclear,
+    score: check.errors.length ? '需调整' : unclear ? low + '–' + (low + unclear) : String(low),
+    complete,
+  }
+}
+export function suggest(line, list) {
+  const s = clean(line).replace(/(\d+)gb/g, '$1g')
+  if (!s) return []
+  const direct = line.match(/diannaobaojia\.com\/p\/([a-z]+-[a-z0-9]+)\.html/i)
+  if (direct) {
+    const item = list.find((x) => x.id === direct[1])
+    return item ? [{ r: item, score: 999, exact: true }] : []
+  }
+  const forced = [
+    ['cpu', /cpu|处理器|锐龙|^i[3579]|^r[3579]/i],
+    ['mb', /主板|^mb|b[568]\d0m|h610|z790/i],
+    ['gpu', /显卡|^gpu|rtx|gtx|rx\d/i],
+    ['psu', /电源|^psu|\d{3}w/i],
+    ['ssd', /ssd|固态|硬盘|nvme/i],
+    ['ram', /内存|ddr|^ram/i],
+    ['cooler', /散热|水冷|风冷/],
+    ['case', /机箱|海景房/],
+    ['monitor', /显示器|屏幕/],
+  ].find((z) => z[1].test(line))?.[0]
+  const matched = []
+  for (const r of list) {
+    if (forced && r.cat !== forced) continue
+    const n = clean(r.name).replace(/(\d+)gb/g, '$1g'),
+      code = clean(r.code).replace(/gb$/, 'g')
+    let score = 0,
+      exact = false
+    const boardSKU = r.cat === 'gpu' && r.name.match(/(?:DUAL|PRIME|TUF|ATS)-(?:RTX|RX)[A-Za-z0-9-]+/i)?.[0]
+    if (
+      n.length > 3 &&
+      s.includes(n) &&
+      !(r.cat === 'cpu' && /[0-9]$/.test(n) && new RegExp(n + '[fkxt0-9]').test(s))
+    ) {
+      score = 300 + n.length
+      exact = true
+    } else if (boardSKU && s.includes(clean(boardSKU)) && s.includes(clean(r.brand))) {
+      score = 240 + boardSKU.length
+      exact = true
+    } else if (code && r.cat === 'cpu' && s.includes(code) && !s.match(new RegExp(code + '[fkx]'))) {
+      score = 180 + code.length
+      exact = true
+    } else {
+      const digits = s.match(/\d{3,5}[afxk]?/g) || []
+      const model = digits.some((x) => r.key.includes(x))
+      if (!model && !s.includes(clean(r.brand)) && !s.includes(n)) continue
+      score = model ? 30 : 0
+      if (s.includes(clean(r.brand))) score += 20
+      if (code && s.includes(code)) score += 50
+      const terms = s.match(/[a-z]{2,}|[\u4e00-\u9fff]{2,4}|\d{1,4}[gtw]/g) || []
+      for (const q of terms) if (n.includes(q)) score += 8
+      for (let i = 0; i < s.length - 2; i++) if (n.includes(s.slice(i, i + 3))) score += 2
+    }
+    if (score > 15) matched.push({ r, score, exact })
+  }
+  return matched.sort((a, b) => b.score - a.score || +b.r.verified - +a.r.verified).slice(0, 6)
+}
+export function med(arr) {
+  const x = arr.slice().sort((a, b) => a - b)
+  return x.length ? (x[Math.floor(x.length / 2)] + x[Math.floor((x.length - 1) / 2)]) / 2 : null
+}
+export function trend(arr) {
+  const values = arr.map((x) => x[1]),
+    cur = values.at(-1)
+  if (!arr.length) return null
+  const percentile = Math.round((values.filter((y) => y < cur).length * 100) / values.length)
+  const low = Math.min(...values),
+    high = Math.max(...values)
+  return {
+    cur,
+    mid: med(values),
+    low,
+    high,
+    percentile,
+    advice:
+      arr.length < 7
+        ? '记录尚少，先核对零售价'
+        : high === low
+          ? '观察期报价持平'
+          : cur === low
+            ? '处于记录低点'
+            : percentile > 75
+              ? '处于相对高位'
+              : percentile <= 25
+                ? '低于多数历史报价'
+                : '接近常见区间',
+  }
+}
+// Backtest only the past at each origin, use the previous price as a naive baseline.
+export function forecast(arr, horizon = 7) {
+  if (arr.length < 20) return null
+  const day = (d) => Date.parse(d) / 86400000
+  const mapped = new Map(arr.map(([d, v]) => [day(d), v]))
+  const errs = [],
+    naive = []
+  for (let i = 6; i < arr.length; i++) {
+    const truth = mapped.get(day(arr[i][0]) + horizon)
+    if (truth == null) continue
+    const guess = med(arr.slice(i - 6, i + 1).map((z) => z[1]))
+    errs.push(Math.abs(guess - truth))
+    naive.push(Math.abs(arr[i][1] - truth))
+  }
+  if (errs.length < 8) return null
+  const mean = (a) => round(a.reduce((s, x) => s + x, 0) / a.length)
+  const mae = mean(errs),
+    base = mean(naive)
+  const delta = errs.sort((a, b) => a - b)[Math.ceil(errs.length * 0.9) - 1]
+  const point = med(arr.slice(-7).map((x) => x[1]))
+  return { n: errs.length, mae, base, point, delta, ok: mae < base && delta > 0 }
+}
+export function unionHistory(keys, hist) {
+  if (!keys.length) return []
+  const maps = keys.map((k) => new Map(hist[k] || []))
+  return [...maps[0].keys()]
+    .filter((d) => maps.every((m) => m.has(d)))
+    .sort()
+    .map((d) => [d, round(maps.reduce((s, m) => s + m.get(d), 0))])
+}

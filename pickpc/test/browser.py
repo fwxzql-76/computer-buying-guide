@@ -1,0 +1,305 @@
+"""Self-contained browser tests. Creates a fresh profile and empty temporary DB."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def checks(page, root, t):
+    errors = []
+    count = 0
+
+    def verify(test, desc):
+        nonlocal count
+        if not test:
+            raise AssertionError(desc)
+        count += 1
+        print(count, desc, flush=True)
+
+    def click(n):
+        page.get_by_role("button", name=n, exact=True).first.click()
+
+    def loc(q):
+        return page.locator(q)
+
+    def response(r):
+        if r.status >= 400:
+            errors.append(("http", r.status, r.url))
+
+    page.on("pageerror", lambda e: errors.append(("script", str(e)[:120])))
+    page.on("response", response)
+    page.on("console", lambda m: errors.append(("console", m.text[:120])) if m.type == "error" else None)
+    page.route(
+        "**/*", lambda r: r.continue_() if r.request.url.startswith((root, "blob:", "data:")) else r.abort()
+    )
+
+    def nav(k):
+        page.goto(root + "#" + k)
+        page.wait_for_timeout(320)
+
+    def close():
+        loc('dialog [aria-label="关闭"]').click()
+        expect(loc("dialog")).to_have_count(0)
+
+    def save(title):
+        click("保存配置")
+        loc("dialog input").fill(title)
+        loc("dialog button.primary").click()
+        expect(loc("dialog")).to_have_count(0)
+        page.wait_for_timeout(540)
+
+    def amount():
+        return int(re.sub(r"[^\d]", "", loc(".bill .costbar strong").inner_text()))
+
+    try:
+        page.goto(root)
+        expect(loc(".wish")).to_be_visible()
+        verify(loc(".watch").count() == 4, "首页有真实行情入口")
+        page.get_by_label("补充需求").fill("8000 元 2K 游戏 白色海景房 32GB内存")
+        click("生成配置")
+        expect(loc(".bill .costbar")).to_be_visible()
+        verify(
+            0 < amount() <= 8000
+            and "AP202" in loc(".bill").inner_text()
+            or "GT502" in loc(".bill").inner_text(),
+            "需求约束与合价",
+        )
+        expect(loc(".rig canvas")).to_have_count(1, timeout=16000)
+        click("拆解主机")
+        click("合上侧板")
+        verify(
+            loc("canvas").evaluate("e=>e.width>270") and "重新组装" in loc(".rigCtl").first.inner_text(),
+            "WebGL 拆解与侧板",
+        )
+        save("验收 A")
+        old = amount()
+        loc(".billrow").nth(1).get_by_text("标为已有").click()
+        verify(amount() < old and "已持有" in loc(".bill").inner_text(), "复用显卡扣款")
+        click("撤销")
+        verify(amount() == old, "撤销还原")
+        click("导出")
+        with page.expect_download() as got:
+            click("分享 JSON")
+        js = Path(got.value.path()).read_bytes()
+        verify(len(json.loads(js)["items"]) == 8, "导出完整配置")
+        click("导出")
+        with page.expect_download() as got:
+            click("长图 PNG")
+        verify(Path(got.value.path()).read_bytes()[:4] == b"\x89PNG", "生成长图")
+        click("导出")
+        with page.expect_download() as book:
+            click("Excel 表格")
+        import openpyxl
+
+        file_path = t / "export-test.xlsx"
+        book.value.save_as(file_path)
+        wt = openpyxl.load_workbook(file_path, read_only=True, data_only=False)
+        ws = wt.active
+        cells = list(ws.values)
+        verify(
+            cells[-3][4] == "=SUM(E2:E9)" and sum(e[4] for e in cells[1:-3]) == old, "Excel 行数、金额与公式"
+        )
+        wt.close()
+        nav("check")
+        loc("input[type=file]").set_input_files(file_path)
+        expect(loc(".model select")).to_have_count(8)
+        verify(all(x.input_value() for x in loc(".model select").all()), "真实表格回导")
+        nav("build")
+        expect(loc(".bill .costbar")).to_be_visible()
+        click("模拟加预算")
+        verify("实际" in loc(".simgrid").inner_text() or "省下" in loc(".simgrid").inner_text(), "增量分析")
+        click("历史回放")
+        verify(loc(".graph").count() > 0, "整机历史交集")
+        click("持有成本")
+        verify("每天" in loc("main").inner_text(), "持有成本")
+        click("现在买还是等")
+        verify("平衡点" in loc("main").inner_text(), "等待成本")
+        nav("check")
+        click("试一份完整报价")
+        verify(len([x for x in loc(".model select").all() if x.input_value()]) == 8, "完整报价自动匹配八项")
+        verify("需调整" not in loc(".grade").inner_text(), "独立评估报价，不串工作台外观要求")
+        click("试试模糊报价")
+        verify(any(not i.input_value() for i in loc(".model select").all()), "模糊报价留空")
+        loc(".drop textarea").fill("CPU i5-12400F，主板 华硕PRIME B650M-K (D5)，总价 7999 元")
+        click("识别型号")
+        verify("LGA1700" in loc(".warning").first.inner_text(), "单行混合报价识别冲突")
+        nav("auto")
+        click("重置")
+        page.get_by_label("调整预算金额").fill("500")
+        expect(loc(".blank")).to_be_visible()
+        verify("当前条件下没有" in loc(".blank").inner_text(), "预算不足提示")
+        click("重置")
+        save("验收 B")
+        nav("saved")
+        verify("版本对照" in loc("main").inner_text(), "双版本对照")
+        page.reload()
+        expect(page.get_by_text("验收 A", exact=True).first).to_be_visible()
+        verify(page.get_by_text("验收 B", exact=True).count() > 0, "刷新后版本仍在")
+        loc("input[type=file]").set_input_files(
+            {"name": "recipe.json", "mimeType": "application/json", "buffer": js}
+        )
+        expect(loc(".billrow").first).to_be_visible()
+        verify(
+            "AP202" in loc(".bill").inner_text() or "GT502" in loc(".bill").inner_text(), "分享配置可重新导入"
+        )
+        nav("parts")
+        loc('.catalogrow button[title="收藏"]').first.click()
+        for i in [0, 1]:
+            loc('.catalogrow button[title="加入对比"]').nth(i).click()
+        loc(".floatcompare button").first.click()
+        verify(loc("dialog table thead th").count() == 3, "两件硬件参数对比")
+        close()
+        nav("market")
+        loc(".markethead button.product").click()
+        verify(loc("dialog .graph").count() == 1, "单品价格历史")
+        loc("dialog input[type=number]").first.fill("99999")
+        click("保存提醒")
+        close()
+        nav("saved")
+        verify("已经达到目标价" in loc("main").inner_text(), "目标价提醒")
+        nav("upgrade")
+        click("试一台旧主机")
+        verify(loc(".model").count() >= 5 and "带到工作台" in loc("main").inner_text(), "升级方案")
+        nav("lab")
+        click("PCIe 5.0")
+        verify("61.1 FPS" in loc("main").inner_text(), "实测数据切换")
+        nav("extra")
+        loc('button:has-text("预留")').first.click()
+        verify("已选" in loc("main").inner_text(), "外设预留")
+        nav("home")
+        click("切换明暗模式")
+        page.wait_for_timeout(600)
+        verify(loc("html").evaluate('e=>e.classList.contains("dark")'), "深色模式")
+        click("切换明暗模式")
+        nav("setup")
+        verify("数据" in loc("main").inner_text(), "数据设置")
+        for width, height in [(1366, 768), (360, 740), (820, 400)]:
+            page.set_viewport_size({"width": width, "height": height})
+            for k in [
+                "home",
+                "auto",
+                "build",
+                "parts",
+                "market",
+                "brands",
+                "rank",
+                "check",
+                "upgrade",
+                "sim",
+                "saved",
+                "setup",
+                "extra",
+                "lab",
+                "learn",
+            ]:
+                nav(k)
+                verify(
+                    page.evaluate(
+                        '()=>document.body.scrollWidth<=innerWidth+1 && document.querySelector("main").innerText.length>35'
+                    ),
+                    f"{width} {k} 内容与宽度",
+                )
+        page.set_viewport_size({"width": 1366, "height": 840})
+        nav("auto")
+        click("重置")
+        old_total = amount()
+        click("清单比价")
+        expect(loc(".plot")).to_be_visible()
+        loc(".plot").focus()
+        page.keyboard.press("ArrowLeft")
+        verify(loc(".tooltip").count() == 1, "原走势图可用方向键查看实际报价")
+        if os.environ.get("PICKPC_SHOTS"):
+            page.screenshot(path=t / "radar-board.png")
+        loc(".radar form input").fill("3399")
+        click("记一笔")
+        page.get_by_label("成色").select_option(label="二手")
+        loc(".radar form input").fill("2750")
+        click("记一笔")
+        verify(loc(".radar").get_by_text("按此价装机").count() == 1, "只有全新个人价可应用")
+        click("多平台与二手模拟")
+        expect(loc(".offers button")).to_have_count(4, timeout=18000)
+        click("90天")
+        verify(loc(".plot").get_attribute("aria-valuemax") == "90", "原 Node 引擎四渠道九十日")
+        page.get_by_text("7 天模拟外推").click()
+        verify(loc(".plot").get_attribute("aria-valuemax") == "97", "原图表与外推七天")
+        page.get_by_label("查看模拟平台").select_option(label="闲鱼")
+        expect(loc(".plot")).to_have_attribute("aria-valuemax", "90")
+        page.get_by_text("允许二手处理器和显卡").click()
+        expect(loc(".radar")).to_contain_text("请核对二手件")
+        verify(loc(".radar .radGrid section").last.locator(".raditem").count() > 5, "模拟二手选配")
+        if os.environ.get("PICKPC_SHOTS"):
+            page.screenshot(path=t / "radar-demo.png")
+        page.set_viewport_size({"width": 375, "height": 800})
+        verify(page.evaluate("document.body.scrollWidth<=innerWidth+1"), "模拟窄屏不溢出")
+        page.set_viewport_size({"width": 1366, "height": 840})
+        click("我的清单与实价")
+        expect(loc(".radar")).to_contain_text("比全新最低少")
+        verify("闲鱼" not in loc(".radar .costbar").inner_text(), "模拟不写回渠道价")
+        page.once("dialog", lambda d: d.accept())
+        click("按此价装机")
+        expect(loc(".bill")).to_contain_text("3,399")
+        verify(amount() != old_total, "清单报价回填后重算总价")
+        page.wait_for_timeout(700)
+        page.reload()
+        expect(loc(".bill")).to_contain_text("3,399")
+        click("清单比价")
+        expect(loc(".radar")).to_contain_text("比全新最低少")
+        verify(True, "个人报价随清单持久化")
+        click("多平台与二手模拟")
+        expect(loc(".offers button")).to_have_count(4)
+        loc(".radar .options input").fill("8000")
+        page.once("dialog", lambda d: d.accept())
+        loc(".radGrid section").last.locator("button.primary").click()
+        expect(loc(".bill")).to_be_visible()
+        verify(amount() <= 8000 and "模拟合计" not in loc(".bill").inner_text(), "模拟转实价重新求解")
+        page.keyboard.press("Control+k")
+        expect(loc("dialog")).to_be_visible()
+        close()
+        verify(True, "全局搜索快捷键")
+        verify(not errors, "无脚本和请求错误")
+        print("PASS", count, flush=True)
+    except Exception:
+        print("browser", errors, page.url, loc("body").inner_text()[-220:])
+        page.screenshot(path=t / "issue.png")
+        raise
+
+
+if __name__ == "__main__":
+    t = Path(os.environ.get("PICKPC_SHOTS", os.environ.get("TEMP", ".")))
+    exe = ROOT / ".venv/Scripts/python.exe"
+    with TemporaryDirectory(prefix="PickPC QA ") as path, sync_playwright() as p:
+        env = {**os.environ, "PICKPC_HOME": path}
+        env.pop("PYTHONPATH", None)
+        app = subprocess.Popen(
+            [str(exe if exe.is_file() else sys.executable), "-X", "utf8", "-B", "server.py", "--no-browser"],
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.PIPE,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        try:
+            root = app.stdout.readline().decode().split()[-1]
+            b = p.chromium.launch(
+                executable_path=os.environ.get(
+                    "CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+                ),
+                headless=True,
+                args=["--enable-unsafe-swiftshader"],
+            )
+            try:
+                pg = b.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+                pg.set_default_timeout(7500)
+                checks(pg, root, t)
+            finally:
+                b.close()
+        finally:
+            app.terminate()
+            app.wait(timeout=10)

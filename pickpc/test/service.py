@@ -1,0 +1,148 @@
+"""Run using the project environment. All state is isolated. No cloud requests."""
+
+import io
+import json
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import ProxyHandler, Request, build_opener
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import server
+
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="机选测试 ")
+        self.addCleanup(tmp.cleanup)
+        server.USER = Path(tmp.name)
+        server.initialize()
+        server.chat_cache.clear()
+
+    def test_storage(self):
+        old = server.index()
+        server.save(dict(rev=old["rev"], desk={"builds": ["foo"]}))
+        with self.assertRaises(ValueError):
+            server.save(dict(rev=old["rev"], desk={"builds": ["bar"]}))
+        server.initialize()
+        self.assertEqual(server.index()["desk"]["builds"], ["foo"])
+
+    def test_race(self):
+        def submit(i):
+            try:
+                server.save(dict(rev=0, desk={"builds": [i]}))
+                return 1
+            except ValueError:
+                return 0
+
+        with ThreadPoolExecutor(4) as pool:
+            self.assertEqual(sum(pool.map(submit, range(6))), 1)
+
+    def test_host(self):
+        http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Page)
+        self.addCleanup(http.server_close)
+        self.addCleanup(http.shutdown)
+        http.host = "127.0.0.1:" + str(http.server_port)
+        pool = Thread(target=http.serve_forever, daemon=True)
+        pool.start()
+        url = "http://" + http.host
+        opener = build_opener(ProxyHandler({}))
+        with self.assertRaises(HTTPError) as bad:
+            opener.open(url + "/api/data")
+        self.assertEqual(bad.exception.code, 403)
+        bad.exception.close()
+        headers = {"X-Desk": server.TOKEN}
+        with self.assertRaises(HTTPError) as bad:
+            opener.open(Request(url + "/api/save", b"{}", headers))
+        self.assertEqual(bad.exception.code, 403)
+        bad.exception.close()
+        with opener.open(Request(url + "/api/data", headers=headers)) as ok:
+            self.assertEqual(ok.status, 200)
+            self.assertNotIn("AI_API_KEY", ok.read().decode("utf8"))
+
+    def test_failed_sync(self):
+        key = server.catalog["items"][0]["id"]
+        with patch("sources.catalog", side_effect=OSError("no external network")):
+            server.update()
+        self.assertEqual(server.sync["state"], "error")
+        self.assertEqual(key, server.catalog["items"][0]["id"])
+
+    def test_history_cache(self):
+        key = server.catalog["items"][0]["id"]
+        with patch("sources.history", return_value=[["2026-06-01", 230]]) as probe:
+            server.detail(key)
+            server.detail(key)
+            self.assertEqual(probe.call_count, 1)
+            self.assertIn(["2026-06-01", 230], [list(t) for t in server.detail(key)["series"]])
+
+    def test_mock_ai(self):
+        with (
+            patch("requests.Session.post") as send,
+            patch.object(
+                server,
+                "config",
+                return_value=dict(
+                    AI_BASE_URL="https://example.invalid/v1",
+                    AI_MODEL="test",
+                    AI_INPUT_PER_M="1",
+                    AI_OUTPUT_PER_M="1",
+                    AI_DAILY_BUDGET="1",
+                    AI_API_KEY="test-only",
+                ),
+            ),
+        ):
+            req = dict(mode="cloud", question="现在买？")
+            with self.assertRaises(ValueError):
+                server.ask(req)
+            self.assertFalse(send.called)
+            req.update(consent=True)
+            send.return_value.status_code = 200
+            send.return_value.json.return_value = {
+                "choices": [{"message": {"content": "price"}}],
+                "usage": {"prompt_tokens": 32, "completion_tokens": 1},
+            }
+            self.assertEqual(server.ask(req)["route"], "price")
+            self.assertTrue(server.ask(req)["cached"])
+            self.assertEqual(send.call_count, 1)
+            send.return_value.json.return_value = {
+                "choices": [{"message": {"content": "9999元，你的显卡有问题"}}]
+            }
+            with self.assertRaises(ValueError):
+                server.ask(dict(req, question="有风险吗"))
+            self.assertNotIn("test-only", json.dumps(server.index(), ensure_ascii=False))
+
+    def test_xlsx(self):
+        import openpyxl
+
+        w = openpyxl.Workbook()
+        w.active.append(["主板", "B650M-K", 650])
+        w.active.append(["CPU", "7500F"])
+        b = io.BytesIO()
+        w.save(b)
+        w.close()
+        self.assertEqual(server.spreadsheet(b.getvalue())["text"], "主板 B650M-K 650\nCPU 7500F")
+
+    def test_ocr(self):
+        from PIL import Image, ImageDraw, ImageFont
+
+        image = Image.new("RGB", (1050, 270), "white")
+        font = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 40)
+        draw = ImageDraw.Draw(image)
+        draw.text((45, 40), "CPU     i5-12400F", fill="black", font=font)
+        draw.text((45, 130), "显卡    RTX 5060", fill="black", font=font)
+        tmp = io.BytesIO()
+        image.save(tmp, "PNG")
+        text = server.recognize(tmp.getvalue())["text"]
+        self.assertIn("12400", text)
+        self.assertIn("5060", text)
+        with self.assertRaises(ValueError):
+            server.recognize(b"not supported")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

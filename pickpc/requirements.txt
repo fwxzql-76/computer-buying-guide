@@ -1,0 +1,7 @@
+requests==2.34.2
+pillow==12.3.0
+rapidocr-onnxruntime==1.2.3
+onnxruntime==1.31.1
+numpy==2.5.4
+opencv-python==5.1.0.95
+openpyxl==3.1.5
