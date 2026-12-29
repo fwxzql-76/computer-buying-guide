@@ -122,14 +122,26 @@ def safe_link(link):
     return link
 
 
-def index_files(archive, limit):
+# Exact public CA bundle in the hash-locked certifi 2026.11.20 wheel.
+# Update only when independently checking the pinned wheel. Never whitelist *.pem.
+CERT_PATH = PREFIX + "runtime/Lib/site-packages/certifi/cacert.pem"
+CERT_SHA = "bb92c6ac31c92f4f553bffd6bf093db02c858c23e111b0b4df9bafa3fdbe00d1"
+
+
+def index_files(archive, limit, *, portable=False):
     files = {}
     seen = set()
     total = 0
     ensure(len(archive.infolist()) <= 8000, "压缩包文件数量异常")
     for item in archive.infolist():
         name = item.filename.rstrip("/")
-        clean_path(name)
+        if portable and name == CERT_PATH:
+            ensure(
+                item.file_size == 223646 and archive_hash(archive, item) == CERT_SHA,
+                "公开根证书包内容与锁定版本不符",
+            )
+        else:
+            clean_path(name)
         ensure((item.external_attr >> 16) & 0o170000 != 0o120000, "不打包符号链接")
         if item.is_dir():
             continue
@@ -148,7 +160,7 @@ def archive_hash(z, info):
 
 
 def validate_installer(z, rev):
-    files = index_files(z, 800_000_000)
+    files = index_files(z, 800_000_000, portable=True)
     prefix = PREFIX
     version = prefix + "源码版本.txt"
     filename = prefix + "文件校验.json"

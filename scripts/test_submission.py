@@ -89,6 +89,18 @@ class Submission(unittest.TestCase):
                 )
         self.assertFalse((self.directory / "装机雷达_课程预览包.zip").exists())
 
+    def test_certifi_exception_is_location_and_hash_bound(self):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as z:
+            z.writestr(pkg.CERT_PATH, b"not the official root list")
+        with zipfile.ZipFile(data) as z:
+            with self.assertRaisesRegex(ValueError, "根证书"):
+                pkg.index_files(z, 800_000_000, portable=True)
+            with self.assertRaises(ValueError):
+                pkg.index_files(z, 800_000_000)
+        with self.assertRaises(ValueError):
+            pkg.clean_path("other/cacert.pem")
+
     def test_no_private_files_or_unsafe_links(self):
         for path in (
             ".env",
