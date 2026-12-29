@@ -6,7 +6,7 @@
 
 ![融合版首页，选择用途、调整预算和填写需求](docs/home.png)
 
-[三分钟入门](新手体验说明.md)　[完整手册](docs/USER_GUIDE.md)　[课堂操作卡](docs/CLASSROOM.md)　[架构设计](docs/DESIGN.md)　[验收记录](docs/TEST_REPORT.md)
+[三分钟入门](新手体验说明.md)　[三份可导入清单](docs/examples/README.md)　[完整手册](docs/USER_GUIDE.md)　[课堂操作卡](docs/CLASSROOM.md)　[架构设计](docs/DESIGN.md)　[验收记录](docs/TEST_REPORT.md)
 
 ## 价格从哪里来
 
@@ -47,7 +47,7 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ![装机工作台，3D 主机与清单](docs/build.png)
 
-**查本机，试升级。** 在[我的电脑](docs/DEVICE.md)按提示检测 Windows 硬件，或粘贴已脱敏的图吧硬件概览。对照清单，选中手动核对过的型号后再试算升级。可以先看演示样机，无需检测本机。
+**查本机，试升级。** 在[我的电脑](docs/DEVICE.md)按提示检测 Windows 硬件，或粘贴已脱敏的图吧硬件概览。对照清单，选中手动核对过的型号后再试算升级。也可点「试一台旧主机」，[对照升级前后的取舍](docs/upgrade.png)。有些方案提高显卡综合参考值，却牺牲显存。沿用的配件不再计费。
 
 **核对商家报价。** 在「配置体检」上传截图、粘贴文字或导入表格。可以生成商家询价单，复核后自行复制或下载。可选用[长图样例](docs/examples/export.png)和[故意冲突的文本](docs/examples/故意冲突的报价.txt)验收。试试只写「电源 750W」，再补具体型号。如果主板与 CPU 插槽不同，先解决冲突再比较总价。主机造型是结构示意，购买前仍需核对 BIOS、线材、空间和保修。
 
@@ -77,7 +77,7 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ## 协作与验证
 
-2026-12-29 从 GitHub 全新克隆复测，[204 项检查通过](docs/TEST_REPORT.md)，包括 123 项浏览器流程与视口检查。另在[Linux 虚拟机内实测 Docker](docs/DEPLOY.md#验收与边界)，包含重建保留收藏与实际 OCR。未测试付费云接口和实体手机。
+2026-12-30 从 GitHub 全新克隆复测，[343 项检查通过](docs/TEST_REPORT.md)，包括 186 项浏览器流程与视口检查。另查 62 个页面状态，14 个状态有文字对比度需人工判断。另在[Linux 虚拟机内实测 Docker](docs/DEPLOY.md#验收与边界)，包含重建保留收藏与实际 OCR。未测试付费云接口和实体手机。
 
 | 位置 | 维护范围 |
 |---|---|
@@ -87,7 +87,7 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 | [docs](docs) | [运行入口](docs/DEPLOY.md) · [数据存储](docs/STORAGE.md) · [进度与后续](docs/ROADMAP.md) · [图片来源](docs/ART.md) |
 
 - 产品与开发　[需求规格](docs/REQUIREMENTS.md) · [系统设计](docs/DESIGN.md) · [团队协作与迭代](docs/TEAM_CONTRIBUTION.md)
-- 复现与检查　[最新验收记录](docs/TEST_REPORT.md) · [逐项结果](docs/verification.json) · [Windows 打包](docs/DEPLOY.md#构建-windows-离线体验包) · [课程预览包](docs/DEPLOY.md#生成课程预览包)
+- 复现与检查　[二轮复核与现场验证](docs/SECOND_REVIEW.md) · [最新验收记录](docs/TEST_REPORT.md) · [逐项结果](docs/verification.json) · [Windows 打包](docs/DEPLOY.md#构建-windows-离线体验包) · [课程预览包](docs/DEPLOY.md#生成课程预览包)
 - 公开数据　[规则来源](docs/RULES.md) · [价格统计](docs/DATA.md) · [依赖及许可](docs/THIRD_PARTY_LICENSES.md)
 
 完成第一次启动后，在仓库根目录运行以下命令。浏览器测试使用独立的用户目录，需 Chrome、Edge 或 Playwright Chromium。

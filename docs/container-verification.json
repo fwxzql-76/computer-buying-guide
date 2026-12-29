@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-30",
+  "codeCommit": "3fc3818c0c5599469c4b219b649391502739ea0d",
+  "gitTree": "03e16e878a10d8a115d940119c35af0be360ac88",
+  "environment": "Temporary Linux x86_64 virtual machine, local Docker Engine 29.10.2 / Compose 5.8.1",
+  "service": "radar",
+  "source": "git archive",
+  "localImageId": "sha256:c0b9d61334b4a25e246d43d8ee8d2e10156461b278a6ae59bed7c71bd82d9c45",
+  "commands": [
+    "docker compose config -q",
+    "docker compose --profile sim-only config -q",
+    "docker compose --progress plain build radar",
+    "docker compose --progress plain up -d --no-build --wait --wait-timeout 240 radar",
+    "python3 -B scripts/verify-container.py",
+    "docker exec radar-radar-1 python -I -S -B healthcheck.py"
+  ],
+  "verification": {
+    "result": 0,
+    "health": "healthy",
+    "hostBinding": "127.0.0.1:8456",
+    "mode": "container",
+    "dedicatedDemo": true,
+    "hardwareAndShutdownDenied": true
+  },
+  "notes": "Local summary. The image ID identifies this build only. Rebuilding with updated base images can produce a different image ID. No public deployment, personal device report or credentials.",
+  "composeProjectName": "radar"
+}

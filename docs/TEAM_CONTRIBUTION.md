@@ -23,6 +23,11 @@
 - [报价校验、顾问与跨端识图](https://github.com/fwxzql-76/computer-buying-guide/commit/6db3cec947874f16f1f5632a4d9f73f3aefff588)由 xiaoai 提交。复现时先看报价单价与缺货状态的校验，再试「帮我换一个更好的处理器」。
 - [核价页与预算压力测试](https://github.com/fwxzql-76/computer-buying-guide/commit/2afc4b2e2fbd39be52e6b3d8618425275305384a)由 xiaoai 提交。检查不同日期的最低价不会拼出一套采购价。
 - [冲突修复和三维试装](https://github.com/fwxzql-76/computer-buying-guide/commit/99e06bd48d01f58fd899b35ecec99642fa97a2fd)由 xiaoai 提交。指定保留显卡后检查机箱建议与撤销结果。
+- [课程预览包与版本校验](https://github.com/fwxzql-76/computer-buying-guide/commit/5977442887f6142acda7e430cf41f6c477ce6dd5)由 xiaoai 提交。检查内外层清单、源码和两份建表脚本。运行环境和个人数据分开处理。
+- [多店拆单](https://github.com/fwxzql-76/computer-buying-guide/commit/a62d91fb29dd1f6ee591db82ad08d333bb27f0b6)与[分项核算](https://github.com/fwxzql-76/computer-buying-guide/commit/39e8a596f16a225a34351f754850fc11c3ffee73)由 xiaoai 提交。用 30 元差额和有门槛的优惠检验是否应暂停比较。
+- [Linux 健康检查](https://github.com/fwxzql-76/computer-buying-guide/commit/2aedaba3784f7cec8f5f10f2b14edd30ad194e71)与[设备、键盘和手机界面](https://github.com/fwxzql-76/computer-buying-guide/commit/2cf21f2d8b5bfeb0198620a8020174036e13c19a)由 xiaoai 提交。运行范围见[部署说明](DEPLOY.md)。
+- [型号防误配](https://github.com/fwxzql-76/computer-buying-guide/commit/f34faf01554f240a3de31dd4ee874cb40e8e596d)与[按日期核价](https://github.com/fwxzql-76/computer-buying-guide/commit/dd60c62e2b2c41fc13ce2443f288492d968fe39b)由 xiaoai 提交。可核查完整目录名称和 29 条上一报价差异。
+- [旧件升级](https://github.com/fwxzql-76/computer-buying-guide/commit/01ef485853b7ccbe15313e7a45102e73a570574e)与[小额预算回导](https://github.com/fwxzql-76/computer-buying-guide/commit/3fc3818c0c5599469c4b219b649391502739ea0d)由 xiaoai 提交。复现实例见[三份清单](examples/README.md)。
 
 这些标识只来自仓库，不能代替组长、真实姓名、现场演示或未提交工作量的确认。预览包保留待定组号与组名，验收后可由团队按实际情况补齐。
 

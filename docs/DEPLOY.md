@@ -135,6 +135,8 @@ docker compose --profile sim-only logs --tail=80 frontend backend
 
 ## 验收与边界
 
+2026 年 12 月 30 日使用 [3fc3818](https://github.com/fwxzql-76/computer-buying-guide/commit/3fc3818c0c5599469c4b219b649391502739ea0d) 的 Git 归档重建融合服务。默认及模拟配置检查通过，服务达到 healthy，容器接口与专用健康检查返回成功。[本地运行摘要](container-verification.json)记录测试版本、环境和当次镜像 ID。此前同一轮还单独检验了以下端口覆盖、卷、识图与独立站行为。
+
 Windows 宿主验证了启动脚本、浏览器、服务接口与隔离测试。另在一次性 Linux x86_64 虚拟机内实际构建和运行了融合版，使用 Docker Engine 29.10.2 和 Compose 5.8.1。默认 8456 和另设 18456 端口均达到 healthy，复用了同一命名卷。一条专用于验收的收藏在强制重建后仍可读，过期修订号写入被拒绝，随后清除临时数据。未使用 Windows 的个人账本。
 
 使用默认端口时，验证脚本收到首页和数据，读取了模拟区，确认网页不能从容器里探测宿主硬件或关闭主服务。带 `--ocr` 时还会提交[公开清单样例](examples/export.png)，核对标题、处理器和显卡三项文字。软件模拟 CPU 很慢，识图按最长 480 秒等待。本次没有在 macOS、实体手机或公网 HTTPS 上验收。
