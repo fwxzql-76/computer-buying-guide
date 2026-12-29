@@ -1,5 +1,7 @@
 <script setup>
-import { readTextFile, validUnit } from './input.js';
+import InvoiceCheck from './InvoiceCheck.vue';
+import { fromColumns, fromDelimited, reconcile } from './reconcile.js';
+import { readTextFile, validUnit, sumYuan } from './input.js';
 import { inquiry, parseQuote } from './quotes.js';
 import { computed, ref } from 'vue';
 import {
@@ -27,12 +29,59 @@ import {
 } from './state';
 import { names, initial, assess, suggest, money, scenes, clean, frontier, choose } from './engine';
 const windowPrint = () => window.print();
+const summary = ref();
+function jumpToResult() {
+  summary.value?.scrollIntoView({ block: 'start' });
+}
+
 const draft = ref(''),
   lines = ref([]),
   askPrice = ref(s.quoted || ''),
   busy = ref(false),
   infile = ref(),
-  touched = ref(false);
+  touched = ref(false),
+  fees = ref([]),
+  demo = ref(false),
+  parsedRun = ref(0);
+const bill = computed(() => reconcile(lines.value, fees.value, askPrice.value));
+const transferReady = computed(
+  () =>
+    !demo.value &&
+    bill.value.complete &&
+    !bill.value.unresolved &&
+    !bill.value.delta &&
+    !fees.value.length &&
+    !duplicate.value &&
+    !problem.value &&
+    score.value.complete &&
+    !score.value.errors.length
+);
+function updateLine(index, value) {
+  lines.value[index].amount = value;
+  inquiryText.value = '';
+}
+function updateFee(index, value) {
+  fees.value[index].amount = value;
+  inquiryText.value = '';
+}
+function addFee(discount) {
+  const label = discount ? '确认优惠' : '其他费用';
+  fees.value.push({ label, discount, raw: '', review: true, amount: '' });
+  inquiryText.value = '';
+}
+function transfer() {
+  if (!transferReady.value) return;
+  if (
+    !confirm(
+      '将已核对的型号设为工作台清单，把分项金额带到多店比价的第一列。现有个人报价和门店记录不会改变。继续吗？'
+    )
+  )
+    return;
+  s.orderSeed = Object.fromEntries(lines.value.map((x) => [x.id, String(x.amount)]));
+  s.priceTab = 2;
+  apply(false, 'prices');
+}
+
 const candidate = computed(() =>
   Object.fromEntries(lines.value.filter((z) => z.id).map((z) => [byId.value[z.id].cat, byId.value[z.id]]))
 );
@@ -73,6 +122,9 @@ function openAlternative() {
   go('build');
 }
 function clearParsed() {
+  fees.value = [];
+  parsedRun.value++;
+  demo.value = false;
   askPrice.value = '';
   problem.value = '';
   edited.value = false;
@@ -88,6 +140,9 @@ function makeInquiry() {
     ...score.value.errors.map((e) => e.s),
     ...missing.value,
     ...score.value.warnings,
+    ...(bill.value.delta
+      ? ['请核对分项和总价相差的 ' + money(Math.abs(bill.value.delta)) + '，说明是否含额外服务或优惠。']
+      : []),
   ]);
 }
 async function copyInquiry() {
@@ -134,18 +189,22 @@ function parse() {
   const manualPrice = edited.value ? askPrice.value : '';
   clearParsed();
   try {
-    parsed = parseQuote(draft.value);
+    const text = draft.value;
+    const normalized = text.includes('\t') ? fromDelimited(text) : null;
+    parsed = parseQuote(normalized || text);
+    demo.value = /^(?:演示报价|示例报价)/.test(text.trim());
+    fees.value = parsed.fees;
   } catch (e) {
     problem.value = e.message;
     return;
   }
   askPrice.value = parsed.total || manualPrice;
   problem.value = parsed.problem;
-  lines.value = parsed.items.map((t) => {
+  lines.value = parsed.items.map((t, i) => {
     const options = suggest(t.slice(0, 160), Object.values(byId.value));
     const best = options[0],
       exact = best?.exact && (!options[1]?.exact || options[1].score < best.score);
-    return { t, options, id: exact ? best.r.id : '', matched: exact, search: '' };
+    return { t, ...parsed.amounts[i], options, id: exact ? best.r.id : '', matched: exact, search: '' };
   });
   touched.value = true;
 }
@@ -173,16 +232,25 @@ function sample() {
       'A21白色',
     ].map((n) => byIdList.value.find((x) => x.name.includes(n))?.id),
   ];
-  draft.value = test.map((id) => byId.value[id]?.name || '待核对').join('\n') + '\n商家总价 9999 元';
+  const chosen = test.map((id) => byId.value[id]);
+  if (chosen.some((x) => !x?.channel)) return note('当前批次的示例件已缺货，请导入新的清单。');
+  draft.value = [
+    '演示报价 · ' + data.value.date + ' 未税渠道参考，仅供练习',
+    ...chosen.map((x) => x.name + ' 行金额 ' + x.channel + ' 元'),
+    '商家总价 ' + sumYuan(chosen.map((x) => x.channel)) + ' 元',
+  ].join('\n');
   parse();
 }
-function apply(upgrade = false) {
+function apply(upgrade = false, destination = 'build') {
   if (invalidPrice.value) return note('请先核对商家总价。');
   if (!Object.keys(candidate.value).length || duplicate.value) return note('请先确认型号，每类保留一个。');
   remember();
   manual.value = Object.fromEntries(Object.entries(candidate.value).map(([k, x]) => [k, x.id]));
   s.edit = true;
-  s.quoted = +askPrice.value || 0;
+  s.quoted =
+    demo.value || bill.value.delta || bill.value.invalid || problem.value || bill.value.unresolved
+      ? 0
+      : +askPrice.value || 0;
   Object.assign(o, {
     ...alternative.value,
     monitor: !!candidate.value.monitor,
@@ -205,7 +273,7 @@ function apply(upgrade = false) {
   locks.value = upgrade ? { ...manual.value } : {};
   own.value = upgrade ? { ...manual.value } : {};
   if (upgrade) s.quoted = 0;
-  go('build');
+  go(destination);
 }
 async function file(f) {
   if (!f || busy.value) return;
@@ -215,17 +283,15 @@ async function file(f) {
   try {
     if (f.size > 9000000) throw Error('限 9 MB 以内');
     if (f.name.endsWith('.json')) return importBuild(JSON.parse(await f.text()));
-    if (f.type.startsWith('image/')) draft.value = (await api('ocr', f)).text;
-    else if (/\.xlsx$/i.test(f.name)) draft.value = (await api('xlsx', f)).text;
-    else if (/\.csv$/i.test(f.name)) {
-      const rows = (await readTextFile(f)).split(/\r?\n/).filter(Boolean);
-      if (rows[0]?.includes('商品编号')) {
-        draft.value = rows
-          .map((r) => r.match(/(?:cpu|gpu|ram|ssd|mb|case|psu|cooler|monitor|hdd)-[a-z0-9]+(?:-x2)?/)?.[0])
-          .filter((k) => byId.value[k])
-          .map((k) => byId.value[k].name)
-          .join('\n');
-      } else draft.value = rows.join('\n');
+    if (f.type.startsWith('image/')) {
+      if (!data.value.ocr) throw Error('当前环境未安装识图依赖，请用文字或表格。');
+      draft.value = (await api('ocr', f)).text;
+    } else if (/\.xlsx$/i.test(f.name)) {
+      const result = await api('xlsx', f);
+      draft.value = fromColumns(result.table) || result.text;
+    } else if (/\.(?:csv|tsv)$/i.test(f.name)) {
+      const text = await readTextFile(f);
+      draft.value = fromDelimited(text) || text;
     } else draft.value = await readTextFile(f);
     if (draft.value.includes('商品编号')) {
       const ids = draft.value
@@ -265,14 +331,15 @@ const missing = computed(() =>
       </div>
       <button @click="sample" class="soft push"><ClipboardList />试一份完整报价</button>
     </div>
-    <div class="grid2 alignStart">
+    <div class="grid2 alignStart checkGrid">
       <div class="surface">
         <div class="row">
           <h2>商家给了什么配置？</h2>
           <button
             class="text push"
             @click="
-              draft = 'CPU i5-12400F\n显卡 RTX 5060\n主板 华硕 B550M-K\n电源 750W\n内存 32GB\n总价 7999';
+              draft =
+                '演示报价 · 型号不全的虚构样例\nCPU i5-12400F\n显卡 RTX 5060\n主板 华硕 B550M-K\n电源 750W\n内存 32GB\n总价 7999';
               parse();
             "
           >
@@ -302,7 +369,7 @@ const missing = computed(() =>
             ref="infile"
             hidden
             type="file"
-            accept=".png,.jpg,.jpeg,.webp,.txt,.csv,.xlsx,.json"
+            :accept="(data.ocr ? '.png,.jpg,.jpeg,.webp,' : '') + '.txt,.csv,.tsv,.xlsx,.json'"
             @change="file($event.target.files[0])"
           />
           <div class="row">
@@ -313,8 +380,8 @@ const missing = computed(() =>
         </div>
         <p class="fine">
           支持电脑报价网单品链接。{{
-            data.ocr ? '图片仅在本机 OCR。' : '未安装识图依赖，可直接粘贴文字。'
-          }}也可导入 TXT、CSV、XLSX 首张表或本站 JSON。请逐行确认识别结果。
+            data.ocr ? '截图仅在当前服务识别。' : '未安装识图依赖，可直接粘贴文字。'
+          }}也可导入 TXT、CSV、TSV、XLSX 首张表或本站 JSON。分项可写「单价 599 元」或用型号和金额两列。
         </p>
         <div class="row spaced">
           <label
@@ -344,9 +411,14 @@ const missing = computed(() =>
           {{ lines.filter((l) => l.id).length }} / {{ lines.length }} 行已确认 · 请核对识别的总价与型号
         </p>
         <div v-if="touched">
-          <div class="model" v-for="(l, i) in lines">
-            <small>{{ i + 1 }}　{{ l.t }}</small>
-            <p class="fine">{{ !l.id ? '待确认' : l.matched ? '明确匹配 · 请复核' : '手动确认' }}</p>
+          <button v-if="lines.length" class="toSummary soft full" @click="jumpToResult">
+            查看体检与金额核对 <ChevronDown />
+          </button>
+          <div class="model priceModel" v-for="(l, i) in lines">
+            <div class="matchRow">
+              <small>{{ i + 1 }}　{{ l.raw || l.t }}</small>
+              <span :class="{ hold: !l.id }">{{ !l.id ? '待确认' : l.matched ? '已匹配' : '已手选' }}</span>
+            </div>
             <select
               style="width: 100%; margin-top: 7px"
               v-model="l.id"
@@ -357,7 +429,11 @@ const missing = computed(() =>
               :aria-label="'核对第' + (i + 1) + '行'"
             >
               <option value="">未确认 · 请选型号或忽略</option>
-              <option v-for="t in l.options" :value="t.r.id">{{ t.r.name }}　{{ money(t.r.price) }}</option>
+              <option v-for="t in l.options" :value="t.r.id">
+                {{ t.r.name }}　{{
+                  t.r.price ? money(t.r.price) + (t.r.custom ? ' 个人价' : '') : t.r.ask || '待询'
+                }}
+              </option>
             </select>
             <div class="row" v-if="!l.id">
               <input
@@ -389,17 +465,28 @@ const missing = computed(() =>
           </button>
         </div>
       </div>
-      <div class="surface">
+      <div class="surface" ref="summary">
+        <div class="guide sampleFlag" v-if="demo">演示清单 · 仅供练习。示例金额不代表商家成交价。</div>
         <small>用途 · {{ scenes[o.use] }}</small>
         <div class="grade">
           <strong>{{
-            touched && !Object.keys(view).length ? '待识别' : duplicate ? '待核对' : score.score
+            touched && !Object.keys(view).length
+              ? '待识别'
+              : duplicate
+                ? '待核对'
+                : touched && (bill.delta || bill.invalid || problem)
+                  ? '待核价'
+                  : score.score
           }}</strong><span v-if="!touched || Object.keys(view).length">{{
-            score.errors.length
-              ? '发现冲突'
-              : score.missing.length
-                ? '分 · 信息不足，仅供预判'
-                : '/ 100 参考分'
+            duplicate
+              ? '同类重复，先选定一件'
+              : touched && (bill.delta || bill.invalid || problem)
+                ? '请核对金额与分项'
+                : score.errors.length
+                  ? '发现冲突'
+                  : score.missing.length
+                    ? '分 · 信息不足，仅供预判'
+                    : '/ 100 参考分'
           }}</span>
         </div>
         <div class="warning" v-if="score.errors.length || duplicate">
@@ -415,13 +502,29 @@ const missing = computed(() =>
             <small>已识别采购小计</small><strong>{{ money(score.amount) }}</strong>
           </div>
           <b v-if="askPrice > 0 && !invalidPrice && score.complete && !duplicate && !lines.some((z) => !z.id)"
-            >{{ diff === 0 ? '差额' : diff > 0 ? '高出' : '低于' }} {{ money(Math.abs(diff)) }}</b
+            >{{ diff === 0 ? '与参考价相差' : diff > 0 ? '比参考价高' : '比参考价低' }}
+            {{ money(Math.abs(diff)) }}</b
           >
         </div>
         <p class="fine">
           {{ data.date }}
           电脑报价网未税渠道参考，非最终售价。个人价优先。请另外确认发票、装机、运费和售后，差额不等于利润。
         </p>
+        <InvoiceCheck
+          v-if="touched && lines.length"
+          :key="parsedRun"
+          :lines="lines"
+          :fees="fees"
+          :total="askPrice"
+          :summary="bill"
+          :duplicate="duplicate"
+          :demo="demo"
+          :can-transfer="transferReady"
+          @price="updateLine"
+          @edit-fee="updateFee"
+          @add-fee="addFee"
+          @transfer="transfer"
+        />
         <div class="rule" />
         <h3>评分明细</h3>
         <div class="breakdown" v-for="v in score.rows">
@@ -461,3 +564,52 @@ const missing = computed(() =>
     </div>
   </div>
 </template>
+<style scoped>
+.checkGrid .surface {
+  min-width: 0;
+}
+.checkGrid .toSummary {
+  display: none;
+}
+.checkGrid .priceModel {
+  padding: 14px 0;
+}
+.matchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.matchRow small {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.matchRow span {
+  padding: 3px 8px;
+  font-size: 12px;
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 600;
+  border-radius: 6px;
+  flex: none;
+}
+.matchRow span.hold {
+  color: var(--warn);
+  background: var(--sand);
+}
+.checkGrid .sampleFlag {
+  margin: 0 0 17px;
+  font-size: 14px;
+}
+.checkGrid .priceModel select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+@media (max-width: 880px) {
+  .checkGrid .toSummary {
+    display: flex;
+    min-height: 43px;
+    margin: 8px 0;
+  }
+}
+</style>

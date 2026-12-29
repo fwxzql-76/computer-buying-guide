@@ -445,11 +445,17 @@ def spreadsheet(raw):
         sheet = book.worksheets[0]
         if (sheet.max_row or 0) > 50:
             raise ValueError("请只保留最多 50 行。")
+        table = [
+            [
+                str(value)[:120].replace("\n", " ").replace("\r", " ") if value is not None else ""
+                for value in row
+            ]
+            for row in sheet.iter_rows(max_row=50, max_col=12, values_only=True)
+            if any(value is not None for value in row)
+        ]
         return {
-            "text": "\n".join(
-                " ".join(str(x)[:120] for x in row if x is not None)
-                for row in sheet.iter_rows(max_row=50, max_col=12, values_only=True)
-            ).strip()
+            "text": "\n".join(" ".join(v for v in row if v) for row in table).strip(),
+            "table": table,
         }
     finally:
         book.close()

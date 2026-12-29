@@ -1,3 +1,4 @@
+import { chargeLine, lineMoney } from './reconcile.js'
 // Only explicit quote totals get a value. A model, date or order ID is never a price.
 const amount = '(?:[¥￥]\\s*)?((?:\\d{1,3}(?:,\\d{3})+|\\d{3,6})(?:\\.\\d{1,2})?)'
 const totalPattern = new RegExp(
@@ -21,6 +22,8 @@ export function parseQuote(input) {
     .filter(Boolean)
   if (lines.length > 50) throw Error('一次最多核对 50 行。')
   const items = [],
+    amounts = [],
+    fees = [],
     values = new Set()
   for (let line of lines) {
     if (
@@ -38,14 +41,28 @@ export function parseQuote(input) {
       if (code) items[items.length - 1] += ' #' + code[1] + '-' + code[2] + (code[3] || '')
       continue
     }
-    const found = line.match(totalPattern)
+    if (!internal) {
+      const charge = chargeLine(line)
+      if (charge) {
+        fees.push(charge)
+        continue
+      }
+    }
+    let found = line.match(totalPattern)
+    if (
+      found?.index > 0 &&
+      /^(到手价|应付)/.test(found[0]) &&
+      !/^(?:全套|整机|合计|本次|整单|总计|最终|实际|订单|商家报价)\s*$/.test(line.slice(0, found.index))
+    )
+      found = null
+    if (found?.index > 0 && /(?:单项|行|小|分项)$/.test(line.slice(0, found.index))) found = null
     if (found) {
       const n = +found[1].replaceAll(',', '')
       if (n > 0 && n <= 100000) values.add(n)
       else values.add(null)
     }
     if (
-      /^(?:报价单|(?:商家|店铺)?报价|合计|总价|总计|整机报价|整机合计|应付|到手价|日期|单号|订单号|编号|店铺名|联系方式|客户名称|时间|地址|联系电话|商家总价|配置清单|序号)/.test(
+      /^(?:报价单|(?:商家|店铺)?报价|合计|总价|总计|整机报价|整机合计|整机总价|整机到手价|实际应付|最终应付|整单到手价|应付|到手价|日期|单号|订单号|订单|编号|店铺名|联系方式|客户名称|姓名|时间|地址|联系电话|手机号|电话|商家总价|报价总额|配置清单|序号|演示报价|示例报价)/.test(
         line
       )
     )
@@ -54,10 +71,17 @@ export function parseQuote(input) {
       .slice(0, found?.index ?? line.length)
       .replace(/((?:处理器|CPU)\s*(?:intel\s*)?)[1Il](?=[3579][- ]?\d{4,5}[kf]?\b)/i, '$1i')
       .trim()
-    if (item) items.push(item)
+    if (item && !(found && /^(?:全套|整机|本次|整单|最终|实际)$/.test(item))) {
+      const info = internal ? { model: item, amount: '', issue: '' } : lineMoney(item)
+      items.push(info.model)
+      amounts.push({ raw: item, amount: info.amount, issue: info.issue })
+    }
   }
   return {
     items,
+    amounts,
+    fees,
+    internal,
     total: values.size === 1 ? ([...values][0] ?? '') : '',
     problem:
       values.size > 1
@@ -67,8 +91,22 @@ export function parseQuote(input) {
           : '',
   }
 }
+function safeDescription(text) {
+  return String(text)
+    .replace(/[\r\n]+/g, ' ')
+    .replace(
+      /https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+?86[- ]?)?1[3-9]\d[- ]?\d{4}[- ]?\d{4}\b/gi,
+      ''
+    )
+    .replace(
+      /(?:电话|联系人|地址|收货人|序列号|单号|姓名|微信|客户|邮箱|手机号|身份证|设备标识|支付账号|隐私|安全码|提取码|密码|密钥|账号)\s*[:：]?.*$/,
+      ''
+    )
+    .trim()
+    .slice(0, 145)
+}
 export function inquiry(items, questions) {
-  const list = items.filter(Boolean)
+  const list = items.map(safeDescription).filter(Boolean)
   return [
     '您好，请按以下配置逐项确认完整型号与到手价。',
     ...list.map((n, i) => i + 1 + '. ' + n),

@@ -200,7 +200,7 @@ export function sellerTemplate(items) {
       .join('\r\n')
   )
 }
-function split(line, sep) {
+export function splitFields(line, sep) {
   const out = []
   let quoted = false,
     buf = ''
@@ -227,7 +227,7 @@ export function parseSeller(text, items, now = new Date()) {
     .trimEnd()
     .split(/\r?\n/)
   const sep = header.includes('\t') ? '\t' : ','
-  if (split(header, sep).join('|') !== columns.join('|'))
+  if (splitFields(header, sep).join('|') !== columns.join('|'))
     throw Error('需要本页的整单模板，请保留表头与编号。')
   if (lines.length > 100) throw Error('每次最多 100 行。')
   const prepared = [],
@@ -235,7 +235,7 @@ export function parseSeller(text, items, now = new Date()) {
   for (const [index, line] of lines.entries()) {
     if (!line.trim()) continue
     try {
-      const fields = split(line, sep)
+      const fields = splitFields(line, sep)
       if (fields.length !== columns.length) throw Error('列数不符，金额不要带千位逗号。')
       const [
         id,

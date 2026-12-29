@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { desk, today, parts, own, note, download, see, report, o } from './state.js';
+import { s, desk, today, parts, own, note, download, see, report, o } from './state.js';
 import { money, names, cats } from './engine.js';
 import { validUnit } from './input.js';
 import { optimizeOrders, orderText, storeRows, sameTerms } from './split.js';
@@ -15,6 +15,11 @@ const fromSaved = computed(() => source.value === 'saved');
 const drafts = ref(
   ['店铺 A', '店铺 B', '店铺 C'].map((label, i) => ({ key: 'quick-' + i, label, prices: {} }))
 );
+if (s.orderSeed) {
+  source.value = 'input';
+  drafts.value[0] = { key: 'import', label: '已核报价', prices: { ...s.orderSeed } };
+  s.orderSeed = null;
+}
 const count = ref(2),
   limit = ref(2),
   extra = ref(0),

@@ -1,7 +1,10 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# Use the locked platform package and test a real transform before the production build.
+# Avoid esbuild's self-replacing postinstall binary on overlay filesystems.
+RUN npm ci --no-audit --no-fund --ignore-scripts
+RUN node -e "require('esbuild').transformSync('const ready = true', { minify: true })"
 COPY . .
 RUN npm run build
 

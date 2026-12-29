@@ -100,6 +100,7 @@ export const s = reactive({
   initialSearch: '',
   archiveSelected: [],
   priceTab: 0,
+  orderSeed: null,
   priceCat: '',
 })
 export const o = reactive({ ...initial }),

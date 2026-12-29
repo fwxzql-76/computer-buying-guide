@@ -256,7 +256,14 @@ def checks(page, root, t, scratch):
         verify("需调整" not in loc(".grade").inner_text(), "独立评估报价，不串工作台外观要求")
         draft = page.get_by_label("商家配置", exact=True)
         total = page.get_by_label("商家总价", exact=True)
-        draft.fill("\n".join(draft.input_value().splitlines()[:-1]))
+        sample_text = draft.input_value()
+        sample_total = total.input_value()
+        expect(loc(".billMath")).to_contain_text("分项合计与商家总价一致")
+        verify(
+            loc(".sampleFlag").count() == 1 and not loc(".invoiceCheck").get_by_text("带到多店比价").count(),
+            "公开渠道练习单不能直接充当商家报价",
+        )
+        draft.fill("\n".join(sample_text.splitlines()[:-1]))
         click("识别型号")
         verify(
             total.input_value() == "" and "高出" not in loc(".costbar").inner_text(), "新报价不沿用上一张总价"
@@ -649,6 +656,62 @@ def checks(page, root, t, scratch):
             and "课堂测试店" not in str(payload)
             and not {"desk", "stores", "custom", "offerKeys", "ai"}.intersection(payload),
             "公开数据导出不带个人报价、店铺或模型设置",
+        )
+
+        nav("check")
+        draft = page.get_by_label("商家配置", exact=True)
+        demo_items = sample_text.splitlines()[1:-1]
+        draft.fill(
+            "\n".join(
+                demo_items
+                + [
+                    "运费 20元",
+                    "装机费 80元",
+                    "已确认优惠 50元",
+                    "商家总价 " + str(int(float(sample_total)) + 80) + "元",
+                ]
+            )
+        )
+        click("识别型号")
+        verify(
+            "高 ¥30" in loc(".billMath").inner_text() and "待核价" in loc(".grade").inner_text(),
+            "明细、费用、优惠与总价对不上时停止显示确定评分",
+        )
+        page.get_by_label("装机费金额").fill("110")
+        verify("分项合计与商家总价一致" in loc(".billMath").inner_text(), "编辑单项后实时复算")
+        page.get_by_label("第1行金额", exact=True).fill("12.999")
+        verify("请检查金额" in loc(".billMath").inner_text(), "分项价格超过两位小数时拦截")
+        sheet = openpyxl.Workbook()
+        for row in [
+            ["配件", "型号", "单价（元）"],
+            ["处理器", "i5-12400F", 598.23],
+            ["电源", "650W", 399],
+            ["", "总价", 997.23],
+        ]:
+            sheet.active.append(row)
+        buffer = io.BytesIO()
+        sheet.save(buffer)
+        loc(".drop input[type=file]").set_input_files(
+            dict(
+                name="带单价.xlsx",
+                mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                buffer=buffer.getvalue(),
+            )
+        )
+        expect(loc(".invoiceCheck .billMath")).to_contain_text("997.23")
+        verify(
+            page.get_by_label("第1行金额", exact=True).input_value() == "598.23",
+            "XLSX 按金额表头取值，不把处理器和瓦数当价格",
+        )
+        draft.fill("\n".join(sample_text.splitlines()[1:]))
+        click("识别型号")
+        page.once("dialog", lambda d: d.accept())
+        click("带到多店比价")
+        expect(loc(".winner")).to_be_visible()
+        verify(
+            "已核报价" in loc(".orderLines").inner_text()
+            and page.get_by_label("第1家处理器到手价").input_value() != "",
+            "人工确认的商家单价只进入多店试算草稿",
         )
 
         # Capability flags are independent: mock the OS and use the actual local OCR API.

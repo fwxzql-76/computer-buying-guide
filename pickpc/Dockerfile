@@ -1,7 +1,9 @@
 FROM node:24-bookworm-slim AS ui
 WORKDIR /app
 COPY pickpc/package.json pickpc/package-lock.json ./pickpc/
-RUN npm --prefix pickpc ci --no-fund --no-audit
+# Avoid rewriting executables during install on overlayfs. Verify the local esbuild binary separately.
+RUN npm --prefix pickpc ci --no-fund --no-audit --ignore-scripts
+RUN cd pickpc && node -e "require('esbuild').transformSync('const ready = true', { minify: true })"
 COPY backend/src ./backend/src
 COPY frontend/src/chartMath.ts ./frontend/src/chartMath.ts
 COPY pickpc/ ./pickpc/
