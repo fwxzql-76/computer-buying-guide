@@ -141,7 +141,10 @@ const manual = [
         </div>
         <template v-if="mode === 'read' && data.device">
           <h2>这台电脑里，装了什么？</h2>
-          <p>确认后，通过 Windows 读取处理器、显卡、主板、内存、硬盘和显示规格。只读一次，无需安装驱动。</p>
+          <p>
+            确认后，通过 Windows
+            读取处理器、显卡及专用显存、主板、内存、硬盘和显示规格。只读一次，无需安装驱动。
+          </p>
           <p class="fine">
             不取用户名、序列号或网卡地址。检测结果仅在当前页面展示，离开即清除。不会发送到云端或模型。
           </p>
@@ -189,8 +192,7 @@ const manual = [
     <template v-else>
       <div class="deviceSummary">
         <div>
-          <b>{{ report.source }}</b
-          >　{{ report.system }} <span v-if="report.portable"> · 疑似便携设备</span>
+          <b>{{ report.source }}</b>　{{ report.system }} <span v-if="report.portable"> · 疑似便携设备</span>
           <h2>
             {{ detected }} 类硬件 <span v-if="capacity"> · {{ capacity }} GB 内存</span>
           </h2>
@@ -268,7 +270,7 @@ const manual = [
                 ? '部分驱动可能缺报或重复列出显示设备。'
                 : '请与实际设备逐项核对。'
             }}
-            显卡显存容量请以厂商型号与检测工具为准。
+            专用显存取驱动提供的 DXGI 数值。核显共享内存与专用显存分开，未可靠匹配时不显示。
           </p>
         </aside>
       </div>

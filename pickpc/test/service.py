@@ -144,6 +144,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(data["items"][2]["capacity"], 16)
         self.assertNotIn("PRIVATE", json.dumps(data))
 
+    def test_graphics_memory(self):
+        data = {"gpu": [{"Name": "Card", "AdapterRAM": 4294967295}]}
+        result = server.hardware.normalize(data, [["Card", 16 * 2**30]])
+        self.assertIn("16,384 MiB", result["items"][0]["spec"])
+        self.assertIn(
+            "16,384 MiB", server.hardware.normalize(data, [["Card", 16 * 2**30]] * 3)["items"][0]["spec"]
+        )
+        for unknown in ([], [["Card", 2**30], ["Card", 2**31]], [["Other", 2**30]]):
+            self.assertNotIn("MiB", server.hardware.normalize(data, unknown)["items"][0]["spec"])
+        with patch("subprocess.run", side_effect=OSError()):
+            self.assertEqual(server.hardware._memory_rows(), [])
+
     def test_hardware_consent(self):
         with patch.object(server.hardware, "available", return_value=True), patch("subprocess.run") as run:
             for request in [{}, {"consent": False}, {"consent": 1}, {"consent": True, "path": "x"}]:

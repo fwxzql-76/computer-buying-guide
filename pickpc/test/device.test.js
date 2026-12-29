@@ -17,3 +17,10 @@ test('candidate lookup distinguishes CPU suffix and GPU board revisions', () => 
   assert.deepEqual(possibleMatches({ cat: 'gpu', name: 'RTX 5070 Ti' }, [g]), [])
   assert.match(comparison({ cat: 'gpu', name: 'GeForce RTX 5070' }, g), /待核/)
 })
+test('dedicated memory rejects incorrect VRAM variant for an otherwise matching chip', () => {
+  const gpu = { cat: 'gpu', name: 'Demo RTX 5060 Ti 8GB', chip: 'RTX 5060 Ti', vram: 8, verified: true }
+  const device = { cat: 'gpu', name: 'NVIDIA GeForce RTX 5060 Ti', spec: '专用显存 16,384 MiB' }
+  assert.deepEqual(possibleMatches(device, [gpu]), [])
+  assert.equal(possibleMatches(device, [{ ...gpu, vram: 16 }]).length, 1)
+  assert.match(comparison(device, gpu), /容量可能不同/)
+})

@@ -48,6 +48,8 @@ export function possibleMatches(item, items) {
       const title = clean(x.name).replace(/gb/g, 'g')
       const cpu = x.cat === 'cpu' ? clean(x.code) : ''
       const chip = x.cat === 'gpu' ? clean(x.chip) : ''
+      const memory = reportedVRAM(item)
+      if (x.cat === 'gpu' && memory && Math.abs(x.vram - memory) > 0.75) return []
       const specific =
         title.length > 4 && (code.includes(title) || (code.length >= 8 && title.includes(code)))
       const processor =
@@ -65,11 +67,19 @@ export function possibleMatches(item, items) {
     .map((v) => v.x)
 }
 
+function reportedVRAM(item) {
+  const size = item.spec?.match(/专用显存\s*([\d,]+)\s*MiB/i)
+  if (size) return +size[1].replaceAll(',', '') / 1024
+  const named = item.name.match(/(?:\s|\()(\d{1,2})\s*GB\b/i)
+  return named ? +named[1] : null
+}
 export function comparison(item, x) {
   if (!x) return '清单未列出'
   const name = clean(item.name)
   if (item.cat === 'gpu' && x.chip) {
     const model = name.match(/(?:rtx|gtx|rx)\d{4}(?:ti|xtx|xt|gre|super)?/)?.[0]
+    const mb = reportedVRAM(item)
+    if (mb && Math.abs(x.vram - mb) > 0.75) return '显存容量可能不同，请核对版本'
     return !model
       ? '请核对显卡版本'
       : model === clean(x.chip)

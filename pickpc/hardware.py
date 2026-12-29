@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -32,7 +33,40 @@ def _num(value, upper=1 << 60):
         return 0
 
 
-def normalize(groups):
+def _memory_rows():
+    # Drivers can fail or stall. The main server and basic CIM result must survive.
+    try:
+        result = subprocess.run(
+            [sys.executable, "-B", "-X", "utf8", str(_ROOT / "gpu_memory.py")],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=4,
+            check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            env={
+                k: v
+                for k, v in os.environ.items()
+                if k.upper()
+                in {
+                    "SYSTEMROOT",
+                    "WINDIR",
+                    "TEMP",
+                    "TMP",
+                    "SYSTEMDRIVE",
+                    "LOCALAPPDATA",
+                    "PROGRAMFILES",
+                    "PROGRAMDATA",
+                    "USERPROFILE",
+                    "PATH",
+                }
+            },
+        )
+        return json.loads(result.stdout.decode("utf8"))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
+def normalize(groups, adapters=None):
     """Rebuild the response from allowed fields even when a provider adds metadata."""
 
     def rows(name):
@@ -55,13 +89,26 @@ def normalize(groups):
         cores = _num(r.get("NumberOfCores"), 4097)
         threads = _num(r.get("NumberOfLogicalProcessors"), 8193)
         add("cpu", name, [f"{cores} 核" if cores else "", f"{threads} 线程" if threads else ""])
+    memory = {}
+    for adapter, count in adapters or []:
+        key = _name(adapter).casefold()
+        if key:
+            memory.setdefault(key, set()).add(_num(count))
+    gpu_names = [_name(v.get("Name")).casefold() for v in rows("gpu")]
     for r in rows("gpu"):
         name = _name(r.get("Name"))
         portable |= "laptop" in name.lower()
         width = _num(r.get("CurrentHorizontalResolution"), 40000)
         height = _num(r.get("CurrentVerticalResolution"), 40000)
         hz = _num(r.get("CurrentRefreshRate"), 2001)
-        add("gpu", name, [f"{width} × {height}" if width and height else "", f"{hz} Hz" if hz > 1 else ""])
+        matches = memory.get(name.casefold(), set())
+        size = next(iter(matches)) if len(matches) == 1 and gpu_names.count(name.casefold()) == 1 else 0
+        footprint = f"专用显存 {round(size / 2**20):,} MiB" if size else ""
+        add(
+            "gpu",
+            name,
+            [footprint, f"{width} × {height}" if width and height else "", f"{hz} Hz" if hz > 1 else ""],
+        )
     for r in rows("mb"):
         add("mb", _name(r.get("Product")), [_name(r.get("Manufacturer"))])
     for r in rows("ram"):
@@ -136,8 +183,9 @@ def detect(request):
             },
         )
         raw = json.loads(result.stdout.decode("utf-8-sig"))
+        memory = _memory_rows()
     except (OSError, KeyError, subprocess.SubprocessError, ValueError) as e:
         raise ValueError("系统检测超时或不可用。可以重试，或改用硬件报告。") from e
     finally:
         _guard.release()
-    return normalize(raw)
+    return normalize(raw, memory)
