@@ -80,6 +80,38 @@ class Tests(unittest.TestCase):
             self.assertEqual(probe.call_count, 1)
             self.assertIn(["2026-06-01", 230], [list(t) for t in server.detail(key)["series"]])
 
+    def test_hardware_filter(self):
+        data = server.hardware.normalize(
+            {
+                "cpu": [{"Name": "Demo CPU", "NumberOfCores": 6, "ProcessorId": "PRIVATE"}],
+                "gpu": [{"Name": "Example GPU", "DeviceID": "PRIVATE"}],
+                "ram": [
+                    {
+                        "PartNumber": "Example",
+                        "Capacity": 17179869184,
+                        "SMBIOSMemoryType": 34,
+                        "SerialNumber": "PRIVATE",
+                    }
+                ],
+                "chassis": [{"ChassisTypes": [10]}],
+                "system": [{"Caption": "Windows", "UserName": "PRIVATE"}],
+            }
+        )
+        self.assertTrue(data["portable"])
+        self.assertIn("DDR5", data["items"][2]["spec"])
+        self.assertEqual(data["items"][2]["capacity"], 16)
+        self.assertNotIn("PRIVATE", json.dumps(data))
+
+    def test_hardware_consent(self):
+        with patch.object(server.hardware, "available", return_value=True), patch("subprocess.run") as run:
+            for request in [{}, {"consent": False}, {"consent": 1}, {"consent": True, "path": "x"}]:
+                with self.assertRaises(ValueError):
+                    server.hardware.detect(request)
+            run.assert_not_called()
+        with patch.object(server.hardware, "available", return_value=False), self.assertRaises(ValueError):
+            server.hardware.detect({"consent": True})
+        self.assertNotIn("hardware", server.index()["desk"])
+
     def test_mock_ai(self):
         with (
             patch("requests.Session.post") as send,

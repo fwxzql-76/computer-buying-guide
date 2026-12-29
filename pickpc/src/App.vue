@@ -25,6 +25,7 @@ const active = computed(() =>
   ['rank', 'brands', 'lab', 'extra'].includes(s.page) ? 'parts' : s.page === 'market' ? 'radar' : s.page
 );
 const panelPages = {
+  device: defineAsyncComponent(() => import('./Device.vue')),
   radar: defineAsyncComponent(() => import('./Radar.vue')),
   extra: Extra,
   upgrade: Upgrade,
@@ -117,9 +118,9 @@ onMounted(() => {
       <p>效果图为品类示意。请在下单前确认零售到手价、库存和完整型号。</p>
     </div>
     <div class="row">
-      <button @click="go('upgrade')">旧机升级</button><button @click="go('lab')">游戏实测</button
-      ><button @click="s.panel = 'source'">数据说明</button><button @click="go('learn')">选购指南</button
-      ><button @click="go('setup')">数据管理</button>
+      <button @click="go('device')">我的电脑</button><button @click="go('upgrade')">旧机升级</button
+      ><button @click="go('lab')">游戏实测</button><button @click="s.panel = 'source'">数据说明</button
+      ><button @click="go('learn')">选购指南</button><button @click="go('setup')">数据管理</button>
     </div>
   </footer>
   <button v-if="data" @click="s.panel = 'assistant'" class="helper" aria-label="机选助手">

@@ -3,9 +3,11 @@ import { computed, ref } from 'vue';
 import { s, o, byId, parts, picks, desk, go, note, own, locks, manual, remember, report } from './state';
 import { cost, benefit, money, frontier, choose, scenes, conflicts, names, round } from './engine';
 import { setIds } from './state';
-const old = ref(setIds(parts.value)),
+const fromDevice = !!s.detectedIds;
+const old = ref(s.detectedIds || setIds(parts.value)),
   cash = ref(2000),
   keeping = ref([]);
+s.detectedIds = null;
 const oldParts = computed(() =>
   Object.fromEntries(
     Object.entries(old.value)
@@ -73,7 +75,14 @@ const choices = computed(() =>
     const keep = { ...plan.keep };
     for (const [k, v] of Object.entries(row?.parts || {})) if (v.id === old.value[k]) keep[k] = v.id;
     const changes = Object.entries(row?.parts || {}).filter(([k, v]) => !keep[k]);
-    return { ...plan, keep, row, diff, changes,repeat:Object.keys(keep).length>Object.keys(plan.keep).length };
+    return {
+      ...plan,
+      keep,
+      row,
+      diff,
+      changes,
+      repeat: Object.keys(keep).length > Object.keys(plan.keep).length,
+    };
   })
 );
 function sample() {
@@ -104,17 +113,22 @@ function sample() {
         <h1>旧机怎么升级？</h1>
         <p>把还能用的配件留下，只为真正替换的部件付钱。</p>
       </div>
-      <button class="outline push" @click="sample">试一台旧主机</button
+      <button class="soft push" @click="go('device')"><Monitor />检测这台电脑</button>
+      <button class="outline" @click="sample">试一台旧主机</button
       ><button class="soft" @click="go('check')">用截图录入</button>
     </div>
     <div class="simgrid alignStart">
       <div class="surface">
         <h2>手里的电脑</h2>
-        <p class="fine gapTop">从工作台读入。下方可以手动替换，勾选即要求每一套方案都保留该部件。</p>
+        <p class="fine gapTop">
+          {{
+            fromDevice ? '已带入确认的硬件，请补齐其余型号。' : '默认读入工作台清单。'
+          }}勾选只保留不更换的部件。
+        </p>
         <div class="row rankrow" v-for="k in Object.keys(names).filter((k) => k !== 'hdd' || old.hdd)">
           <label style="min-width: 84px"
             ><input type="checkbox" v-model="keeping" :value="k" :disabled="!old[k]" />{{ names[k] }}</label
-          ><select class="grow" v-model="old[k]">
+          ><select class="grow" v-model="old[k]" :aria-label="'已有' + names[k]">
             <option value="">暂无</option>
             <option v-for="x in picks.filter((x) => x.cat === k)" :value="x.id">{{ x.title }}</option>
           </select>

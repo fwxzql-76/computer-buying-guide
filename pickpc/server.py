@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+import hardware
 import sources
 from runner import Runner
 
@@ -114,6 +115,7 @@ def index():
                 "active": runner.active(),
             },
             "ocr": ocr_available(),
+            "device": hardware.available(),
         }
 
 
@@ -449,6 +451,8 @@ class Page(BaseHTTPRequestHandler):
             b = json.loads(raw)
             if not isinstance(b, dict):
                 raise ValueError("请求格式不正确。")
+            if self.path == "/api/device":
+                return self.send_data(hardware.detect(b))
             if self.path == "/api/close":
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return self.send_data({"ok": True})

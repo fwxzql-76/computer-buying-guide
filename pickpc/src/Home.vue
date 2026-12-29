@@ -164,7 +164,8 @@ const hotspots = [
           <div class="links">
             <button @click="go('auto')"><SlidersHorizontal />详细需求</button
             ><button @click="go('check')"><ScanLine />帮我看报价单</button
-            ><button @click="go('upgrade')"><Wrench />升级旧电脑</button>
+            ><button @click="go('device')"><Monitor />我的电脑</button>
+            <button @click="go('upgrade')"><Wrench />升级旧电脑</button>
           </div>
         </div>
       </div>

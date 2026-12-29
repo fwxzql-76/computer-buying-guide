@@ -208,6 +208,14 @@ def checks(page, root, t):
         close()
         nav("saved")
         verify("已经达到目标价" in loc("main").inner_text(), "目标价提醒")
+        nav("device")
+        click("先看一台演示样机")
+        expect(loc(".deviceLine").first).to_be_visible()
+        verify("演示样机" in loc("main").inner_text(), "硬件报告演示有来源")
+        loc(".deviceLine select").first.select_option(index=1)
+        click("用已确认的配件试算升级")
+        expect(loc(".deviceLine")).to_have_count(0)
+        verify(sum(bool(i.input_value()) for i in loc(".rankrow select").all()) == 1, "只带入手动确认型号")
         nav("upgrade")
         click("试一台旧主机")
         verify(loc(".model").count() >= 5 and "带到工作台" in loc("main").inner_text(), "升级方案")
@@ -228,6 +236,7 @@ def checks(page, root, t):
             page.set_viewport_size({"width": width, "height": height})
             for k in [
                 "home",
+                "device",
                 "auto",
                 "build",
                 "parts",

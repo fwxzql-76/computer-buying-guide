@@ -43,6 +43,7 @@ export const data = shallowRef(null),
   })
 export const s = reactive({
   page: 'home',
+  detectedIds: null,
   radarId: '',
   sandbox: false,
   panel: '',
@@ -194,6 +195,7 @@ window.addEventListener('beforeunload', (e) => {
   }
 })
 const pages = [
+  'device',
   'radar',
   'lab',
   'extra',
