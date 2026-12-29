@@ -845,3 +845,20 @@ header .tools .helper svg {
     font-size: 17px;
   }
 }
+.trialNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 13px;
+  margin: 10px 0;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent);
+  background: var(--tint);
+}
+.trialNote button {
+  min-height: 34px;
+}

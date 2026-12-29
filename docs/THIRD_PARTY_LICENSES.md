@@ -14,6 +14,7 @@
 | 生成工作簿 | fflate 0.8.4 | MIT |
 | 独立模拟界面 | React、React DOM 19.3.1 | MIT |
 | 构建 | Vite 7.3.8、plugin-vue 6.1.2、plugin-react 5.2.0、Prettier 3.10.3 | MIT |
+| 编译前作用域检查 | Acorn 8.19.2、globals 17.15.1、eslint-scope 9.1.3、estraverse 5.3.0 | 前两项 MIT，后两项 BSD-2-Clause，仅供开发时使用 |
 | 类型与测试 | TypeScript 5.9.3、Playwright JS 1.62.1、Playwright Python 1.66.1 | Apache-2.0 |
 | 后端模拟／反向代理 | Node.js 24、Caddy 2.11 | Node.js 核心 MIT 及自带依赖声明，Caddy Apache-2.0 |
 
@@ -41,5 +42,6 @@
 - 可选本地模型来自 [Qwen3-4B GGUF](https://huggingface.co/Qwen/Qwen3-4B-GGUF)，推理服务使用 [llama.cpp](https://github.com/ggml-org/llama.cpp)。权重、推理服务和云服务密钥不随仓库及体验包分发。
 - [图吧工具箱](https://www.tbtool.cn/)只作为报告来源之一。未打包图吧程序、SDK 或第三方检测工具。硬件读取方法见[我的电脑](DEVICE.md)。
 - 渠道价来源为[电脑报价网](https://diannaobaojia.com/llms.txt)，引用须结合日期、币种和未税渠道参考口径。品牌售后链接见[厂商索引](../pickpc/src/support.js)，具体型号规格链接见[规则数据](../pickpc/data/rules.json)。
-- 显卡、处理器研究参考 Tom’s Hardware 的[显卡榜](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html)和[处理器榜](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html)。显存专题引用 [ComputerBase 同套件测试](https://www.computerbase.de/artikel/grafikkarten/nvidia-geforce-rtx-5060-ti-8-gb-test.92401/seite-3)。外设预留样本链接在 [Extra.vue](../pickpc/src/Extra.vue)。
+- 显卡、处理器研究参考 Tom’s Hardware 的[显卡榜](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html)和[处理器榜](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html)。显存专题引用 [ComputerBase 同套件测试](https://www.computerbase.de/artikel/grafikkarten/nvidia-geforce-rtx-5060-ti-8-gb-test.92401/seite-3)。外设资料链接在 [Extra.vue](../pickpc/src/Extra.vue)，不预填金额。
+- 另外手工核对了[金英科技公开商品表](https://jinyingpc.com/index/pathway)的有限价格样本。只保留独立报价、日期、版本条件、原页链接等事实，未转载商品照片与联系人。各表地址和核对边界见[价格核对说明](PRICE_CHECK.md)。中关村在线未提供明确报价时间的链接只供查验。
 - [素材说明](ART.md)列明产品概念图、硬件图集、页面截图和样例条件。图示不代替商品实物。

@@ -2878,5 +2878,118 @@
   "workstation": true,
   "ref": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/",
   "evidence": "专业工作站参考板规格，电源按站内保守预留，裸包版本需二次核实。无同套件游戏测试。"
+ },
+ "cooler-46346d43da": {
+  "sourceName": "先马 A60E 原色双塔 无光 风冷",
+  "height": 156.5,
+  "white": false,
+  "cooling": 3,
+  "sockets": [
+   "AM4",
+   "AM5",
+   "LGA1700",
+   "LGA1851"
+  ],
+  "ref": "https://www.samagears.com/a60e/",
+  "evidence": "先马 A60E，双塔双风扇。默认高度 156.5 mm，高内存需确认风扇抬升量。",
+  "ramClearance": 42.5,
+  "clearanceRef": "https://www.ithome.com/0/873/973.htm"
+ },
+ "cooler-a0ff53dd4d": {
+  "sourceName": "酷里奥 P50i【标准版】V2 无光五铜管",
+  "height": 148,
+  "white": false,
+  "cooling": 2,
+  "sockets": [
+   "AM4",
+   "AM5",
+   "LGA1700",
+   "LGA1851"
+  ],
+  "ref": "https://www.coolleo.com/air-cooler/p50ibiaozhunbanv2.html",
+  "evidence": "酷里奥 P50i 标准版 V2。官网参数图为 120 × 71 × 148 mm，五热管。"
+ },
+ "cooler-0b45121d71": {
+  "sourceName": "酷里奥 P50i【幻彩版】V2 白色五铜管",
+  "height": 148,
+  "white": true,
+  "cooling": 2,
+  "sockets": [
+   "AM4",
+   "AM5",
+   "LGA1700",
+   "LGA1851"
+  ],
+  "ref": "https://cn.coolleo.com/air-cooler/p50i-baisehuancaiban-v2.html",
+  "evidence": "酷里奥 P50i WH V2。按官网白色版参数图，需核对灯效接线。"
+ },
+ "case-ce35744904": {
+  "sourceName": "趣造3",
+  "limit": 350,
+  "height": 160,
+  "size": "MATX",
+  "style": "mesh",
+  "top": [],
+  "auto": false,
+  "ref": "https://www.sama.cn/archives/10591",
+  "evidence": "先马趣造 3，按厂家标称上限。渠道未注明颜色和前置电源位置，仅供手选，另核电源挡位及线材。"
+ },
+ "case-a2d939afdc": {
+  "sourceName": "映像 FLY（LIGHT带灯） （大板，顶置360 带灯带）黑色",
+  "limit": 420,
+  "height": 165,
+  "size": "ATX",
+  "white": false,
+  "style": "glass",
+  "top": [
+   240,
+   280,
+   360
+  ],
+  "psuLimit": 190,
+  "ref": "https://www.sama.cn/archives/11662",
+  "evidence": "先马映像 FLY LIGHT 黑色。按官网末幅参数表，顶部冷排规格与电源长度为机箱上限。"
+ },
+ "case-210a41b16a": {
+  "sourceName": "小映像 FLY（LIGHT带灯）（中板，顶置360 带灯带）白色",
+  "limit": 420,
+  "height": 165,
+  "size": "MATX",
+  "white": true,
+  "style": "glass",
+  "top": [
+   240,
+   280,
+   360
+  ],
+  "psuLimit": 190,
+  "ref": "https://www.sama.cn/archives/11638",
+  "evidence": "先马小映像 FLY LIGHT 白色。按官网末幅参数表，2.5 英寸盘位与 3.5 英寸盘位互斥。"
+ },
+ "case-1dcbe9508b": {
+  "sourceName": "航嘉S920暴风雪白色海景房",
+  "limit": 370,
+  "height": 155,
+  "size": "MATX",
+  "white": true,
+  "style": "glass",
+  "top": [
+   240
+  ],
+  "ref": "https://www.huntkey.cn/product/product_id%3D1130.html",
+  "evidence": "航嘉 S920 暴风雪。按厂商顶置 240 mm 水冷说明，未把三个风扇位当作 360 冷排位。"
+ },
+ "case-8f167b65a7": {
+  "sourceName": "航嘉S980龙卷风海景房 白色",
+  "limit": 400,
+  "height": 160,
+  "size": "ATX",
+  "white": true,
+  "style": "glass",
+  "top": [
+   360
+  ],
+  "ref": "https://www.huntkey.cn/product/product_id%3D1149.html",
+  "evidence": "航嘉 S980 龙卷风标准版。厂商仅明确顶置 360 mm，其他冷排尺寸请向商家确认。"
  }
 }

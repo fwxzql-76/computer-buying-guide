@@ -106,15 +106,15 @@
     "sha256": "36eb761270134ffaeef83d76ef81ab2712f1418f6d96cf0d5d19fc9c92ff5fef"
   },
   "archive": {
-    "products": 295,
-    "points": 8707,
-    "sha256": "9d707c63ae2a47ab43fdc72143055b18fd8e0acdf504b535df7883e5ce76d384"
+    "products": 303,
+    "points": 8955,
+    "sha256": "6f8dfc79e705a1196b4c4d2db796a2f5f3fcadecc890118781365b3dec119544"
   },
   "checkedAt": "2026-12-29T23:34:02+08:00",
   "firstHistoryCheck": "2026-12-29T21:10:09+08:00",
-  "lastHistoryCheck": "2026-12-29T23:55:06+08:00",
+  "lastHistoryCheck": "2026-12-30T00:23:24+08:00",
   "origins": {
-    "item": 182,
+    "item": 190,
     "same-day-item-cache": 113
   }
 }

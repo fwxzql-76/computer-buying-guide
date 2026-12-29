@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { desk } from './state';
 import { names } from './engine';
-const p = defineProps({ pc: Object }),
+const p = defineProps({ pc: Object, trial: Boolean }),
   emit = defineEmits(['pick', 'fallback']);
 const airflow = ref(false);
 const gaps = computed(() =>
@@ -537,7 +537,11 @@ onBeforeUnmount(() => {
         : '需确认风扇数量和安装位置。'
     }}风道为建议，未做温度仿真。
   </p>
-  <p class="fine" v-else>点击部件可换件。橙红色标记空间冲突，尺寸按标称值估算，须复核线材与冷排位置。</p>
+  <p class="fine" v-else>
+    {{
+      trial ? '试装时点配件可查看详情。' : '点击部件可换件。'
+    }}橙红色标记空间冲突，尺寸按标称值估算，须复核线材与冷排位置。
+  </p>
 </template>
 <style scoped>
 .fitLegend {

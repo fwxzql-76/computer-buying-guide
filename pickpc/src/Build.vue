@@ -3,9 +3,10 @@ import { percent } from './input.js';
 import { useNarrow } from './screen.js';
 import ModelBudget from './ModelBudget.vue';
 import GuideMode from './GuideMode.vue';
+import Repair from './Repair.vue';
 import NeedsPreview from './NeedsPreview.vue';
 import { profiles } from './needs.js';
-import { defineAsyncComponent, ref, computed, watch } from 'vue';
+import { defineAsyncComponent, ref, shallowRef, computed, watch, nextTick } from 'vue';
 import {
   desk,
   o,
@@ -17,6 +18,7 @@ import {
   selectUse,
   blank,
   setAuto,
+  setIds,
   reset,
   lock,
   locks,
@@ -77,6 +79,7 @@ function chooseTab(t) {
     s.mobileTarget = t;
     go(t === 'preview' ? 'build' : 'auto');
   } else {
+    if (t !== 'preview') trial.value = null;
     mobileTab.value = t;
     window.scrollTo(0, 0);
   }
@@ -111,19 +114,42 @@ function onUse(i) {
   selectUse(i);
   modify();
 }
-function compensate() {
-  remember();
-  const wrong = new Set(report.value.errors.flatMap((x) => x.keys));
-  const keep = Object.fromEntries(
-    Object.entries(parts.value)
-      .filter(([k, x]) => x.verified && !wrong.has(k) && !report.value.missing.includes(names[k]))
-      .map(([k, x]) => [k, x.id])
-  );
-  locks.value = { ...keep, ...locks.value };
-  s.edit = false;
-  s.quoted = 0;
-  note('已保留无冲突的已知配件，可点锁头逐个释放');
+const repairVisible = ref(false);
+const trial = shallowRef(null);
+const viewParts = computed(() => trial.value || parts.value);
+function showTrial(value) {
+  trial.value = value;
+  if (!value) return;
+  mode.value = '3D';
+  if (narrow.value) chooseTab('preview');
 }
+function previewPick(k) {
+  if (trial.value) {
+    if (trial.value[k]) see(trial.value[k]);
+    return;
+  }
+  pick(k);
+}
+function finishTrial() {
+  trial.value = null;
+  if (narrow.value) {
+    chooseTab('list');
+    nextTick(() => document.querySelector('.repair')?.scrollIntoView({ block: 'center' }));
+  }
+}
+watch(repairVisible, (visible) => {
+  if (!visible) trial.value = null;
+});
+
+function compensate() {
+  repairVisible.value = !repairVisible.value;
+}
+watch(
+  () => JSON.stringify([setIds(parts.value), o, locks.value, own.value, data.value.updated, amount.value]),
+  () => {
+    repairVisible.value = false;
+  }
+);
 const saving = computed(() => choose(front.value, +o.budget, 1));
 const fastest = computed(() => choose(front.value, +o.budget, 2));
 const gain = computed(() => {
@@ -501,10 +527,20 @@ const reasons = computed(() => {
           </div>
           <button class="more" @click="go('auto')"><SlidersHorizontal />详细需求</button>
         </div>
-        <Rig v-if="mode === '3D'" :pc="parts" @pick="pick" @fallback="mode = '平面'" />
+        <div class="trialNote" v-if="trial" role="status">
+          <span>试装预览 · 清单尚未修改</span
+          ><button class="text" @click="finishTrial">返回原方案 <RotateCcw /></button>
+        </div>
+        <Rig
+          v-if="mode === '3D'"
+          :trial="!!trial"
+          :pc="viewParts"
+          @pick="previewPick"
+          @fallback="mode = '平面'"
+        />
         <div v-else class="flatRig">
-          <button v-for="k in list" @click="pick(k)">
-            <Part :kind="k" />{{ names[k] }}<small>{{ parts[k]?.short || '未安装' }}</small>
+          <button v-for="k in list" @click="previewPick(k)">
+            <Part :kind="k" />{{ names[k] }}<small>{{ viewParts[k]?.short || '未安装' }}</small>
           </button>
         </div>
       </section>
@@ -559,7 +595,13 @@ const reasons = computed(() => {
             >
               按剩余预算重新搭配</button
             ><small v-else>手选时调整预算不会覆盖清单</small
-            ><button class="text push" @click="compensate">保留可用件并补齐</button>
+            ><button
+              class="text push"
+              v-if="!report.errors.length && (report.missing.length || amount > o.budget)"
+              @click="compensate"
+            >
+              {{ repairVisible ? '收起备选' : report.missing.length ? '保留可用件并补齐' : '少换件降预算' }}
+            </button>
           </div>
         </div>
         <div class="row">
@@ -616,8 +658,11 @@ const reasons = computed(() => {
             这是专业工作站裸包卡的参考方案。请核实工作站版本、成色、保修、线材与所用推理框架。没有对应游戏测试数据。
           </div>
           <div v-if="report.errors.length" class="warning">
+            <b v-if="trial">当前清单（尚未采用试装）</b>
             <div v-for="e in report.errors">{{ e.s }}</div>
-            <button class="text" @click="compensate">保留其他配件，重新选配 <ArrowRight /></button>
+            <button v-if="!repairVisible" class="text" @click="compensate">
+              查看少换件方案 <ArrowRight />
+            </button>
           </div>
           <div v-else class="guide">
             <template v-if="!desk.expert && parts.cpu && !report.missing.length">
@@ -638,6 +683,12 @@ const reasons = computed(() => {
             </template>
             <template v-else>{{ reasons }}</template>
           </div>
+          <Repair
+            v-if="repairVisible"
+            :preview="!!trial"
+            @preview="showTrial"
+            @close="repairVisible = false"
+          />
           <details v-if="!s.edit" class="explainPlan">
             <summary>
               为什么这样配？<small>{{
@@ -671,7 +722,13 @@ const reasons = computed(() => {
               <ChevronRight />
             </button>
           </details>
-          <div v-for="k in list" class="billrow" :class="{ bad: bad(k) }">
+          <div
+            v-for="k in list"
+            class="billrow"
+            :data-sku="parts[k]?.id"
+            :data-kind="k"
+            :class="{ bad: bad(k) }"
+          >
             <button @click="pick(k)" class="productThumb" :title="'替换' + names[k]">
               <Part :kind="k" />
             </button>

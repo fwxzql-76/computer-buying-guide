@@ -12,6 +12,21 @@
 - 水冷先按明确列出的顶部冷排尺寸匹配。[PA401](https://www.asus.com/motherboards-components/cases/proart/proart-pa401-wood-edition-metal-panel/techspec/)搭配 240 mm 与 [GT502](https://www.asus.com/us/motherboards-components/cases/tuf-gaming/tuf-gaming-gt502/techspec/)搭配 360 mm 是两个可检验的例子。风道是建议，模型不测温。实际安装须检查冷排厚度、插槽和扣具。
 - 开启刷新率下限后，只筛选有对应记录的显示器。显示器最大刷新率并不等于游戏可达到的帧率。请按接口、分辨率和具体后缀复核。
 
+## 机箱、散热器与换件
+
+按 2026-12-29 渠道编号绑定。新增规格核对于 12 月 30 日，包含 5 款机箱和 3 款风冷，各有 31 个原始渠道报价日。机箱和散热器分别覆盖 4 个带规则的品牌。
+
+| 型号及规格页 | 适用范围 | 还需确认 |
+|---|---|---|
+| [先马映像 FLY LIGHT 黑](https://www.sama.cn/archives/11662) 与 [小映像 FLY LIGHT 白](https://www.sama.cn/archives/11638) | 前者支持 ATX，后者至 M-ATX。显卡上限均 420 mm，风冷上限 165 mm，电源上限 190 mm。按官网末图确认顶部 240、280、360 mm | 核对具体版本、内存与冷排厚度。只用匹配的带灯版 |
+| [先马趣造 3](https://www.sama.cn/archives/10591) | M-ATX，显卡上限 350 mm，塔高上限 160 mm | 仅供手选。渠道颜色、具体版型与前置电源挡位待核 |
+| [航嘉 S920 暴风雪](https://www.huntkey.cn/product/product_id%3D1130.html) | M-ATX，显卡上限 370 mm，塔高上限 155 mm，顶置 240 mm 水冷 | 不按风扇数量推断冷排长度 |
+| [航嘉 S980 龙卷风](https://www.huntkey.cn/product/product_id%3D1149.html) | ATX，显卡上限 400 mm，塔高上限 160 mm，顶置 360 mm 水冷 | 按标准版，其他尺寸和背插版另核 |
+| [先马 A60E](https://www.samagears.com/a60e/) | 标称高度 156.5 mm，AM4、AM5、LGA1700、LGA1851 | [42.5 mm 内存净空说明](https://www.ithome.com/0/873/973.htm)。若抬高前风扇，需重新核对风冷高度 |
+| [酷里奥 P50i V2 标准版](https://www.coolleo.com/air-cooler/p50ibiaozhunbanv2.html) 与 [白色版](https://cn.coolleo.com/air-cooler/p50i-baisehuancaiban-v2.html) | 按官网参数图，塔高 148 mm，支持 AM4、AM5、LGA1700、LGA1851 | 核对灯效、扣具和具体版本。站内散热等级为保守筛选值 |
+
+[换件算法](../pickpc/src/repair.js)先固定用户已锁定和已持有的配件，计算每一个冲突涉及的品类。按需替换的原件数从 0 至 3 枚举组合。若一个冲突涉及的全部现有件仍固定，可跳过该组合。对剩余组合调用同一装机求解器，复核规格与价格。先保留尽可能多的原件，再比较用途损失和预算。缺失插槽可补齐。只给出最多三个代表方案，受候选库、搭配条件和三件上限约束。无法满足预算时只显示差价，不允许直接采用。
+
 ## 专业显卡与模型显存
 
 仅在「本地 AI」且明确选择「也考虑专业卡（裸包）」时，才把这些新增专业卡放进普通自动选配候选。用户主动选择或锁定时仍会显示注意事项。未核对到同测试套件时不参加游戏实测对比。价格使用带日期的渠道记录，板卡按工作站参考设计，电源下限是站内预留，并非厂商推荐整机瓦数。服务器版、移动版及不同 OEM 板型不能混用。

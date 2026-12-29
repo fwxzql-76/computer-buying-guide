@@ -115,6 +115,7 @@ def main():
         run([npm, "ci", "--prefer-offline", "--no-fund", "--no-audit"], app)
         run([npm, "run", "build"], app)
         run(["node", "snapshot.mjs", "--check"], app)
+        run([sys.executable, "-B", "-X", "utf8", "scripts/verify_prices.py"], app)
         bundle = root / "装机雷达"
         site = bundle / "pickpc"
         site.mkdir(parents=True)

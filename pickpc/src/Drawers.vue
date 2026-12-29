@@ -148,7 +148,10 @@ const spec = (v) => {
     显卡长度: v.length && v.length + ' mm',
     显卡限长: v.limit && v.limit + ' mm',
     供电口: v.pins,
-    散热高度: v.height && v.height + ' mm',
+    [v.cat === 'case' ? '散热器限高' : '散热器高度']: v.height && v.height + ' mm',
+    散热器扣具: v.sockets?.join(' / '),
+    标称内存净空: v.ramClearance && v.ramClearance + ' mm',
+    电源限长: v.psuLimit && v.psuLimit + ' mm',
     功耗预留: v.watts && v.watts + ' W',
     '电源下限 / 额定': v.power && v.power + ' W',
     '测试均帧 · 2K': v.fps?.[1] && v.fps[1] + ' FPS',
@@ -668,6 +671,8 @@ function apply(m) {
           /></a>
           <a v-if="x.ref" :href="x.ref" class="text" rel="noreferrer" target="_blank"
             >规格资料 <ArrowUpRight /></a
+          ><a v-if="x.clearanceRef" :href="x.clearanceRef" class="text" rel="noreferrer" target="_blank"
+            >内存净空资料 <ArrowUpRight /></a
           ><a
             v-if="x.fps?.length || x.benchCPU"
             :href="x.fps ? gpuSource : cpuSource"

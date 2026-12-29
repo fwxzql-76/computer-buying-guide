@@ -131,7 +131,8 @@ def checks(page, root, t):
         click("生成配置")
         expect(loc(".bill .costbar")).to_be_visible()
         verify(
-            0 < amount() <= 8000 and any(x in loc(".bill").inner_text() for x in ("AP202", "GT502")),
+            0 < amount() <= 8000
+            and any(x in loc(".bill").inner_text() for x in ("AP202", "GT502", "小映像", "S920", "S980")),
             "需求约束与合价",
         )
         expect(loc(".rig canvas")).to_have_count(1, timeout=16000)
@@ -160,6 +161,12 @@ def checks(page, root, t):
         with page.expect_download() as got:
             click("分享 JSON")
         js = Path(got.value.path()).read_bytes()
+        chosen_case = json.loads(js)["items"]["case"]
+        rules = json.loads((ROOT / "data/rules.json").read_text("utf8"))
+        verify(
+            rules[chosen_case]["white"] and rules[chosen_case]["style"] == "glass",
+            "校验实际导出配置的白色海景房属性",
+        )
         verify(len(json.loads(js)["items"]) == 8, "导出完整配置")
         click("导出")
         with page.expect_download() as got:
@@ -287,6 +294,42 @@ def checks(page, root, t):
         with page.expect_download() as book:
             click("Excel 表格")
         book.value.save_as(file_path)
+        for title, term in [("替换机箱", "PA401 木艺版"), ("替换显卡", "GAMING TRIO")]:
+            loc('[title="' + title + '"]').first.click()
+            loc("dialog input[type=search]").first.fill(term)
+            loc("dialog").get_by_text("换成这款", exact=True).first.click()
+        expect(loc(".fitLegend")).to_contain_text("超出 23 mm")
+        price_before = amount()
+        original = {r.get_attribute("data-kind"): r.get_attribute("data-sku") for r in loc(".billrow").all()}
+        click("查看少换件方案")
+        page.get_by_label("额外保留的配件").select_option("gpu")
+        verify(
+            "换机箱" in loc(".repair .sum").inner_text() and loc(".repair .change").count() == 1,
+            "保留显卡时只换机箱",
+        )
+        click("试装预览")
+        expect(loc(".trialNote")).to_be_visible()
+        verify(
+            "超出" not in loc(".fitLegend").inner_text() and amount() == price_before,
+            "试装显示新余量但不修改清单金额",
+        )
+        click("返回原方案")
+        verify("超出 23 mm" in loc(".fitLegend").inner_text(), "退出试装恢复原始碰撞")
+        click("采用此方案")
+        expect(loc(".repair")).to_have_count(0)
+        after = {r.get_attribute("data-kind"): r.get_attribute("data-sku") for r in loc(".billrow").all()}
+        verify(
+            [k for k in original if original[k] != after.get(k)] == ["case"]
+            and not loc(".fitLegend .collision").count(),
+            "应用后其余九件不变且碰撞消失",
+        )
+        click("撤销")
+        verify(
+            "超出 23 mm" in loc(".fitLegend").inner_text() and amount() == price_before,
+            "撤销同时还原空间和价格",
+        )
+        click("撤销")
+        click("撤销")
         nav("check")
         loc("input[type=file]").set_input_files(file_path)
         expect(loc(".model select")).to_have_count(10)
@@ -306,7 +349,8 @@ def checks(page, root, t):
         )
         expect(loc(".billrow").first).to_be_visible()
         verify(
-            "AP202" in loc(".bill").inner_text() or "GT502" in loc(".bill").inner_text(), "分享配置可重新导入"
+            loc('.billrow[data-kind="case"]').get_attribute("data-sku") == chosen_case,
+            "分享配置重新导入后机箱编号一致",
         )
         nav("parts")
         loc('.catalogrow button[title="收藏"]').first.click()
