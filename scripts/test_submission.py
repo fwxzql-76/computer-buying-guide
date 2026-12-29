@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import package_submission as pkg
+import verify as project_check
 
 
 class Submission(unittest.TestCase):
@@ -69,6 +70,17 @@ class Submission(unittest.TestCase):
         self.assertIn(pkg.PORTABLE, doc["files"])
         self.assertNotIn(pkg.VIDEO, doc["files"])
         self.assertEqual(p.name, "装机雷达_课程预览包.zip")
+        with zipfile.ZipFile(p) as z:
+            z.extractall(self.directory)
+        unpacked = self.directory / pkg.TITLE
+        with patch.object(project_check, "ROOT", unpacked):
+            nested = unpacked / "离线体验" / "装机雷达" / "runtime"
+            nested.mkdir(parents=True)
+            (nested / "engine.dll").write_bytes(b"\xff\x99")
+            source_files = project_check.paths()
+            self.assertNotIn(pkg.PORTABLE, source_files)
+            self.assertTrue(set(pkg.REQUIRED) <= source_files)
+            self.assertFalse(any(n.startswith("离线体验/") for n in source_files))
         with zipfile.ZipFile(p, "a") as z:
             z.writestr(pkg.PREFIX + "extra.bin", "extra")
         with self.assertRaises(ValueError):

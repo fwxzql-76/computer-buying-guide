@@ -100,10 +100,15 @@ def paths():
             .rstrip("\0")
             .split("\0")
         )
+    # The optional Windows distribution and any extracted runtime are binary.
+    # package_submission.py --check validates the original archive separately.
+    course = (ROOT / "提交包校验.json").is_file()
+    runtime_dir = ROOT / "离线体验"
     return {
         p.relative_to(ROOT).as_posix()
         for p in ROOT.rglob("*")
         if p.is_file()
+        and not (course and p.is_relative_to(runtime_dir))
         and not {
             ".venv",
             ".git",
