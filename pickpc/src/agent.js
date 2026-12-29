@@ -45,7 +45,8 @@ export function planQuestion(q, answer = null) {
     /装一|选一|配一|帮我配|预算|组一|搭配一|组装|改成|改为|按.*配/.test(q) || changes.budget != null
   const replace = /换|平替|替代/.test(q)
   const price = /价格|贵|低点|低价|便宜|走势|行情|跌|涨价|值不值得等|买入|现在买/.test(q)
-  const fit = /体检|电源|供电|功耗|兼容|带得动|能装上|搭不搭配|装得下|能装下|冲突|插槽|有问题|够用吗|核对/.test(q)
+  const fit =
+    /体检|电源|供电|功耗|兼容|带得动|能装上|搭不搭配|装得下|能装下|冲突|插槽|有问题|够用吗|核对/.test(q)
   const calls = []
   const explicit = categories.find(([, pattern]) => pattern.test(q))?.[0]
   const category = explicit || (Object.hasOwn(names, answer?.category) ? answer.category : 'gpu')
@@ -223,6 +224,7 @@ export function evaluate(plan, ctx) {
         .filter(
           (x) =>
             x.cat === k &&
+            (!x.workstation || (prefs.use === 3 && prefs.proGPU)) &&
             x.id !== had.id &&
             x.verified &&
             x.auto !== false &&

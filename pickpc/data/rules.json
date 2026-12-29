@@ -2824,5 +2824,57 @@
   "hz": 340,
   "ref": "https://diannaobaojia.com/p/monitor-1f7a5ba7e7.html",
   "evidence": "渠道品名与规格"
+ },
+ "gpu-9df4bf24b1": {
+  "sourceName": "英伟达NVIDIA RTX A5000 24G DP*4 裸包",
+  "chip": "RTX A5000",
+  "code": "RTX A5000 24GB",
+  "vram": 24,
+  "watts": 230,
+  "length": 266.7,
+  "pins": "8-pin",
+  "power": 650,
+  "workstation": true,
+  "ref": "https://www.pny.com/File%20Library/Company/Support/Product%20Brochures/NVIDIA%20Quadro/English/nvidia-rtx-a5000-datasheet.pdf#page=1",
+  "evidence": "专业工作站参考板规格，电源按站内保守预留，裸包版本需二次核实。无同套件游戏测试。"
+ },
+ "gpu-41a349c0c4": {
+  "sourceName": "NVIDIA RTX PRO 4000 24GB Blackwell DP*4 裸包",
+  "chip": "RTX PRO 4000 Blackwell",
+  "code": "RTX PRO 4000 Blackwell 24GB",
+  "vram": 24,
+  "watts": 145,
+  "length": 241.3,
+  "pins": "16-pin",
+  "power": 650,
+  "workstation": true,
+  "ref": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000/",
+  "evidence": "专业工作站参考板规格，电源按站内保守预留，裸包版本需二次核实。无同套件游戏测试。"
+ },
+ "gpu-1277ccca25": {
+  "sourceName": "NVIDIA RTX PRO 4500 32GB Blackwell DP*4 裸包",
+  "chip": "RTX PRO 4500 Blackwell",
+  "code": "RTX PRO 4500 Blackwell 32GB",
+  "vram": 32,
+  "watts": 200,
+  "length": 266.7,
+  "pins": "16-pin",
+  "power": 650,
+  "workstation": true,
+  "ref": "https://www.nvidia.com/content/dam/en-zz/Solutions/data-center/rtx-pro-4500-blackwell/workstation-datasheet-blackwell-rtx-pro-4500-gtc25-spring-nvidia-3662540.pdf#page=3",
+  "evidence": "专业工作站参考板规格，电源按站内保守预留，裸包版本需二次核实。无同套件游戏测试。"
+ },
+ "gpu-63aa6966e4": {
+  "sourceName": "NVIDIA RTX PRO 5000 48GB Blackwell DP*4 裸包",
+  "chip": "RTX PRO 5000 Blackwell",
+  "code": "RTX PRO 5000 Blackwell 48GB",
+  "vram": 48,
+  "watts": 300,
+  "length": 266.7,
+  "pins": "16-pin",
+  "power": 750,
+  "workstation": true,
+  "ref": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/",
+  "evidence": "专业工作站参考板规格，电源按站内保守预留，裸包版本需二次核实。无同套件游戏测试。"
  }
 }

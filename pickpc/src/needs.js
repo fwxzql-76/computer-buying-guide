@@ -194,6 +194,7 @@ export function describeNeeds(x) {
     x.fps ? '综合参考 ≥ ' + x.fps + ' FPS' : '',
     x.integrated ? '只用核显' : '',
     x.cuda ? '需要 CUDA' : '',
+    x.proGPU ? '含裸包专业卡' : '',
     x.white ? '白色机箱' : x.black ? '深色机箱' : '',
     x.glass ? '海景房' : x.glass === false ? '不要求海景房' : '',
     x.quiet ? '安静优先' : '',

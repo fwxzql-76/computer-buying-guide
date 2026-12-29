@@ -1,5 +1,6 @@
 <script setup>
 import { useNarrow } from './screen.js';
+import ModelBudget from './ModelBudget.vue';
 import GuideMode from './GuideMode.vue';
 import NeedsPreview from './NeedsPreview.vue';
 import { profiles } from './needs.js';
@@ -155,6 +156,7 @@ const needs = computed(() =>
     profiles[o.workload]?.label,
     o.secondary >= 0 ? '兼顾' + scenes[o.secondary] : '',
     o.use === 3 && o.cuda ? 'CUDA' : '',
+    o.use === 3 && o.proGPU ? '允许裸包专业卡' : '',
     o.ram + 'GB 内存起',
     o.ssd + 'GB 固态起',
     o.hdd ? o.hdd / 1000 + ' TB 机械盘' : '',
@@ -320,6 +322,13 @@ const reasons = computed(() => {
         <label v-if="o.use === 3" class="gapTop"
           ><input type="checkbox" v-model="o.cuda" @change="modify" />需要 NVIDIA CUDA</label
         >
+        <template v-if="o.use === 3">
+          <label class="gapTop"
+            ><input type="checkbox" v-model="o.proGPU" @change="modify" />也考虑专业卡（裸包）</label
+          >
+          <p class="fine" v-if="o.proGPU">以工作站版为参考，需单独确认成色、驱动、保修与转接线。</p>
+          <ModelBudget />
+        </template>
         <label class="column gapTop"
           >兼顾的用途<select v-model="o.secondary" @change="modify">
             <option :value="-1">只考虑主要用途</option>
@@ -455,7 +464,9 @@ const reasons = computed(() => {
             >
             <label
               >显存下限<select v-model="o.vram" @change="modify">
-                <option v-for="n in [0, 8, 12, 16, 24, 32]" :value="n">{{ n ? n + ' GB' : '不限' }}</option>
+                <option v-for="n in [0, 8, 12, 16, 24, 32, 48]" :value="n" :disabled="n > 16 && o.use !== 3">
+                  {{ n ? n + ' GB' : '不限' }}
+                </option>
               </select></label
             >
             <label
@@ -598,6 +609,9 @@ const reasons = computed(() => {
           <small v-if="Object.values(parts).some((x) => x.custom) || Object.keys(own).length"
             >个人输入报价优先，已有配件不计费。渠道参考价未税，非最终售价。</small
           >
+          <div class="warning" v-if="parts.gpu?.workstation">
+            这是专业工作站裸包卡的参考方案。请核实工作站版本、成色、保修、线材与所用推理框架。没有对应游戏测试数据。
+          </div>
           <div v-if="report.errors.length" class="warning">
             <div v-for="e in report.errors">{{ e.s }}</div>
             <button class="text" @click="compensate">保留其他配件，重新选配 <ArrowRight /></button>
@@ -660,7 +674,17 @@ const reasons = computed(() => {
             </button>
             <div class="desc">
               <small
-                >{{ names[k] }}<span v-if="!desk.expert"> · {{ explainer[k] }}</span></small
+                >{{ names[k]
+                }}<span v-if="!desk.expert">
+                  ·
+                  {{
+                    k === 'gpu' && o.use === 3
+                      ? '影响模型显存和加速支持'
+                      : k === 'gpu' && o.use === 2
+                        ? '影响渲染和编解码'
+                        : explainer[k]
+                  }}</span
+                ></small
               ><button @click="parts[k] ? see(parts[k]) : pick(k)">
                 {{
                   parts[k]?.title || (k === 'gpu' && parts.cpu?.igpu ? '使用处理器核显' : '选择' + names[k])
@@ -757,7 +781,20 @@ const reasons = computed(() => {
           <button v-if="front.list.length" class="primary" @click="o.budget = front.list[0].cost">
             改用最低可行预算 {{ money(front.list[0].cost) }}
           </button>
-          <button v-if="o.vram > 16" class="outline" @click="o.vram = 16">接受 16 GB 后重算</button>
+          <button
+            v-if="
+              o.use === 3 &&
+              !o.proGPU &&
+              (o.vram > 16 || o.modelGPU.includes('PRO') || o.modelGPU.includes('A5000'))
+            "
+            class="soft"
+            @click="o.proGPU = true"
+          >
+            同意纳入工作站专业卡（裸包）
+          </button>
+          <button v-if="o.vram > 16 && !o.modelGPU" class="outline" @click="o.vram = 16">
+            接受 16 GB 后重算
+          </button>
           <button v-if="o.monitorHz" class="outline" @click="o.monitorHz = 0">取消刷新率下限</button>
           <button v-if="o.glass" class="outline" @click="o.glass = false">放宽海景房要求</button>
           <button class="outline" @click="reset">重置条件</button>

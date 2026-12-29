@@ -12,6 +12,17 @@
 - 水冷先按明确列出的顶部冷排尺寸匹配。[PA401](https://www.asus.com/motherboards-components/cases/proart/proart-pa401-wood-edition-metal-panel/techspec/)搭配 240 mm 与 [GT502](https://www.asus.com/us/motherboards-components/cases/tuf-gaming/tuf-gaming-gt502/techspec/)搭配 360 mm 是两个可检验的例子。风道是建议，模型不测温。实际安装须检查冷排厚度、插槽和扣具。
 - 开启刷新率下限后，只筛选有对应记录的显示器。显示器最大刷新率并不等于游戏可达到的帧率。请按接口、分辨率和具体后缀复核。
 
+## 专业显卡与模型显存
+
+仅在「本地 AI」且明确选择「也考虑专业卡（裸包）」时，才把这些新增专业卡放进普通自动选配候选。用户主动选择或锁定时仍会显示注意事项。未核对到同测试套件时不参加游戏实测对比。价格使用带日期的渠道记录，板卡按工作站参考设计，电源下限是站内预留，并非厂商推荐整机瓦数。服务器版、移动版及不同 OEM 板型不能混用。
+
+- [RTX A5000](https://www.pny.com/en-eu/nvidia-rtx-a5000)，24 GB。
+- [RTX PRO 4000 Blackwell](https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000/)，24 GB。功耗采用 NVIDIA 列示的 145 W。
+- [RTX PRO 4500 Blackwell](https://www.nvidia.com/content/dam/en-zz/Solutions/data-center/rtx-pro-4500-blackwell/workstation-datasheet-blackwell-rtx-pro-4500-gtc25-spring-nvidia-3662540.pdf)，32 GB。
+- [RTX PRO 5000 Blackwell](https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/)，仅取渠道中的 48 GB 版本。
+
+显存工具按十进制 GB 估计单卡推理所需空间，权重部分为十亿参数量乘权重位数再除以 8，再加自填的运行时、缓存和其他用途预留。32B、4 bit、预留 4 GB 的算例得到约 20 GB，当前核对过的下一档为 24 GB。该计算不能替代具体模型、上下文、框架和硬件的实际运行测试。
+
 ## 读懂冲突
 
 点击装机工作台里的配件可换件。下图用 338 mm 显卡和标称限长 315 mm 的机箱复现超长 23 mm。橙红区域指出冲突所在。左上角的余量按钮可以直接更换对应配件。

@@ -69,3 +69,24 @@ test('monetary sums are exact to fen for a fully custom quote', () => {
   assert.equal(e.choose(f, limit - 0.01), null)
   assert.equal(e.cost(e.choose(f, limit).parts), limit)
 })
+test('workstation GPU requires a separate opt-in, respects the budget and has no invented FPS', () => {
+  const off = run({ use: 3, budget: 22000, vram: 24 })
+  assert.equal(off, null)
+  for (const [vram, budget] of [
+    [24, 20000],
+    [32, 32000],
+    [48, 50000],
+  ]) {
+    const pc = run({ use: 3, budget, vram, proGPU: true })
+    assert.ok(pc.parts.gpu.workstation && pc.parts.gpu.vram >= vram && pc.cost <= budget)
+    assert.equal(e.rates(pc.parts.gpu, { res: 1 }), 0)
+    assert.ok(e.conflicts(pc.parts, { ...e.initial, use: 3 }).warnings.some((v) => v.includes('裸包')))
+    assert.equal(run({ use: 0, proGPU: true, vram, budget }), null)
+  }
+})
+test('model memory estimate responds to weight width and reserve; does not promise throughput', async () => {
+  const { estimateWeights } = await import('../src/modelBudget.js')
+  assert.deepEqual(estimateWeights(32, 4, 4, rules), { weights: 16, minimum: 20, tier: 24 })
+  assert.equal(estimateWeights(70, 8, 4, rules).tier, null)
+  assert.equal(estimateWeights(-1, 8, 4, rules), null)
+})

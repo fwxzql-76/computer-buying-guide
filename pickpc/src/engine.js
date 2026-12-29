@@ -21,6 +21,7 @@ export const initial = {
   workload: '',
   secondary: -1,
   cuda: true,
+  proGPU: false,
   res: 1,
   monitor: false,
   monitorHz: 0,
@@ -195,7 +196,7 @@ export function parseWish(s) {
   if (hz) o.monitorHz = +hz[1]
   const disk = t.replace(hdd?.[0] || '', '').match(/(?:^|\D)([124])\s*t(?:b|\b|固态|硬盘)/),
     m = t.match(/(?:内存|ram)\s*(16|32|64)\s*g|(16|32|64)\s*g(?:b)?\s*内存/),
-    v = t.match(/显存\s*(8|12|16|24|32)\s*g|(8|12|16|24|32)\s*g(?:b)?\s*显存/),
+    v = t.match(/显存\s*(8|12|16|24|32|48)\s*g|(8|12|16|24|32|48)\s*g(?:b)?\s*显存/),
     fps = t.match(/(\d{2,3})\s*(帧|fps)/)
   if (disk) o.ssd = +disk[1] * 1000
   if (m) o.ram = +(m[1] || m[2])
@@ -232,6 +233,14 @@ export function parseWish(s) {
     if (core.startsWith('RX')) o.cuda = false
     if (t.match(/amd\s*(显卡|rx)/)) o.platform = ''
   }
+  const pro = t.match(/\brtx\s*(?:pro\s*(4000|4500|5000)|a\s*(5000))\b/i)
+  if (pro) {
+    o.modelGPU = pro[1] ? 'RTX PRO ' + pro[1] + ' Blackwell' : 'RTX A5000'
+    o.use ??= 3
+    o.gpuBrand = 'RTX'
+  }
+  if (/(?:考虑|接受|允许|可以用|可以接受)专业卡/.test(t) && !/不.{0,6}专业卡/.test(t)) o.proGPU = true
+  if (/不.{0,6}专业卡/.test(t)) o.proGPU = false
   const wantCPU = t.match(
     /(?:i[3579]|r[3579]|ryzen\s?[3579]|锐龙\s?[3579])\s*[- ]?(\d{4,5}(?:x3d|gt|kf|k|x|f|g)?)|(?:^|\D)(\d{4,5}(?:x3d|kf|x|f))(?=\s|[，。+]|$|[\u4e00-\u9fff])/i
   )
@@ -267,6 +276,8 @@ export function conflicts(c, o = {}) {
     if (!x.verified) warnings.push(names[x.cat] + '仅有报价，需人工核对 ' + x.name)
     if (x.used) warnings.push('包含二手或拆机件，核对成色和保修。')
   }
+  if (g?.workstation)
+    warnings.push('专业卡裸包，须核对工作站版、成色、保修、驱动和供电转接线，不能用服务器版替代。')
   if (v(a, m) && a.socket !== m.socket)
     fail(['cpu', 'mb'], a.socket + ' 处理器无法装入 ' + m.socket + ' 主板。')
   if (v(r, m) && r.ddr !== m.ddr) fail(['mb', 'ram'], 'DDR' + r.ddr + ' 内存与 DDR' + m.ddr + ' 插槽不匹配。')
@@ -356,7 +367,7 @@ export function benefit(c, o) {
     multi = a?.multi || 0
   const raster = g ? (fps ? Math.sqrt(fps / [166.9, 128.3, 77.4][o.res]) * 100 : 0) : 0
   const gb = g?.vram || 0
-  const ai = cap(gb / 16) * 60 + cap((gb - 16) / 16) * 15 + 0.25 * raster
+  const ai = cap(gb / 16) * 60 + cap((gb - 16) / 16) * 15 + cap((gb - 32) / 16) * 8 + 0.25 * raster
   const render = multi * 0.57 + raster * 0.23 + cap((g?.vram || 0) / 16) * 20
   const daily = Math.min(85, game * 1.6) + Math.min(15, multi * 0.55)
   const task = profiles[o.workload]?.use === o.use ? o.workload : ''
@@ -438,6 +449,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
   groups.gpu = valid(
     'gpu',
     (g) =>
+      (!g.workstation || locks.gpu === g.id || (o.use === 3 && o.proGPU)) &&
       (o.use !== 3 || o.cuda === false || /^(RTX|GTX)/.test(g.chip)) &&
       (!o.gpuMemory || o.gpuMemory === g.vram) &&
       (!o.modelGPU || g.chip === o.modelGPU) &&
@@ -445,6 +457,17 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
       g.vram >= o.vram &&
       rates(g, o) >= o.fps
   )
+  if (
+    !groups.gpu.length &&
+    !o.integrated &&
+    o.use === 3 &&
+    !o.proGPU &&
+    (o.vram > 16 || /^RTX (?:PRO|A\d)/.test(o.modelGPU))
+  )
+    return {
+      list: [],
+      reason: '已核消费卡没有满足高显存要求的型号。当前另有裸包专业卡，需要你先确认是否纳入。',
+    }
   groups.monitor =
     o.monitor || locks.monitor
       ? valid('monitor', (x) => !o.monitor || (x.res === o.res && (!o.monitorHz || x.hz >= o.monitorHz)))
