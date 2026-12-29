@@ -1,4 +1,5 @@
 <script setup>
+import Offers from './Offers.vue';
 import { ref, computed, watch, onMounted, shallowRef } from 'vue';
 import {
   s,
@@ -50,9 +51,6 @@ const source = ref(''),
   raw = shallowRef(null),
   error = ref(''),
   scope = ref('清单'),
-  brand = ref('京东'),
-  value = ref(''),
-  condition = ref('全新'),
   query = ref('');
 const current = computed(() => Object.values(parts.value));
 const active = computed(
@@ -80,48 +78,8 @@ const brief = computed(() =>
     .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
     .slice(0, 5)
 );
-const personal = computed(() => desk.stores?.[active.value.id] || []);
-const floor = computed(() =>
-  Math.min(...personal.value.filter((q) => q.condition === '全新').map((q) => q.price))
-);
-function addPrice() {
-  if (!(+value.value > 0 && +value.value < 1000000)) return note('请填写有效的实际到手价');
-  const row = {
-    channel: brand.value,
-    price: Math.round(+value.value * 100) / 100,
-    date: new Date().toLocaleDateString('zh-CN'),
-    condition: condition.value,
-  };
-  desk.stores ??= {};
-  desk.stores[active.value.id] = [
-    row,
-    ...personal.value.filter((t) => !(t.channel === row.channel && t.condition === row.condition)),
-  ];
-  value.value = '';
-  note('报价只记在本机，尚未应用到清单');
-}
-function usePrice(row) {
-  if (row.condition !== '全新') return;
-  const x = active.value;
-  const decision = confirm(
-    '将 ' + x.title + ' 的个人报价设为 ' + money(row.price) + '，并把此型号放入当前清单？不会修改渠道历史。'
-  );
-  if (!decision) return;
-  const old = setIds(parts.value);
-  remember();
-  saveLocalPrice(x.id, row.price);
-  manual.value = { ...old, [x.cat]: x.id };
-  if (locks.value[x.cat] !== x.id) {
-    delete locks.value[x.cat];
-    delete own.value[x.cat];
-  }
-  s.edit = true;
-  s.quoted = 0;
-  go('build');
-}
 function inspect(x) {
   s.radarId = x.id;
-  value.value = '';
   source.value = '';
   forecast.value = false;
 }
@@ -338,8 +296,9 @@ onMounted(() => {
           <template v-if="!s.sandbox">
             <details class="priceEvidence">
               <summary>
-                <span>{{ stats?.advice || '需补充记录' }}</span
-                ><small>{{ test?.ok ? '查看 7 天参考区间' : '不满足预测条件' }}</small>
+                <span>{{ stats?.advice || '需补充记录' }}</span><small>{{
+                  test?.ok ? '查看 7 天参考区间' : '不满足预测条件'
+                }}</small>
               </summary>
               <p class="fine" v-if="stats">
                 截至 {{ lastTrade }}，区间中位价 {{ money(stats.mid) }}，{{ stats.percentile }}%
@@ -369,50 +328,7 @@ onMounted(() => {
               </p>
             </details>
             <div class="rule"></div>
-            <h3>我找到的到手价</h3>
-            <p class="fine gapTop">
-              按平台与成色留存最新一条。仅全新报价可以由你确认后用于装机；二手单独比较。
-            </p>
-            <form @submit.prevent="addPrice" class="row gapTop">
-              <select v-model="brand" aria-label="报价平台">
-                <option v-for="b in ['京东', '淘宝', '拼多多', '闲鱼', '线下']">{{ b }}</option>
-              </select>
-              <select v-model="condition" aria-label="成色">
-                <option>全新</option>
-                <option>二手</option>
-              </select>
-              <input
-                class="grow"
-                type="number"
-                min=".01"
-                max="999999"
-                step=".01"
-                placeholder="含运费的价格"
-                required
-                v-model.number="value"
-              /><button class="primary">记一笔</button>
-            </form>
-            <div class="row rankrow" v-for="(r, i) in personal">
-              <b>{{ r.channel }} · {{ r.condition }}</b
-              ><small>{{ r.date }}</small
-              ><strong>{{ money(r.price) }}</strong>
-              <small v-if="floor === r.price && r.condition === '全新'">全新最低</small
-              ><small v-if="r.condition === '二手' && isFinite(floor)"
-                >比全新最低{{ r.price <= floor ? '少' : '多' }} {{ money(Math.abs(floor - r.price)) }}</small
-              >
-              <button v-if="r.condition === '全新'" class="text push" @click="usePrice(r)">按此价装机</button
-              ><button aria-label="删除价格记录" @click="desk.stores[active.id].splice(i, 1)">
-                <Trash2 />
-              </button>
-            </div>
-            <p class="fine gapTop" v-if="active.custom">
-              当前个人试算价 {{ money(active.price) }}。删除记录不会改动清单，<button
-                class="text"
-                @click="saveLocalPrice(active.id, '')"
-              >
-                恢复渠道价
-              </button>
-            </p>
+            <Offers :item="active" :key="active.id" />
           </template>
           <template v-else>
             <div class="rule" />

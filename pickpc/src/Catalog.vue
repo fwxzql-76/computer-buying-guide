@@ -1,4 +1,5 @@
 <script setup>
+import { support, summary, seriesList } from './support.js';
 import { computed, ref, watch } from 'vue';
 import {
   catalog,
@@ -38,7 +39,7 @@ import {
 const market = s.page === 'market',
   rank = s.page === 'rank',
   brands = s.page === 'brands';
-if ((market || rank || brands) && !['gpu', 'cpu'].includes(s.cat)) s.cat = 'gpu';
+if ((market || rank) && !['gpu', 'cpu'].includes(s.cat)) s.cat = 'gpu';
 const type = ref(''),
   order = ref(market ? 'drop' : 'normal'),
   limit = ref(30),
@@ -97,9 +98,10 @@ const brandScores = computed(() => {
         min: Math.min(...prices),
         max: Math.max(...prices),
         items,
+        ...summary(items),
       };
     })
-    .filter((x) => x.n > 0)
+    .filter((x) => x.n > 0 && x.name !== '未标品牌')
     .sort((a, b) => b.n - a.n);
   const max = rows[0]?.n || 1;
   return rows.map((x) => ({
@@ -108,6 +110,11 @@ const brandScores = computed(() => {
     tier: x.n < 3 ? '样本少' : x.n / max >= 0.65 ? '第一梯队' : x.n / max >= 0.25 ? '第二梯队' : '第三梯队',
   }));
 });
+const chosenBrand = ref('');
+const currentBrand = computed(
+  () => brandScores.value.find((x) => x.name === chosenBrand.value) || brandScores.value[0]
+);
+const highlights = computed(() => seriesList(currentBrand.value?.items || []));
 function categoryChange(k) {
   s.cat = k;
   s.search = '';
@@ -154,8 +161,8 @@ const group = ref('RTX 5070 12GB');
 const chips = computed(() => [...new Set(picks.value.filter((x) => x.cat === 'gpu').map((x) => x.code))]);
 const family = computed(() =>
   picks.value
-    .filter((x) => x.cat === 'gpu' && x.code === group.value && x.price)
-    .sort((a, b) => a.price - b.price)
+    .filter((x) => x.cat === 'gpu' && x.code === group.value && x.channel > 0 && !x.used)
+    .sort((a, b) => a.channel - b.channel)
 );
 </script>
 <template>
@@ -221,37 +228,99 @@ const family = computed(() =>
             以本品类各品牌有效记录数除以最多记录数。≥65% 为第一梯队，25% 至 65%
             为第二梯队，其余为第三梯队。少于三条不分级。仅说明本渠道的覆盖，不能推断质量、销量或售后好坏。
           </p>
-          <div class="rankrow" v-for="x in brandScores" :key="x.name" @click="catalogFor(x.name)">
+          <button
+            class="brandChoice"
+            v-for="x in brandScores"
+            :key="x.name"
+            @click="chosenBrand = x.name"
+            :aria-pressed="currentBrand?.name === x.name"
+          >
             <div class="row">
               <b>{{ x.name }}</b><small>{{ x.tier }} · {{ x.n }} 条</small
               ><span class="push">中位 {{ money(x.mid) }}</span>
             </div>
             <div class="bar"><i :style="{ width: x.ratio * 100 + '%' }"></i></div>
-            <small>{{ money(x.min) }} 至 {{ money(x.max) }}</small>
-          </div>
+            <small>{{ money(x.min) }} 至 {{ money(x.max) }}　·　{{ x.eligible }} 款参与自动筛选</small>
+          </button>
         </div>
-        <div class="surface">
-          <h2>同芯片，差在哪？</h2>
-          <label class="stack"
-            >显卡核心和容量<select v-model="group">
-              <option v-for="q in chips">{{ q }}</option>
-            </select></label
-          >
-          <div class="model" v-for="(x, i) in family">
-            <button class="product" @click="see(x)">
-              <Part kind="gpu" /><b>{{ x.name }}</b>
-            </button>
-            <div class="row">
-              <strong>{{ money(x.price) }}</strong><span>{{
-                i ? '比最低多 ' + money(x.price - family[0].price) : '当前最低'
-              }}</span
-              ><button class="text push" @click="compareAdd(x)"><Scale />对比</button>
-            </div>
-            <p>{{ x.length }} mm · {{ x.pins }} · 选配电源下限 {{ x.power }} W</p>
+        <div class="surface" v-if="currentBrand">
+          <div class="row">
+            <h2>{{ currentBrand.name }} · {{ names[s.cat] }}</h2>
+            <button class="text push" @click="catalogFor(currentBrand.name)">查型号 <ArrowRight /></button>
           </div>
-          <p class="guide">
-            同一核心共用测试基准。差价还可能来自尺寸、供电、外观和售后。没有同环境的噪声、温度和保修证据时，无法据此判断谁更好。
+          <p class="gapTop">
+            渠道有价 {{ currentBrand.n }} 款，已建规则 {{ currentBrand.checked }} 款，另有
+            {{ currentBrand.links }} 个外部规格来源。
           </p>
+          <div v-if="highlights.length" class="brandLines">
+            <p v-for="[name, n] in highlights">
+              {{ name }}<b>{{ n }}</b>
+            </p>
+          </div>
+          <div class="guide">
+            <b>买前核对售后</b>
+            <p>
+              {{
+                support[currentBrand.name]?.note ||
+                '请确认保修年限、是否支持个人送保和凭证要求。本站尚未核实该品牌的售后入口。'
+              }}
+            </p>
+            <a
+              v-if="support[currentBrand.name]"
+              class="text"
+              :href="support[currentBrand.name].url"
+              target="_blank"
+              rel="noreferrer"
+              >厂商保修说明 <ArrowUpRight
+            /></a>
+          </div>
+          <div class="rule" />
+          <template v-if="s.cat === 'gpu'">
+            <h2>同芯片，差在哪？</h2>
+            <label class="stack"
+              >显卡核心和容量<select v-model="group">
+                <option v-for="q in chips">{{ q }}</option>
+              </select></label
+            >
+            <div class="model" v-for="(x, i) in family">
+              <button class="product" @click="see(x)">
+                <Part kind="gpu" /><b>{{ x.name }}</b>
+              </button>
+              <div class="row">
+                <strong>{{ money(x.channel) }}</strong><span>{{
+                  i
+                    ? '比最低多 ' +
+                      money(x.channel - family[0].channel) +
+                      '（+' +
+                      round(100 * (x.channel / family[0].channel - 1)) +
+                      '%）'
+                    : '已核型号渠道最低'
+                }}</span
+                ><button class="text push" @click="compareAdd(x)"><Scale />对比</button>
+              </div>
+              <p>{{ x.length }} mm · {{ x.pins }} · 选配电源下限 {{ x.power }} W</p>
+            </div>
+            <p class="guide">
+              同一核心共用测试基准。差价还可能来自尺寸、供电、外观和售后。没有同环境的噪声、温度和保修证据时，无法据此判断谁更好。
+            </p>
+          </template>
+          <template v-else>
+            <h3>同一品牌，逐款看</h3>
+            <p class="fine">先列有规格规则的型号。不同版本的中位价不能代表品牌溢价。</p>
+            <button
+              v-for="v in [...currentBrand.items]
+                .sort((a, b) => Number(b.verified) - Number(a.verified) || a.channel - b.channel)
+                .slice(0, 5)"
+              class="brandChoice"
+              @click="see(v)"
+            >
+              <span class="row"
+                ><span>{{ v.title }}</span
+                ><b class="push">{{ money(v.channel) }}</b></span
+              >
+              <small>{{ v.spec || '具体规格请向商家核对' }}</small>
+            </button>
+          </template>
           <button class="more" @click="go('learn')">怎么向商家确认售后 <ArrowRight /></button>
         </div>
       </div>
@@ -435,3 +504,36 @@ const family = computed(() =>
     >
   </div>
 </template>
+<style scoped>
+.brandChoice {
+  width: 100%;
+  display: block;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.brandChoice[aria-pressed='true'],
+.brandChoice:hover {
+  background: var(--tint);
+  border-radius: 9px;
+  color: var(--accent);
+}
+.brandLines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.brandLines p {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 14px;
+}
+.brandLines b {
+  color: var(--ink);
+}
+</style>

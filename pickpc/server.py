@@ -21,6 +21,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import hardware
+import retail
 import sources
 from runner import Runner
 
@@ -92,7 +93,9 @@ def initialize():
 
 def index():
     with db() as conn:
+        conn.execute("BEGIN")
         row = conn.execute("SELECT rev,content FROM desk WHERE id=1").fetchone()
+        personal = retail.read(conn, 1, json.loads(row[1]))
         usage = conn.execute(
             "SELECT count(*),sum(input),sum(output),sum(reserved) FROM usage WHERE day=?",
             (str(date.today()),),
@@ -104,7 +107,7 @@ def index():
             "rules": rules,
             "history": {k: sorted(v.items()) for k, v in history.items()},
             "rev": row[0],
-            "desk": json.loads(row[1]),
+            "desk": personal,
             "ai": {
                 "local": runner.installed(),
                 "cloud": bool(c.get("AI_API_KEY") and c.get("AI_MODEL") and c.get("AI_BASE_URL")),
@@ -163,6 +166,8 @@ def save(payload):
     desk = payload.get("desk")
     if not isinstance(desk, dict) or len(encode(desk)) > 2500000:
         raise ValueError("本机方案过多，请先导出并清理。")
+    desk = desk.copy()
+    offers = desk.pop("stores", None)
     with db() as conn:
         cur = conn.execute(
             "UPDATE desk SET content=?, rev=rev+1 WHERE id=1 AND rev=?",
@@ -170,6 +175,8 @@ def save(payload):
         )
         if not cur.rowcount:
             raise ValueError("另一窗口已更新数据。请先导出当前清单，再刷新页面。")
+        if offers is not None:
+            retail.write(conn, 1, offers)
     return {"rev": payload["rev"] + 1}
 
 

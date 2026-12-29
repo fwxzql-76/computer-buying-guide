@@ -32,6 +32,25 @@ class Tests(unittest.TestCase):
         server.initialize()
         self.assertEqual(server.index()["desk"]["builds"], ["foo"])
 
+    def test_two_retail_observations(self):
+        rows = [
+            dict(channel="京东", condition="全新", date="2026-12-29", price=1350.01, shop="甲"),
+            dict(channel="京东", condition="全新", date="2026-12-29", price=1299, shop="乙"),
+        ]
+        server.save({"rev": 0, "desk": {"stores": {"test": rows}}})
+        server.initialize()
+        self.assertEqual(server.index()["desk"]["stores"]["test"], rows)
+        with server.db() as conn:
+            self.assertEqual(
+                conn.execute("select sum(paid_fen) from retail_observation").fetchone()[0], 264901
+            )
+        with self.assertRaises(ValueError):
+            server.save({"rev": 1, "desk": {"stores": {"test": [dict(rows[0], price=-1)]}}})
+        self.assertEqual(server.index()["rev"], 1)
+        self.assertEqual(server.index()["desk"]["stores"]["test"], rows)
+        server.save({"rev": 1, "desk": {"stores": {}}})
+        self.assertFalse(server.index()["desk"].get("stores"))
+
     def test_race(self):
         def submit(i):
             try:

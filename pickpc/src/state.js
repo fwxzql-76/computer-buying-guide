@@ -1,3 +1,4 @@
+import { effectivePrices, localDate } from './offers.js'
 import { sheet } from './excel'
 import { reactive, ref, shallowRef, computed, watch, toRaw, markRaw } from 'vue'
 import {
@@ -47,6 +48,8 @@ export const data = shallowRef(null),
     favorites: [],
     alerts: {},
     custom: {},
+    stores: {},
+    offerKeys: {},
     dark: false,
     reduced: false,
     last: null,
@@ -97,8 +100,18 @@ export const o = reactive({ ...initial }),
   manual = ref({}),
   locks = ref({}),
   own = ref({})
-export const catalog = computed(() => (data.value ? inventory(data.value, desk.custom) : []))
-export const pairs = computed(() => memoryPairs(catalog.value, desk.custom))
+export const today = ref(localDate())
+export function refreshDate() {
+  today.value = localDate()
+}
+window.addEventListener('focus', refreshDate)
+window.addEventListener('pageshow', refreshDate)
+document.addEventListener('visibilitychange', refreshDate)
+document.addEventListener('pointerdown', refreshDate, true)
+document.addEventListener('keydown', refreshDate, true)
+export const currentPrices = computed(() => effectivePrices(desk, today.value))
+export const catalog = computed(() => (data.value ? inventory(data.value, currentPrices.value) : []))
+export const pairs = computed(() => memoryPairs(catalog.value, currentPrices.value))
 export const byId = computed(() =>
   Object.fromEntries([...catalog.value, ...pairs.value].map((v) => [v.id, v]))
 )
@@ -554,13 +567,16 @@ export function compareAdd(x) {
     note('已加入对比栏')
   }
 }
-export function saveLocalPrice(id, price) {
+export function saveLocalPrice(id, price, key = null) {
   if (price === '' || price === null) {
     delete desk.custom[id]
+    delete desk.offerKeys[id]
     note('已恢复渠道参考价')
     return
   }
   if (!Number.isFinite(+price) || +price <= 0 || +price > 1000000) return note('请输入有效金额')
+  if (key) desk.offerKeys[id] = key
+  else delete desk.offerKeys[id]
   desk.custom[id] = Math.round(price * 100) / 100
   note('个人报价已应用，未改动历史记录')
 }

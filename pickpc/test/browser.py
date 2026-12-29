@@ -314,6 +314,21 @@ def checks(page, root, t):
         loc(".radar form input").first.fill("2750")
         click("记一笔")
         verify(loc(".radar").get_by_text("按此价装机").count() == 1, "只有全新个人价可应用")
+        loc(".myOffers form details summary").click()
+        page.get_by_label("商品标价").fill("3200")
+        page.get_by_label("成色").select_option(label="全新")
+        page.get_by_label("有效至").fill("2020-01-01")
+        page.get_by_label("运费", exact=True).fill("25")
+        page.get_by_label("确认可用的补贴和优惠").fill("30")
+        click("记一笔")
+        verify(
+            "3,195" in loc(".myOffers").inner_text() and "已过期" in loc(".myOffers").inner_text(),
+            "运费优惠按实价计算并标过期",
+        )
+        verify(
+            loc(".myOffers").get_by_text("按此价装机").count() == 1 and loc(".offerRow").count() == 3,
+            "同日同平台多笔保留且过期不参与",
+        )
         click("多平台与二手模拟")
         expect(loc(".offers button")).to_have_count(4, timeout=18000)
         click("90天")
@@ -342,7 +357,7 @@ def checks(page, root, t):
         expect(loc(".bill")).to_contain_text("3,399")
         click("清单比价")
         expect(loc(".radar")).to_contain_text("比全新最低少")
-        verify(True, "个人报价随清单持久化")
+        verify(loc(".offerRow").count() == 3, "三条个人报价随清单持久化")
         click("多平台与二手模拟")
         expect(loc(".offers button")).to_have_count(4)
         loc(".radar .options input").fill("8000")

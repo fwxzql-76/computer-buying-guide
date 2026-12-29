@@ -1,4 +1,5 @@
 <script setup>
+import { support } from './support.js';
 import { describeNeeds } from './needs.js';
 import { computed, ref, watch, onMounted, nextTick, markRaw } from 'vue';
 import {
@@ -608,6 +609,14 @@ function apply(m) {
           {{ x.note }} {{ x.ask }}
         </p>
         <div class="row gapTop">
+          <a
+            v-if="support[x.brand]"
+            :href="support[x.brand].url"
+            class="text"
+            rel="noreferrer"
+            target="_blank"
+            >厂商保修说明 <ArrowUpRight
+          /></a>
           <a v-if="x.ref" :href="x.ref" class="text" rel="noreferrer" target="_blank"
             >规格资料 <ArrowUpRight /></a
           ><a

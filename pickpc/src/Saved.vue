@@ -1,4 +1,5 @@
 <script setup>
+import { fromCsv } from './offers.js';
 import { ref, computed, markRaw } from 'vue';
 import {
   data,
@@ -17,6 +18,8 @@ import {
   download,
   useBuild,
   importBuild,
+  saveLocalPrice,
+  currentPrices,
   history,
   boot,
 } from './state';
@@ -38,6 +41,14 @@ const busy = ref(false),
   upload = ref(),
   jsonFile = ref(),
   logs = ref('');
+const onlyDiff = ref(false);
+const isDiff = (k) =>
+  new Set(active.value.map((b) => [b.ids?.[k], b.prices?.[k], b.own?.[k]].join('/'))).size > 1;
+const reprice = (b) => {
+  const purchase = Object.entries(b.ids).filter(([k, id]) => b.own?.[k] !== id);
+  if (purchase.some(([, id]) => !byId.value[id]?.price)) return null;
+  return purchase.reduce((n, [, id]) => n + byId.value[id].price, 0);
+};
 const active = computed(() => selected.value.map((k) => desk.builds.find((x) => x.id === k)).filter(Boolean));
 const alerts = computed(() => Object.entries(desk.alerts).filter(([k]) => byId.value[k]));
 const favorites = computed(() => desk.favorites.map((k) => byId.value[k]).filter(Boolean));
@@ -80,17 +91,12 @@ async function loadFile(e, pricing = false) {
       importBuild(JSON.parse(await f.text()));
       return;
     }
-    let result = {};
-    const rows = (await f.text()).trim().split(/\r?\n/).slice(1);
-    for (const line of rows) {
-      const [id, value] = line.split(',').map((x) => x.trim().replaceAll('"', ''));
-      if (!byId.value[id] || !(+value > 0 && +value < 1000000))
-        throw Error('发现未知编号或无效价格，未写入任何一行。');
-      result[id] = round(+value);
-    }
-    if (rows.length && confirm('确认将 ' + rows.length + ' 条个人价格用于本机试算？')) {
+    const result = fromCsv(await f.text(), byId.value);
+    const count = Object.keys(result).length;
+    if (confirm('确认将 ' + count + ' 条个人价格用于本机试算？未填写的行保持原价。')) {
+      for (const id of Object.keys(result)) delete desk.offerKeys[id];
       Object.assign(desk.custom, result);
-      logs.value = '已更新 ' + rows.length + ' 条本机报价，历史数据不变。';
+      logs.value = '已导入 ' + count + ' 条个人价。渠道历史未改动。';
     }
   } catch (e) {
     note(e.message);
@@ -103,7 +109,9 @@ const exportCSV = () =>
     '\uFEFF商品编号,个人价格,名称\n' +
       Object.values(byId.value)
         .filter((x) => x.verified)
-        .map((x) => [x.id, desk.custom[x.id] || '', '"' + x.name.replaceAll('"', '""') + '"'].join(','))
+        .map((x) =>
+          [x.id, currentPrices.value[x.id] || '', '"' + x.name.replaceAll('"', '""') + '"'].join(',')
+        )
         .join('\r\n'),
     '个人报价模板.csv',
     'text/csv'
@@ -124,7 +132,7 @@ function saveCopy(b) {
     <div class="pagehead row">
       <div>
         <h1>我的清单</h1>
-        <p>每次保存都留下一份独立快照。选择两份，看看价格和用料的变化。</p>
+        <p>每次保存都留下一份独立快照。可同时选择两到三份，比较用料和价格变化。</p>
       </div>
       <button class="outline push" @click="jsonFile.click()"><Upload />导入 JSON</button
       ><input ref="jsonFile" type="file" accept=".json" hidden @change="loadFile($event)" /><button
@@ -153,7 +161,7 @@ function saveCopy(b) {
           :aria-label="'对比' + b.title"
           v-model="selected"
           :value="b.id"
-          :disabled="selected.length >= 2 && !selected.includes(b.id)"
+          :disabled="selected.length >= 3 && !selected.includes(b.id)"
         />
         <div class="grow">
           <b>{{ b.title }}</b>
@@ -166,21 +174,55 @@ function saveCopy(b) {
         ><button @click="saveCopy(b)" title="导出分享文件"><Download /></button
         ><button @click="forget(b)" title="删除此版本"><Trash2 /></button>
       </div>
-      <div v-if="active.length === 2" class="gapTop">
-        <h3>版本对照</h3>
-        <div
-          class="diffrow"
-          style="grid-template-columns: 80px 1fr 1fr"
-          v-for="k in ['title', ...cats.filter((k) => active.some((b) => b.ids[k])), 'cost']"
-        >
-          <small>{{ names[k] || (k === 'title' ? '清单' : '保存时合计') }}</small>
-          <div v-for="b in active">
-            <b v-if="k === 'title'">{{ b.title }}</b><b v-else-if="k === 'cost'">{{ money(b.cost) }}</b
-            ><span v-else
-              >{{ byId[b.ids[k]]?.title || '—' }}
-              <small v-if="b.ids[k]">{{ b.own?.[k] ? '已有' : money(b.prices[k]) }}</small></span
-            >
-          </div>
+      <div v-if="active.length >= 2" class="gapTop">
+        <div class="row">
+          <h3>版本对照</h3>
+          <label class="push"><input type="checkbox" v-model="onlyDiff" />只看差异</label>
+        </div>
+        <p class="fine">
+          价差相对第一列。当前重算按最新可用渠道价和已采用的个人价，不计已有配件。缺价时不计算总额。
+        </p>
+        <div class="versions">
+          <table>
+            <thead>
+              <tr>
+                <th>已存方案</th>
+                <th v-for="b in active">{{ b.title }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>保存时</th>
+                <td v-for="(b, i) in active">
+                  <b>{{ money(b.cost) }}</b
+                  ><small v-if="i"
+                    >{{ b.cost > active[0].cost ? '+' : '' }}{{ money(b.cost - active[0].cost) }}</small
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th>按当前价</th>
+                <td v-for="b in active">
+                  <b>{{ money(reprice(b)) }}</b
+                  ><small>{{
+                    reprice(b) == null
+                      ? '有配件已缺价'
+                      : '较保存时 ' + (reprice(b) > b.cost ? '+' : '') + money(reprice(b) - b.cost)
+                  }}</small>
+                </td>
+              </tr>
+              <tr
+                v-for="k in cats.filter((k) => active.some((b) => b.ids[k]) && (!onlyDiff || isDiff(k)))"
+                :class="{ different: isDiff(k) }"
+              >
+                <th>{{ names[k] }}</th>
+                <td v-for="b in active">
+                  <span>{{ byId[b.ids[k]]?.title || b.ids[k] || '—' }}</span
+                  ><small v-if="b.ids[k]">{{ b.own?.[k] ? '已有' : money(b.prices?.[k]) }}</small>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -238,7 +280,8 @@ function saveCopy(b) {
         <p class="fine">{{ logs }}</p>
         <div class="rankrow row" v-for="(v, k) in desk.custom">
           <button class="text grow" @click="see(byId[k])">{{ byId[k]?.name || k }}</button>{{ money(v)
-          }}<button title="恢复渠道价" @click="delete desk.custom[k]"><RotateCcw /></button>
+          }}<small v-if="!currentPrices[k]">已失效 · 已用渠道价</small
+          ><button title="恢复渠道价" @click="saveLocalPrice(k, '')"><RotateCcw /></button>
         </div>
         <div class="rule" />
         <button @click="backup" class="text"><Download />导出清单与偏好备份</button>
@@ -291,3 +334,45 @@ function saveCopy(b) {
     </div>
   </div>
 </template>
+<style scoped>
+.versions {
+  overflow: auto;
+  margin-top: 16px;
+  max-width: 100%;
+}
+.versions table {
+  border-collapse: collapse;
+  min-width: 560px;
+  width: 100%;
+  font-size: 14px;
+  table-layout: fixed;
+}
+.versions tr {
+  border-bottom: 1px solid var(--line);
+}
+.versions td,
+.versions th {
+  padding: 14px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.versions th:first-child {
+  width: 95px;
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  color: var(--mute);
+}
+.versions .different {
+  background: color-mix(in srgb, var(--tint) 65%, transparent);
+}
+.versions small {
+  display: block;
+  margin-top: 4px;
+}
+.versions thead {
+  background: var(--tint);
+  color: var(--accent);
+}
+</style>
