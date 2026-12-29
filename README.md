@@ -24,6 +24,8 @@
 
 ## 第一次运行
 
+初次使用可以先看[给新手的体验说明](新手体验说明.md)，第三方来源见[依赖与许可清单](docs/THIRD_PARTY_LICENSES.md)。
+
 Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。融合版需要同时保留 `pickpc`、`frontend` 和 `backend` 三个目录。
 
 1. 双击 [启动装机雷达.cmd](启动装机雷达.cmd)。程序在项目内检查依赖，必要时联网安装、构建并打开浏览器。识图依赖没装全时，可用 [安装识图依赖.cmd](pickpc/安装识图依赖.cmd) 修复。
