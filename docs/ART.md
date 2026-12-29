@@ -1,0 +1,32 @@
+# 硬件示意图
+
+Demo 使用内置 imagegen 工具一次生成白底九宫格图集。实际输出为 1254 × 1254 像素。用 Sharp 按三行三列等分，压缩为 418 × 418 像素的 WebP，质量设为 92。图中外观仅用于区分硬件品类，不代表具体商品的外观、接口或尺寸。
+
+图集从左到右、从上到下对应的文件如下。
+
+| 左 | 中 | 右 |
+| --- | --- | --- |
+| [显卡](../frontend/public/art/gpu.webp) | [处理器](../frontend/public/art/cpu.webp) | [主板](../frontend/public/art/board.webp) |
+| [内存](../frontend/public/art/ram.webp) | [固态硬盘](../frontend/public/art/ssd.webp) | [电源](../frontend/public/art/psu.webp) |
+| [机箱](../frontend/public/art/case.webp) | [散热器](../frontend/public/art/cooler.webp) | [装机助手配图](../frontend/public/art/hero.webp) |
+
+## 原始提示词
+
+```text
+Use case: product-mockup
+Asset type: One square catalog sprite sheet for a PC component comparison website, 2048 x 2048.
+Create a single immaculate, photoreal commercial studio product photography contact sheet of NINE computer components. Absolute regular 3 x 3 grid with nine equal square cells. Each cell has ONE centered object, angled attractively in a three-quarter closeup view. All objects isolated on pure solid RGB 255,255,255 white, no visible grid lines, no borders, no labels, no letters, no text, no logos, no watermark. Precise clean edges, realistic richly detailed materials, crisp cool highlights and very faint short contact shadows. Enlarge each individual object to fill 84 percent of its cell on the longest dimension, leaving a clean pure white margin on ALL sides of every cell. Each object fully visible, leaves ample negative space from adjacent objects. Each object is an independent product photograph, regardless of actual relative sizes.
+First row, from left to right:
+1. Sleek, powerful extra thick black and silver premium graphics card with exactly THREE large black fans clearly visible, brushed metal front shroud, gold PCIe connectors, angled diagonally, slightly rising to the right, iconic.
+2. Single CPU chip with satin silvery metal top heat spreader and emerald green PCB base, slightly angled overhead.
+3. Black gaming ATX motherboard with silver heatsinks, exposed CPU socket and PCIe slots.
+Second row, from left to right:
+4. Matched pair of black DDR5 desktop RAM sticks together diagonally, with silver geometric heat spreaders and gold pins.
+5. Slim black M.2 NVMe SSD board, black chips and a gold edge connector, diagonal.
+6. Matte black modular PC power supply cube with large round fan grille.
+Third row, from left to right:
+7. Closed black mesh desktop PC tower case, dark smoked glass side panel, no lighting.
+8. Tower CPU air cooler with silver cooling fins, copper heat pipes, single black fan.
+9. Especially exquisite premium all-white gaming PC tower with a wraparound aquarium-like panoramic clear glass front and side revealing white internal GPU and components, stunning glowing violet and electric blue RGB ring fans visible through the glass. Three-quarter view, angled slightly from above.
+All nine items visually distinct, perfectly contained in their own squares. High-end industrial design, not drawings or icons.
+```
