@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
+  <title>装机雷达 · 第一次使用</title>
+  <link rel="icon" href="pickpc/public/icon.svg">
+  <style>
+    *{box-sizing:border-box}
+    :root{--ink:#1a3029;--muted:#4c6158;--jade:#17543f;--mist:#e4eee7;--stroke:#d6e0d8;color:var(--ink);background:#fcfbf8;font:16px/1.65 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+    body{max-width:1192px;padding:0 46px 24px;margin:auto}
+    a{color:var(--jade);text-decoration-thickness:1px;text-underline-offset:.27em}
+    :focus-visible,label:has(:focus-visible){outline:3px solid #9c4a15;outline-offset:4px}
+    a:hover,summary:hover{color:#924618}
+    h1,h2,h3,p,figure,ul,ol,fieldset{margin:0}
+    h1,h2,h3{line-height:1.28;text-wrap:balance}
+    header,footer,.brand,.buttons,nav,.roll,.line{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    header,footer,.roll{justify-content:space-between}
+    header{padding:21px 0}
+    .brand{font-weight:750;font-size:23px;gap:10px;letter-spacing:-.6px}
+    .brand small{font-size:14px;font-weight:500;color:var(--muted);border-left:1px solid var(--stroke);margin-left:5px;padding-left:15px}
+    nav{font-size:14px;font-weight:600;gap:26px}
+    nav a,.btn{text-decoration:none}
+    .top{display:grid;grid-template-columns:51% 49%;background:#f0eee7;border-radius:22px;overflow:hidden}
+    .top img{width:100%;height:100%;object-fit:cover;object-position:50% 54%;min-height:0;display:block}
+    .top div.copy{padding:clamp(30px,4vw,56px) clamp(28px,3.9vw,54px);align-self:center}
+    .kicker{font-size:14px;font-weight:700;color:var(--jade);display:flex;align-items:center;gap:10px}
+    .kicker:before{content:"";width:27px;height:3px;background:#c77143}
+    h1{font-size:clamp(32px,3.55vw,52px);letter-spacing:-.055em;margin:16px 0;line-height:1.2}
+    .copy>p{color:#43534c;max-width:27em;text-wrap:pretty}
+    .buttons{margin-top:25px;gap:13px}
+    .btn{font-weight:650;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:13px;padding:12px 19px;line-height:1.45;background:var(--jade);color:white;min-height:46px}
+    .btn:hover{background:#0c4030;color:white}
+    .buttons a+a{font-size:14px;font-weight:600;margin:0 5px}
+    article,section,.roll{scroll-margin-top:20px}
+    .setup{display:grid;grid-template-columns:repeat(3,1fr);margin:28px 0 40px;gap:26px}
+    .setup article{display:flex;gap:15px}
+    .setup i{flex:none;color:var(--jade);font:italic 27px Georgia,serif;line-height:1.1}
+    h3{font-size:18px;letter-spacing:-.015em}
+    .setup p,.roll p,.footnote,footer,.faq p{font-size:14px;color:var(--muted)}
+    .setup p{margin-top:6px}
+    .examples{padding:34px 0 25px;border-block:1px solid var(--stroke)}
+    .roll{gap:9px;margin-bottom:20px}
+    h2{font-size:29px;letter-spacing:-.035em}
+    .roll p{margin-top:5px}
+    fieldset{display:flex;gap:8px;border:0;padding:0;min-width:0}
+    fieldset label{flex:1;position:relative;cursor:pointer;background:#edf0eb;color:#2b483c;border:1px solid transparent;font-size:16px;font-weight:600;text-align:center;padding:12px 9px;border-radius:9px;min-height:46px}
+    label:hover{background:#dbe9df}
+    label:has(input:checked){background:var(--jade);color:white}
+    input,legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+    .exam{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:clamp(22px,4vw,62px);align-items:center;padding:25px 0 16px}
+    .examples:has(#cost:checked) .exam:not(.cost),.examples:has(#size:checked) .exam:not(.size),.examples:has(#reuse:checked) .exam:not(.reuse){display:none}
+    .exam figure{align-self:start}
+    .exam img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--stroke)}
+    figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+    .exam h3{font-size:25px;line-height:1.3;margin:10px 0 16px}
+    .exam p{margin:8px 0 15px;color:#395348}
+    .exam .btn{background:#e2ebe3;color:#144634;max-width:100%;padding:10px 17px;font-size:15px}
+    .exam .btn:hover{background:#c4dece}
+    details{margin-top:17px;border-top:1px solid var(--stroke)}
+    summary{cursor:pointer;padding:13px 0;color:var(--jade);font-size:16px;font-weight:650}
+    summary::marker{font-size:.8em}
+    details p{font-size:15px;line-height:1.75;margin-bottom:10px}
+    .outcome{background:var(--mist);border-radius:10px;padding:14px 18px;margin-bottom:10px}
+    .outcome strong{display:block;letter-spacing:-.03em;font-size:21px;line-height:1.45;color:var(--jade)}
+    .outcome p{margin:6px 0 0}
+    .footnote{padding:12px 0 0}
+    .faq{display:grid;grid-template-columns:1fr 2fr;gap:42px;margin:36px 0}
+    .faq details{margin:0}
+    .faq details:first-child{border-top:none}
+    .faq h2{margin-top:8px}
+    footer{padding:20px 0 0;border-top:1px solid var(--stroke)}
+    footer a{margin-right:18px}
+    @media(max-width:970px){
+      body{padding-inline:26px}.top div.copy{padding:30px}.setup{gap:16px}.setup article{gap:9px}
+      .exam{grid-template-columns:1fr 1fr}.exam h3{font-size:23px}.exam p{font-size:15px}
+    }
+    @media(max-width:720px){
+      body{padding-inline:16px}header{padding:15px 0;gap:10px}.brand{font-size:20px}.brand img{width:31px;height:31px}
+      .brand small,nav a:first-child{display:none}nav{gap:12px;font-size:13px}
+      .top{grid-template-columns:100%;border-radius:15px}.top img{height:clamp(180px,56vw,285px)}.top div.copy{padding:25px 22px}
+      .copy>p{font-size:15px}.buttons{gap:10px;margin-top:17px}.buttons .btn{font-size:15px;padding:11px 14px;gap:8px}
+      .setup,.exam,.faq{grid-template-columns:1fr;gap:20px}.setup{margin-block:22px 28px}.setup article{gap:16px}
+      h2{font-size:25px}.examples{padding-top:24px}.exam{padding:21px 0 8px;gap:10px}.exam figure{grid-row:2}
+      fieldset{gap:5px}fieldset label{font-size:14px;padding:12px 1px}
+      .faq{gap:12px;margin:22px 0}footer{gap:10px}
+    }
+    @media(max-width:365px){nav a:nth-child(2){display:none}.buttons{gap:8px}.buttons a+a{font-size:13px;margin:0}h1{font-size:28px}}
+    @media print{
+      body{max-width:none;padding:0;color:#172920}nav,fieldset,.buttons,.btn,footer{display:none}
+      .top{break-inside:avoid}.top div.copy{padding:24px}.top img{max-height:230px}
+      h1{font-size:32px}.setup{margin:18px 0}.examples{break-before:page}.examples .exam{display:grid!important;break-inside:avoid}
+      .exam{gap:18px;grid-template-columns:1fr 1.25fr}.exam p,.faq p{font-size:12px}.exam h3{font-size:18px}
+      .exam figure{grid-row:auto}details::details-content{display:block;content-visibility:visible}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="pickpc/public/icon.svg" alt="" width="35" height="35">装机雷达<small>第一次使用</small></div>
+  <nav aria-label="页面导航"><a href="#start">如何启动</a><a href="#practice">试一份清单</a><a href="#help">常见问题</a></nav>
+</header>
+<main>
+  <section class="top">
+    <div class="copy">
+      <div class="kicker">电脑选购与升级指南</div>
+      <h1>装一台电脑，<br>先把钱算清楚。</h1>
+      <p>输入预算和用途，看看这台主机怎么配。有商家报价？传张截图，逐件核对型号和差价。</p>
+      <div class="buttons"><a class="btn" target="_blank" rel="noreferrer" href="http://127.0.0.1:8456/">打开本机网站 <span aria-hidden="true">↗</span></a><a href="#start">还没启动？</a></div>
+    </div>
+    <img src="pickpc/public/studio.png" alt="木格栅面板与浅色配件的台式主机示意图">
+  </section>
+  <section class="setup" aria-label="首次启动步骤" id="start">
+    <article><i aria-hidden="true">01</i><div><h3>完整解压</h3><p>课程包要解压两次。先解压外层，再解压「离线体验」里的 Windows 包。</p></div></article>
+    <article><i aria-hidden="true">02</i><div><h3>双击启动装机雷达.cmd</h3><p>选有 runtime 文件夹的那一层。保留弹出的窗口，网页会自动打开。窗口里显示的地址优先。</p></div></article>
+    <article><i aria-hidden="true">03</i><div><h3>试一条真实需求</h3><p>填「预算七千，玩游戏」，点「生成配置」。将旧零件标为已有，查看新合计。</p></div></article>
+  </section>
+  <section class="examples" id="practice">
+    <div class="roll"><div><h2>选一个问题，动手试试</h2><p>下载一份清单，再到网站点「我的清单 → 导入 JSON」。也可直接选 docs/examples 里的文件。想保留原搭配，请先保存配置。</p></div></div>
+    <fieldset><legend>挑一份清单</legend>
+      <label><input type="radio" name="example" id="cost" checked>预算够吗</label>
+      <label><input type="radio" name="example" id="size">装得下吗</label>
+      <label><input type="radio" name="example" id="reuse">升级值吗</label>
+    </fieldset>
+    <article class="exam cost">
+      <figure><a href="docs/stress.png" target="_blank" rel="noreferrer"><img src="docs/stress.png" alt="查看同日预算压力测试大图"></a><figcaption>点图放大 · 各配件都有报价的日期才参与比较</figcaption></figure>
+      <div>
+        <a class="btn" download="01-八千元游戏主机.json" href="data:application/json;base64,ewogICJ2ZXJzaW9uIjogMSwKICAiaXRlbXMiOiB7CiAgICAibWIiOiAibWItODE1YWM5OWRhNSIsCiAgICAicmFtIjogInJhbS1mOGI0ZTJmMTRjIiwKICAgICJjb29sZXIiOiAiY29vbGVyLWFlYWVjNjUwYzUiLAogICAgImNhc2UiOiAiY2FzZS04OTdlNmYxZDYxIiwKICAgICJwc3UiOiAicHN1LWU2YzI1MmVkMjkiLAogICAgInNzZCI6ICJzc2QtZDM5MmMwODNjYyIsCiAgICAiY3B1IjogImNwdS0xNjFmYjQxMDJiIiwKICAgICJncHUiOiAiZ3B1LWRkODhiNjI1OTciCiAgfSwKICAiYnVkZ2V0IjogODAwMCwKICAidXNlIjogMCwKICAicmVzIjogMSwKICAib3duZWQiOiB7fQp9">下载 01 · 八千元游戏主机 ↓</a>
+        <h3>留 200 元给装机和运费，<br>还有多少余地？</h3>
+        <p>导入后去「决策模拟」，点「预算压力测试」，选「留 200 元」。找到花费最高的一天，展开逐日明细算一遍。</p>
+        <details><summary>核对我的结果</summary><div class="outcome"><strong>26 天里有 4 天超出预算</strong><p>按随包渠道价，清单 7,624 元，扣掉预留还剩 176 元。最贵的一天要 7,874 元，离可用的 7,800 元差 74 元。历史记录不能当作未来的概率。</p></div></details>
+      </div>
+    </article>
+    <article class="exam size">
+      <figure><a href="docs/clash.png" target="_blank" rel="noreferrer"><img src="docs/clash.png" alt="查看显卡超过机箱限长的三维示意大图"></a><figcaption>点图放大 · 这份清单有意留了一个尺寸冲突</figcaption></figure>
+      <div>
+        <a class="btn" download="02-显卡过长.json" href="data:application/json;base64,ewogICJ2ZXJzaW9uIjogMSwKICAiaXRlbXMiOiB7CiAgICAibWIiOiAibWItZjA0YTFlMTZlMSIsCiAgICAicmFtIjogInJhbS0wNGMyZjBlZTMzLXgyIiwKICAgICJjb29sZXIiOiAiY29vbGVyLTc3NWZmMGZiM2MiLAogICAgImNhc2UiOiAiY2FzZS1iZDhjODg4OTRlIiwKICAgICJwc3UiOiAicHN1LWQ0NTMzOGJhNDUiLAogICAgInNzZCI6ICJzc2QtY2IzMTJjZGU3YyIsCiAgICAibW9uaXRvciI6ICJtb25pdG9yLTJhNWJlZTJkZmMiLAogICAgImhkZCI6ICJoZGQtN2NjYmVhYjg1YSIsCiAgICAiY3B1IjogImNwdS1iMmUwYjFkZjQ4IiwKICAgICJncHUiOiAiZ3B1LTI5ZTgyM2ViMWQiCiAgfSwKICAiYnVkZ2V0IjogMjUwMDAsCiAgInVzZSI6IDAsCiAgInJlcyI6IDEsCiAgIm93bmVkIjoge30KfQ==">下载 02 · 显卡过长 ↓</a>
+        <h3>喜欢的显卡装不下，<br>能不能只换一件？</h3>
+        <p>点「查看少换件方案」，保留显卡，再点「试装预览」。看清新余量后决定是否采用，最后试一次撤销。</p>
+        <details><summary>对照换机箱前后</summary><div class="outcome"><strong>从超出 23 mm 到余 82 mm</strong><p>十件里保留九件。试装时工作台合计仍是 20,929 元，采用后才变成 20,564 元，少花 365 元。购买前再核实风扇和线材空间。</p></div></details>
+      </div>
+    </article>
+    <article class="exam reuse">
+      <figure><a href="docs/upgrade.png" target="_blank" rel="noreferrer"><img src="docs/upgrade.png" alt="查看只换显卡的方案与显存取舍大图"></a><figcaption>点图放大 · 显卡基准不等于整机实际帧率</figcaption></figure>
+      <div>
+        <a class="btn" download="03-只换显卡.json" href="data:application/json;base64,ewogICJ2ZXJzaW9uIjogMSwKICAiaXRlbXMiOiB7CiAgICAibWIiOiAibWItODE1YWM5OWRhNSIsCiAgICAicmFtIjogInJhbS1iY2ViYzUxODY2IiwKICAgICJjb29sZXIiOiAiY29vbGVyLTc1MTlmM2UzNGEiLAogICAgImNhc2UiOiAiY2FzZS1kZjEzNTc1MmZhIiwKICAgICJwc3UiOiAicHN1LWU2YzI1MmVkMjkiLAogICAgInNzZCI6ICJzc2QtNTQ1MTE4MWQyYiIsCiAgICAiY3B1IjogImNwdS1iNWVjMjE5OTUzIiwKICAgICJncHUiOiAiZ3B1LWNmNzFmMzYyM2YiCiAgfSwKICAiYnVkZ2V0IjogMzUwMCwKICAidXNlIjogMCwKICAicmVzIjogMSwKICAib3duZWQiOiB7CiAgICAiY3B1IjogImNwdS1iNWVjMjE5OTUzIiwKICAgICJtYiI6ICJtYi04MTVhYzk5ZGE1IiwKICAgICJyYW0iOiAicmFtLWJjZWJjNTE4NjYiLAogICAgImNhc2UiOiAiY2FzZS1kZjEzNTc1MmZhIiwKICAgICJwc3UiOiAicHN1LWU2YzI1MmVkMjkiLAogICAgImNvb2xlciI6ICJjb29sZXItNzUxOWYzZTM0YSIsCiAgICAic3NkIjogInNzZC01NDUxMTgxZDJiIgogIH0KfQ==">下载 03 · 只换显卡 ↓</a>
+        <h3>换张显卡速度更快，<br>还要看什么？</h3>
+        <p>导入后确认哪些零件沿用。再去「旧机升级」，点「试一台旧主机」，比较帧率与显存。如果必须保留旧显卡，重新勾选试试。</p>
+        <details><summary>看看这次升级的代价</summary><div class="outcome"><strong>只买一件，花 3,150 元</strong><p>其余七件沿用。2K 显卡综合参考从 41.9 提高到 62.5 FPS，显存却从 12 GB 降到 8 GB。常用高清材质或本地模型，先核对容量是否够用。</p></div></details>
+      </div>
+    </article>
+    <p class="footnote">示例按 2026 年 12 月 29 日的人民币未税渠道报价计算。清单只带型号、用途、分辨率、预算和已有标记。接收后以本机有效报价重算。</p>
+  </section>
+  <section class="faq" id="help">
+    <h2>遇到问题时</h2>
+    <div>
+      <details><summary>为什么打不开网站？</summary><p>这个指南可以单独打开，网站需要先启动。默认地址是 127.0.0.1:8456，端口占用时请用启动窗口里的新地址。源码版请先安装 Node.js 24 和 Python 3.14，在仓库最外层双击启动脚本，首次需要联网。</p></details>
+      <details><summary>怎么看一份商家的报价？</summary><p>进入「配置体检」，先试<a href="docs/examples/故意冲突的报价.txt" target="_blank" rel="noreferrer">有冲突的报价文本</a>或<a href="docs/examples/export.png" target="_blank" rel="noreferrer">网站导出的长图</a>。只有瓦数的电源不能确定型号。总价与分项相差时，先查漏项、运费和优惠。</p></details>
+      <details><summary>这些价格能直接拿去下单吗？</summary><p>点「逐件核价」查看日期、包装和来源。实际购买前还要确认税费、运费、库存和保修。模拟区的多平台与二手样例只适合试操作。你的个人价格会留在本机。</p></details>
+      <details><summary>不装模型也能用吗？</summary><p>可以。选配、核价和兼容检查由本机规则计算。Windows 体验包自带识图所需的环境。想看电脑配置，打开「我的电脑」，同意后再检测，也可以先看演示样机。</p></details>
+      <details><summary>怎么保存和退出？</summary><p>「保存配置」会新增版本。只分享清单时用「分享 JSON」，个人备份里可能含报价和偏好，请自己保管。退出时进入设置，点「关闭本机服务」。</p></details>
+    </div>
+  </section>
+</main>
+<footer><span>装机雷达 · 本机使用指南</span><a href="https://github.com/fwxzql-76/computer-buying-guide" target="_blank" rel="noreferrer">查看项目与最新说明 ↗</a></footer>
+</body>
+</html>

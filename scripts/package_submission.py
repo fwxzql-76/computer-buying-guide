@@ -23,6 +23,7 @@ GUIDE = "00_先看这里.txt"
 REQUIRED = (
     "README.md",
     "新手体验说明.md",
+    "快速体验.html",
     "启动装机雷达.cmd",
     "start.py",
     "compose.yaml",
@@ -203,6 +204,7 @@ def guide(rev, preview, has_installer, has_video):
         lines.extend(
             [
                 "一、Windows 体验",
+                "想先看图文步骤，请双击同目录的「快速体验.html」。里面有三份清单可以下载。",
                 "打开「离线体验」，将里面的 zip 解压到普通文件夹，双击解压后的「启动装机雷达.cmd」。",
                 "浏览器会打开本机页面。关闭时请在「设置和数据」里停止本机服务。",
                 "源代码目录里的同名脚本面向开发环境，需要事先装好依赖。",

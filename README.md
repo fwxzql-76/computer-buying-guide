@@ -6,7 +6,7 @@
 
 ![融合版首页，选择用途、调整预算和填写需求](docs/home.png)
 
-[三分钟入门](新手体验说明.md)　[三份可导入清单](docs/examples/README.md)　[完整手册](docs/USER_GUIDE.md)　[课堂操作卡](docs/CLASSROOM.md)　[架构设计](docs/DESIGN.md)　[验收记录](docs/TEST_REPORT.md)
+[三分钟入门](新手体验说明.md)　[离线图文指南](快速体验.html)　[三份可导入清单](docs/examples/README.md)　[完整手册](docs/USER_GUIDE.md)　[课堂操作卡](docs/CLASSROOM.md)　[架构设计](docs/DESIGN.md)　[验收记录](docs/TEST_REPORT.md)
 
 ## 价格从哪里来
 
@@ -27,7 +27,7 @@
 
 ## 第一次运行
 
-初次使用可以先看[给新手的体验说明](新手体验说明.md)，第三方来源见[依赖与许可清单](docs/THIRD_PARTY_LICENSES.md)。
+完整解压后，双击根目录的「快速体验.html」看图操作并下载示例。指南本身可以断网打开。也可以先看[给新手的体验说明](新手体验说明.md)，第三方来源见[依赖与许可清单](docs/THIRD_PARTY_LICENSES.md)。
 
 Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。融合版需要同时保留 `pickpc`、`frontend` 和 `backend` 三个目录。
 

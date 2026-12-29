@@ -86,7 +86,9 @@ def embedded(folder, cache, lock):
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument("out", type=Path, help="输出到仓库外的新 zip 文件")
-    cli.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "radar-release")
+    cli.add_argument(
+        "--cache", type=Path, default=Path.home() / ".cache" / "radar-release"
+    )
     args = cli.parse_args()
     if (
         sys.platform != "win32"
@@ -138,6 +140,10 @@ def main():
             shutil.copy2(app / name, site / name)
         shutil.copytree(src / "docs", bundle / "docs")
         shutil.copy2(src / "新手体验说明.md", bundle / "先读我.md")
+        guide = (src / "快速体验.html").read_text("utf8")
+        (bundle / "快速体验.html").write_text(
+            guide.replace("pickpc/public/", "pickpc/dist/"), "utf8", newline="\n"
+        )
         (bundle / "源码版本.txt").write_text(
             "https://github.com/fwxzql-76/computer-buying-guide/tree/" + rev + "\n",
             "utf8",
@@ -167,7 +173,8 @@ def main():
             if (
                 p.is_symlink()
                 or p.name == ".env"
-                or p.suffix.lower() in {".db", ".sqlite", ".local", ".pyc", ".log", ".gguf"}
+                or p.suffix.lower()
+                in {".db", ".sqlite", ".local", ".pyc", ".log", ".gguf"}
             ):
                 raise ValueError("发现禁止打包的文件 " + p.name)
             if p.name in ("direct_url.json", "INSTALLER"):
@@ -176,7 +183,9 @@ def main():
         report = bundle / "文件校验.json"
         report.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), "utf8")
         output = root / "preview.zip"
-        with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        with zipfile.ZipFile(
+            output, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as z:
             for name in [*sorted(manifest), report.name]:
                 z.write(bundle / name, "装机雷达/" + name)
         with zipfile.ZipFile(output) as z:

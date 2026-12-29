@@ -1,6 +1,7 @@
 """Run project checks manually or from CI. Does not commit, publish or use a personal database."""
 
 import argparse
+import base64
 import os
 import re
 import shutil
@@ -50,9 +51,33 @@ def validate_paths(paths):
             content,
         ):
             issues.append("review possible credential " + name)
-        if p.suffix != ".md":
+        if name == "快速体验.html":
+            # Local file URLs cannot always trigger downloads. Match embedded samples
+            # to the exact same public share files used by the app's browser tests.
+            embedded = re.findall(
+                r'download="([^"]+)"\s+href="data:application/json;base64,([^"]+)"',
+                content,
+            )
+            samples = {
+                Path(k).name: ROOT / k
+                for k in paths
+                if re.fullmatch(r"docs/examples/0[1-3]-[^/]+\.json", k)
+            }
+            if len(embedded) != 3 or {n for n, _ in embedded} != set(samples):
+                issues.append("图文指南缺少可导入的配置样例")
+            for key, encoded in embedded:
+                if (
+                    key not in samples
+                    or base64.b64encode(samples[key].read_bytes()).decode("ascii")
+                    != encoded
+                ):
+                    issues.append("图文指南与样例内容不一致 " + key)
+            targets = re.findall(r'(?:href|src)="(?!data:)([^"]+)"', content)
+        elif p.suffix == ".md":
+            targets = re.findall(r"\]\(([^)]+)\)", content)
+        else:
             continue
-        for link in re.findall(r"\]\(([^)]+)\)", content):
+        for link in targets:
             if link.startswith(("https:", "http:", "mailto:", "#")):
                 continue
             target = (p.parent / unquote(link.split("#")[0])).resolve()

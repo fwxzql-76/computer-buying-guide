@@ -36,7 +36,7 @@ Linux 或 macOS 需 Python 3.12 及以上、venv 和 Node.js 24。根目录执�
 py -3.14 -B scripts/package_windows.py ..\装机雷达-Windows-x64.zip
 ~~~
 
-[打包脚本](../scripts/package_windows.py)只取当前提交的源码和文档，在干净目录重新构建网页，从 [Python 官方发行页](https://www.python.org/downloads/release/python-31411/)对应的下载端点取得嵌入式解释器并核对 SHA-256，按有校验值的锁文件安装运行依赖。首次制作需要联网，解压后日常使用无需 Node 或系统 Python。请保留 runtime、pickpc 和 docs 目录。压缩包内文件校验清单可用于核对解压结果。
+[打包脚本](../scripts/package_windows.py)只取当前提交的源码和文档，在干净目录重新构建网页，从 [Python 官方发行页](https://www.python.org/downloads/release/python-31411/)对应的下载端点取得嵌入式解释器并核对 SHA-256，按有校验值的锁文件安装运行依赖。首次制作需要联网，解压后日常使用无需 Node 或系统 Python。请保留 runtime、pickpc 和 docs 目录。「快速体验.html」可独立打开，引用同包图片，三个下载按钮使用随包 JSON 的内嵌副本。一键检查会逐份对照原文件，避免更新清单后指南仍发旧配置。压缩包内文件校验清单可用于核对解压结果。
 
 [Windows 包验证脚本](../scripts/verify_windows.py) 接受自己刚制作的 zip 路径和打包程序打印的 SHA-256。用已安装 Playwright 的开发解释器执行。脚本会在临时目录运行包内程序，只用于自己信任的构建，不能把来历不明的包交给它执行。
 
