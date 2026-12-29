@@ -222,7 +222,7 @@ async function file(f) {
       const rows = (await f.text()).split(/\r?\n/).filter(Boolean);
       if (rows[0]?.includes('商品编号')) {
         draft.value = rows
-          .map((r) => r.match(/(?:cpu|gpu|ram|ssd|mb|case|psu|cooler|monitor|hdd)-[a-z0-9]+/)?.[0])
+          .map((r) => r.match(/(?:cpu|gpu|ram|ssd|mb|case|psu|cooler|monitor|hdd)-[a-z0-9]+(?:-x2)?/)?.[0])
           .filter((k) => byId.value[k])
           .map((k) => byId.value[k].name)
           .join('\n');
@@ -231,7 +231,7 @@ async function file(f) {
     if (draft.value.includes('商品编号')) {
       const ids = draft.value
         .split(/\n/)
-        .map((r) => r.match(/\b(?:cpu|gpu|ram|ssd|mb|case|psu|cooler|monitor|hdd)-[a-z0-9]+\b/)?.[0])
+        .map((r) => r.match(/\b(?:cpu|gpu|ram|ssd|mb|case|psu|cooler|monitor|hdd)-[a-z0-9]+(?:-x2)?\b/)?.[0])
         .filter((k) => byId.value[k]);
       if (ids.length) draft.value = ids.map((k) => byId.value[k].name).join('\n');
     }

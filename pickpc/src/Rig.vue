@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -7,6 +7,25 @@ import { desk } from './state';
 import { names } from './engine';
 const p = defineProps({ pc: Object }),
   emit = defineEmits(['pick', 'fallback']);
+const airflow = ref(false);
+const gaps = computed(() =>
+  [
+    ['显卡', p.pc.case?.limit, p.pc.gpu?.length, 'gpu'],
+    ['风冷', p.pc.case?.height, p.pc.cooler?.height, 'cooler'],
+  ]
+    .filter(([, limit, actual]) => limit && actual)
+    .map(([label, limit, actual, id]) => ({
+      label,
+      limit,
+      actual,
+      id,
+      delta: Math.round((limit - actual) * 10) / 10,
+    }))
+);
+const boardClash = computed(() => p.pc.mb?.size === 'ATX' && p.pc.case?.size === 'MATX');
+const radClash = computed(
+  () => p.pc.cooler?.radiator && p.pc.case && !p.pc.case.top?.includes(p.pc.cooler.radiator)
+);
 const root = ref(),
   spread = ref(false),
   glass = ref(false),
@@ -152,8 +171,9 @@ function build() {
         box(tower, x, -H / 2 - 0.13, z, 0.31, 0.2, 0.34, edge, 0.05);
         box(tower, x, -H / 2 - 0.082, z, 0.32, 0.1, 0.35, metal, 0.02);
       }
-    for (let i = 0; i < 2; i++)
-      fan(tower, -D / 2 + 0.9 + i * 1.23, H / 2 - 0.17, 0, 0.6, [Math.PI / 2, 0, 0]);
+    if (!cfg.cooler?.radiator)
+      for (let i = 0; i < 2; i++)
+        fan(tower, -D / 2 + 0.9 + i * 1.23, H / 2 - 0.17, 0, 0.6, [Math.PI / 2, 0, 0]);
     fan(tower, -D / 2 + 0.19, H / 2 - 0.83, 0, 0.58, [0, Math.PI / 2, 0]);
     repeated(tower, 32, 0.028, 0.012, 1.62, core, (i) => [-D / 2 + 0.37 + i * 0.088, H / 2 + 0.063, 0]);
     const glassMat = new T.MeshPhysicalMaterial({
@@ -197,7 +217,8 @@ function build() {
       box(a, mx + 0.58 + i * 0.115, my - 0.18, -0.8, 0.087, 0.115, 0.1, core);
       circle(a, mx + 0.58 + i * 0.115, my - 0.3, -0.79, 0.036, 0.115, 0xaaaea4);
     }
-    for (let i = 0; i < 4; i++) box(a, mx + 1.74 + 0.121 * i, my - 0.915, -0.79, 0.083, 1.32, 0.112, edge);
+    for (let i = 0; i < (cfg.mb.dimm || 4); i++)
+      box(a, mx + 1.74 + 0.121 * i, my - 0.915, -0.79, 0.083, 1.32, 0.112, edge);
     box(a, mx + 0.24, my - 0.74, -0.78, 0.45, 1.24, 0.35, metal, 0.035);
     box(a, mx + 1.05, my - 0.095, -0.78, 1.16, 0.19, 0.27, metal, 0.025);
     repeated(a, 9, 0.3, 0.016, 0.02, core, (i) => [mx + 0.24, my - 0.36 - i * 0.046, -0.591]);
@@ -214,7 +235,33 @@ function build() {
     box(a, cx, cy, -0.74, 0.66, 0.65, 0.13, 0x24534a, 0.012);
     box(a, cx, cy, -0.62, 0.52, 0.53, 0.16, 0xb5b8b7, 0.018);
   }
-  if (cfg.cooler) {
+  if (cfg.cooler?.radiator) {
+    const a = assembly('cooler', [-1.3, 1.2, 1.4]),
+      count = cfg.cooler.radiator / 120;
+    const compatible = cfg.case?.top?.includes(cfg.cooler.radiator);
+    const cap = compatible ? metal : 0xc55233;
+    circle(a, cx, cy, -0.475, 0.445, 0.35, core);
+    circle(a, cx, cy, -0.255, 0.396, 0.11, cap);
+    ring(a, cx, cy, -0.19, 0.357, 0.028, led);
+    circle(a, cx, cy, -0.18, 0.13, 0.04, edge);
+    const end = Math.min(D / 2 - 0.33, count * 0.6 + 0.12);
+    box(a, end - count * 0.6, H / 2 - 0.18, 0, count * 1.2 + 0.1, 0.22, 1.23, cap, 0.03);
+    for (let i = 0; i < count; i++) fan(a, end - 0.6 - i * 1.2, H / 2 - 0.36, 0, 0.55, [Math.PI / 2, 0, 0]);
+    for (const j of [-1, 1]) {
+      wire(
+        a,
+        [
+          [cx + 0.31, cy + j * 0.1, -0.35],
+          [cx + 0.59, cy - 0.13 + j * 0.09, 0.08],
+          [end - 0.15, cy - 0.23 + j * 0.08, 0.46],
+          [end + 0.09, cy + 0.25 + j * 0.065, 0.21],
+          [end - 0.05, H / 2 - 0.2, 0.07 + j * 0.11],
+        ],
+        0.058,
+        black ? edge : bright
+      );
+    }
+  } else if (cfg.cooler) {
     let a = assembly('cooler', [-1.52, 0.88, 1.6]),
       d = cfg.cooler.height / 100 || 1.45;
     box(a, cx, cy, -0.56 + d / 2, 1.08, 1.09, d - 0.12, core, 0.05);
@@ -225,9 +272,10 @@ function build() {
   }
   if (cfg.ram) {
     let a = assembly('ram', [1.27, 0.76, 0.41]);
-    for (let i = 0; i < (cfg.ram.kit ? 2 : 1); i++) {
-      box(a, mx + 2.095 - i * 0.23, my - 0.915, -0.56, 0.12, 1.32, 0.5, black ? core : bright, 0.028);
-      box(a, mx + 2.095 - i * 0.23, my - 0.915, -0.294, 0.078, 1.24, 0.032, led, 0.014);
+    const slot = (i) => (cfg.mb?.dimm === 2 ? 1.861 - i * 0.121 : 2.095 - i * 0.23);
+    for (let i = 0; i < (cfg.ram.kit || cfg.ram.quantity === 2 ? 2 : 1); i++) {
+      box(a, mx + slot(i), my - 0.915, -0.56, 0.12, 1.32, 0.5, black ? core : bright, 0.028);
+      box(a, mx + slot(i), my - 0.915, -0.294, 0.078, 1.24, 0.032, led, 0.014);
     }
   }
   if (cfg.ssd) {
@@ -288,6 +336,42 @@ function build() {
     box(a, 1, 1, -1.6, 5.2, 3, 0.15, edge, 0.05);
     box(a, 1, 1, -1.51, 5, 2.8, 0.04, 0x8fa9a6);
     box(a, 1, -1, -1.65, 0.24, 1.5, 0.17, core);
+  }
+  const marker = new T.MeshBasicMaterial({
+    color: 0xdd4d22,
+    transparent: true,
+    opacity: 0.72,
+    depthTest: false,
+    depthWrite: false,
+  });
+  function highlight(name, x, y, z, w, h, d) {
+    const target = objects.find((v) => v.name === name);
+    if (!target) return;
+    box(target, x, y, z, w, h, d, marker).renderOrder = 7;
+  }
+  for (const gap of gaps.value.filter((g) => g.delta < 0)) {
+    const d = Math.max(0.05, -gap.delta / 100);
+    if (gap.id === 'gpu') highlight('gpu', mx - 0.1 + gap.limit / 100 + d / 2, my - 1.91, 0, d, 0.59, 1.51);
+    else highlight('cooler', cx, cy, -0.55 + gap.limit / 100 + d / 2, 1.14, 1.14, d);
+  }
+  if (boardClash.value) highlight('mb', mx + 1.22, my - 2.74, bk, 2.44, 0.61, 0.1);
+  if (radClash.value) highlight('cooler', 0, H / 2 - 0.24, 0, cfg.cooler.radiator / 100, 0.18, 1.2);
+  if (airflow.value && cfg.case) {
+    function arrow(x, y, z, dir, color) {
+      const arrow = new T.ArrowHelper(new T.Vector3(...dir), new T.Vector3(x, y, z), 0.83, color, 0.22, 0.16);
+      arrow.children.forEach((c) => {
+        c.material.depthTest = false;
+        c.material.transparent = true;
+        c.renderOrder = 8;
+      });
+      tower.add(arrow);
+    }
+    for (const x of [-0.73, 0.73]) {
+      arrow(x, H / 2 - 0.47, 0.6, [0, 1, 0], 0xe2773b);
+      if (cfg.case.style === 'glass') arrow(x, -H / 2 + 0.55, 1, [0, 1, 0], 0x22ae98);
+      else arrow(D / 2 + 0.25, x + 0.36, 0.8, [-1, 0, 0], 0x22ae98);
+    }
+    arrow(-D / 2 + 0.4, H / 2 - 0.84, 0.4, [-1, 0, 0], 0xe2773b);
   }
   dirty = 2;
 }
@@ -394,7 +478,7 @@ onMounted(() => {
     emit('fallback');
   }
 });
-watch(() => [p.pc, glass.value, tint.value, color.value], build);
+watch(() => [p.pc, glass.value, tint.value, color.value, airflow.value], build);
 onBeforeUnmount(() => {
   active = false;
   cancelAnimationFrame(raf);
@@ -410,12 +494,30 @@ onBeforeUnmount(() => {
     <div v-if="!pc.case" class="rigEmpty">
       {{ Object.keys(pc).length ? '尚未装入机箱' : '从右侧选择第一个配件' }}
     </div>
-    <div class="rigLabel">参数化示意 · 拖动旋转，滚轮缩放</div>
+    <div class="fitLegend" v-if="pc.case">
+      <button
+        v-for="row in gaps"
+        :class="{ collision: row.delta < 0 }"
+        @click="emit('pick', row.id)"
+        :title="row.actual + ' / ' + row.limit + ' mm'"
+      >
+        {{ row.label }} {{ row.delta < 0 ? '超出' : '余' }} {{ Math.abs(row.delta) }} mm
+      </button>
+      <button v-if="boardClash" class="collision" @click="emit('pick', 'mb')">主板过大</button>
+      <button v-if="pc.cooler?.radiator" :class="{ collision: radClash }" @click="emit('pick', 'cooler')">
+        {{ pc.cooler.radiator }} mm 冷排 · {{ radClash ? '排位待核' : '可顶置' }}
+      </button>
+    </div>
+    <div class="rigLabel">
+      {{ airflow ? '建议风道 · 绿色进风，橙色排风' : '参数化示意 · 拖动旋转，滚轮缩放' }}
+    </div>
   </div>
   <div class="row rigCtl">
     <button @click="spread = !spread" :class="spread ? 'soft' : 'outline'">
       <Layers />{{ spread ? '重新组装' : '拆解主机' }}</button
     ><button @click="glass = !glass" class="outline">{{ glass ? '打开侧面' : '合上侧板' }}</button
+    ><button class="outline" v-if="pc.case" @click="airflow = !airflow" :aria-pressed="airflow">
+      {{ airflow ? '收起风道' : '建议风道' }}</button
     ><button @click="home" class="text">恢复视角</button>
   </div>
   <div class="row rigCtl">
@@ -428,5 +530,45 @@ onBeforeUnmount(() => {
       </select></label
     ><label>灯光 <input type="color" v-model="tint" /></label>
   </div>
-  <p class="fine">点击模型部件可以换件。造型为通用示意，尺寸判断以清单里的规则为准。</p>
+  <p class="fine" v-if="airflow">
+    {{ pc.case?.style === 'glass' ? '底部或侧面进风' : '前部进风' }}，顶部和后部排风。{{
+      pc.case?.fans
+        ? '该版本预装 ' + pc.case.fans + ' 把风扇，请按实际布局调整。'
+        : '需确认风扇数量和安装位置。'
+    }}风道为建议，未做温度仿真。
+  </p>
+  <p class="fine" v-else>点击部件可换件。橙红色标记空间冲突，尺寸按标称值估算，须复核线材与冷排位置。</p>
 </template>
+<style scoped>
+.fitLegend {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+.fitLegend button {
+  pointer-events: auto;
+  border-radius: 7px;
+  padding: 6px 10px;
+  min-height: 34px;
+  background: var(--head);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+  border: 1px solid var(--line);
+}
+.fitLegend .collision {
+  background: #9f3717;
+  color: white;
+  border-color: #9f3717;
+}
+.rigCtl button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+</style>

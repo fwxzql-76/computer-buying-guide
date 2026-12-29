@@ -1,6 +1,21 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { s, o, byId, parts, picks, desk, go, note, own, locks, manual, remember, report } from './state';
+import {
+  s,
+  o,
+  byId,
+  parts,
+  picks,
+  pairs,
+  desk,
+  go,
+  note,
+  own,
+  locks,
+  manual,
+  remember,
+  report,
+} from './state';
 import { cost, benefit, money, frontier, choose, scenes, conflicts, names, round } from './engine';
 import { setIds } from './state';
 const fromDevice = !!s.detectedIds;
@@ -38,6 +53,10 @@ function apply(plan) {
 const options = computed(() => ({
   ...o,
   monitor: !!old.value.monitor,
+  monitorHz: 0,
+  minM2: 0,
+  cooler: '',
+  hdd: 0,
   white: false,
   black: false,
   glass: false,
@@ -130,7 +149,9 @@ function sample() {
             ><input type="checkbox" v-model="keeping" :value="k" :disabled="!old[k]" />{{ names[k] }}</label
           ><select class="grow" v-model="old[k]" :aria-label="'已有' + names[k]">
             <option value="">暂无</option>
-            <option v-for="x in picks.filter((x) => x.cat === k)" :value="x.id">{{ x.title }}</option>
+            <option v-for="x in [...picks, ...pairs].filter((x) => x.cat === k)" :value="x.id">
+              {{ x.title }}
+            </option>
           </select>
         </div>
         <div class="warning" v-if="existing.errors.length">

@@ -82,7 +82,12 @@ test('all four modes have non-dominated valid outputs and stay within budget', (
 })
 test('no overspend and no fake solution', () => {
   assert.equal(pc.choose(f, 300), null)
-  assert.equal(solve({ ram: 64 }).list.length, 0)
+  const p = pc.choose(solve({ ram: 64 }), 18000)
+  assert.equal(p.parts.ram.quantity, 2)
+  assert.equal(p.parts.ram.capacity, 64)
+  assert.equal(p.parts.ram.price, 2 * inv.find((x) => x.id === p.parts.ram.sourceId).price)
+  assert.equal(pc.cost(p.parts), p.cost)
+  assert.equal(solve({ ram: 128 }).list.length, 0)
   assert.equal(solve({ vram: 24 }).list.length, 0)
   assert.equal(solve({ fps: 999 }).list.length, 0)
 })

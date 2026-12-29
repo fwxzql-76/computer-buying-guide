@@ -748,7 +748,13 @@
   "boardClass": 1,
   "auto": true,
   "socket": "LGA1700",
-  "ddr": 4
+  "ddr": 4,
+  "dimm": 2,
+  "maxRam": 64,
+  "m2": 1,
+  "pcie": 4,
+  "ref": "https://dlcdnets.asus.com/pub/ASUS/mb/LGA1700/PRIME%20H610M-K%20D4/E19433_PRIME_H610M-K_D4_UM_WEB.pdf#page=6",
+  "evidence": "主板规格或用户手册，插槽可用性随 CPU 变化"
  },
  "mb-f9e71b10d4": {
   "sourceName": "华硕 B760M-K D4（VGA+HDMI+2*M.2 ARGB）",
@@ -757,7 +763,13 @@
   "boardClass": 1,
   "auto": true,
   "socket": "LGA1700",
-  "ddr": 4
+  "ddr": 4,
+  "dimm": 2,
+  "maxRam": 64,
+  "m2": 2,
+  "pcie": 4,
+  "ref": "https://dlcdnets.asus.com/pub/ASUS/mb/LGA1700/PRIME_B760M-K_D4/E21253_PRIME_B760M-K_D4_UM_WEB.pdf?model=PRIME+B760M-K+D4#page=6",
+  "evidence": "主板规格或用户手册，插槽可用性随 CPU 变化"
  },
  "mb-80304d000c": {
   "sourceName": "华硕 B760M-K（D5 VGA+HDMI+2*M.2 ARGB）",
@@ -811,7 +823,13 @@
   "boardClass": 1,
   "auto": true,
   "socket": "AM4",
-  "ddr": 4
+  "ddr": 4,
+  "dimm": 2,
+  "maxRam": 64,
+  "m2": 1,
+  "pcie": 4,
+  "ref": "https://www.msi.com/Motherboard/B550M-A-PRO/Specification",
+  "evidence": "主板规格或用户手册，插槽可用性随 CPU 变化"
  },
  "mb-41fb8dc859": {
   "sourceName": "微星B550M PRO-VDH WIFI (D4)",
@@ -829,7 +847,13 @@
   "boardClass": 1,
   "auto": true,
   "socket": "AM5",
-  "ddr": 5
+  "ddr": 5,
+  "dimm": 2,
+  "maxRam": 96,
+  "m2": 2,
+  "pcie": 4,
+  "ref": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-k/techspec/",
+  "evidence": "主板规格或用户手册，插槽可用性随 CPU 变化"
  },
  "mb-dbffa84f24": {
   "sourceName": "技嘉B650M GAMING WIFI白魔鹰 (D5)",
@@ -1058,7 +1082,8 @@
   "ddr": 4,
   "kit": false,
   "white": false,
-  "auto": true
+  "auto": true,
+  "pairable": true
  },
  "ram-a9b7737bc2": {
   "sourceName": "金百达 银爵16G DDR4 3200Hz",
@@ -1106,7 +1131,8 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": true
+  "auto": true,
+  "pairable": true
  },
  "ram-caaff4485f": {
   "sourceName": "银爵16G 3200",
@@ -1130,7 +1156,8 @@
   "ddr": 4,
   "kit": false,
   "white": false,
-  "auto": false
+  "auto": false,
+  "pairable": true
  },
  "ram-a7a5644b2d": {
   "sourceName": "金百达 刃灯条16G DDR5 6000Hz 国产长鑫/C36(黑)",
@@ -1286,7 +1313,11 @@
   "size": "MATX",
   "white": true,
   "style": "mesh",
-  "ref": "https://www.asus.com/motherboards-components/cases/asus/asus-a21-case/"
+  "ref": "https://www.asus.com/motherboards-components/cases/asus/asus-a21-case/techspec/",
+  "top": [
+   240,
+   360
+  ]
  },
  "case-4fc10e0df4": {
   "sourceName": "AP202灵光岛曲面机箱（白色）",
@@ -1295,7 +1326,11 @@
   "size": "MATX",
   "white": true,
   "style": "glass",
-  "ref": "https://www.asus.com/motherboards-components/cases/prime/asus-prime-ap202/techspec/"
+  "ref": "https://www.asus.com/motherboards-components/cases/prime/asus-prime-ap202/techspec/",
+  "top": [
+   360
+  ],
+  "fans": 3
  },
  "case-2c417388d3": {
   "sourceName": "GT502弹药库（白色）",
@@ -1304,7 +1339,11 @@
   "size": "ATX",
   "white": true,
   "style": "glass",
-  "ref": "https://www.asus.com/motherboards-components/cases/tuf-gaming/tuf-gaming-gt502/techspec/"
+  "ref": "https://www.asus.com/us/motherboards-components/cases/tuf-gaming/tuf-gaming-gt502/techspec/",
+  "top": [
+   240,
+   360
+  ]
  },
  "case-bd8c88894e": {
   "sourceName": "PA401 木艺版",
@@ -1313,7 +1352,11 @@
   "size": "ATX",
   "white": false,
   "style": "wood",
-  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa401-wood-edition-metal-panel/techspec/"
+  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa401-wood-edition-metal-panel/techspec/",
+  "top": [
+   240
+  ],
+  "fans": 3
  },
  "case-6e2959483c": {
   "sourceName": "PA401 燕麦白 MESH",
@@ -1322,7 +1365,11 @@
   "size": "ATX",
   "white": true,
   "style": "mesh",
-  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa401-metal-panel/techspec/"
+  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa401-metal-panel/techspec/",
+  "top": [
+   240
+  ],
+  "fans": 3
  },
  "case-cf2b165e5c": {
   "sourceName": "PA602创意国度",
@@ -1331,7 +1378,12 @@
   "size": "ATX",
   "white": false,
   "style": "mesh",
-  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa602/techspec/"
+  "ref": "https://www.asus.com/us/motherboards-components/cases/proart/proart-pa602/techspec/",
+  "top": [
+   240,
+   360
+  ],
+  "fans": 3
  },
  "psu-e6c252ed29": {
   "sourceName": "长城华夏650HC 铜牌 额定650W 盒装",
@@ -1536,5 +1588,1241 @@
   "sourceName": "AOC U27G40E/P",
   "res": 2,
   "ref": "https://www.aocmonitor.com.cn/h5/pages/productCenter/details?id=15690"
+ },
+ "cpu-532f59cd86": {
+  "sourceName": "I5-13600KF",
+  "code": "i5-13600KF",
+  "socket": "LGA1700",
+  "watts": 181,
+  "game": 60,
+  "multi": 32,
+  "igpu": false,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i5-12600KF",
+  "ref": "https://diannaobaojia.com/p/cpu-532f59cd86.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-7ff6e39264": {
+  "sourceName": "I3-12100F",
+  "code": "i3-12100F",
+  "socket": "LGA1700",
+  "watts": 89,
+  "game": 38,
+  "multi": 16,
+  "igpu": false,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i3-12100",
+  "ref": "https://diannaobaojia.com/p/cpu-7ff6e39264.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-64f6b23fdf": {
+  "sourceName": "I7-12700",
+  "code": "i7-12700",
+  "socket": "LGA1700",
+  "watts": 180,
+  "game": 60,
+  "multi": 32,
+  "igpu": true,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i5-12600KF",
+  "ref": "https://diannaobaojia.com/p/cpu-64f6b23fdf.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-52d86e3730": {
+  "sourceName": "I7-12700K",
+  "code": "i7-12700K",
+  "socket": "LGA1700",
+  "watts": 190,
+  "game": 60,
+  "multi": 32,
+  "igpu": true,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i5-12600KF",
+  "ref": "https://diannaobaojia.com/p/cpu-52d86e3730.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-b7cbdf4ee1": {
+  "sourceName": "I7-12700KF",
+  "code": "i7-12700KF",
+  "socket": "LGA1700",
+  "watts": 190,
+  "game": 60,
+  "multi": 32,
+  "igpu": false,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i5-12600KF",
+  "ref": "https://diannaobaojia.com/p/cpu-b7cbdf4ee1.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-6a01f6af19": {
+  "sourceName": "i5 12490F 6核12线",
+  "code": "i5-12490F",
+  "socket": "LGA1700",
+  "watts": 117,
+  "game": 48,
+  "multi": 24,
+  "igpu": false,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i5-12400F",
+  "ref": "https://diannaobaojia.com/p/cpu-6a01f6af19.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-c5567d9959": {
+  "sourceName": "i7 12700F 12核20线",
+  "code": "i7-12700F",
+  "socket": "LGA1700",
+  "watts": 180,
+  "game": 60,
+  "multi": 32,
+  "igpu": false,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i5-12600KF",
+  "ref": "https://diannaobaojia.com/p/cpu-c5567d9959.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-e63e26f25f": {
+  "sourceName": "I3-13100F 4核8线",
+  "code": "i3-13100F",
+  "socket": "LGA1700",
+  "watts": 110,
+  "game": 38,
+  "multi": 16,
+  "igpu": false,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i3-12100",
+  "ref": "https://diannaobaojia.com/p/cpu-e63e26f25f.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-1f1453c8be": {
+  "sourceName": "I3-13100 4核8线集成",
+  "code": "i3-13100",
+  "socket": "LGA1700",
+  "watts": 110,
+  "game": 38,
+  "multi": 16,
+  "igpu": true,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i3-12100",
+  "ref": "https://diannaobaojia.com/p/cpu-1f1453c8be.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-7206483acb": {
+  "sourceName": "I5-13490F 10核16线",
+  "code": "i5-13490F",
+  "socket": "LGA1700",
+  "watts": 148,
+  "game": 55,
+  "multi": 30,
+  "igpu": false,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i5-13400F",
+  "ref": "https://diannaobaojia.com/p/cpu-7206483acb.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-db5d52089f": {
+  "sourceName": "I7-13700KF 16核24线",
+  "code": "i7-13700KF",
+  "socket": "LGA1700",
+  "watts": 253,
+  "game": 68,
+  "multi": 56,
+  "igpu": false,
+  "auto": false,
+  "benchCPU": false,
+  "proxy": "i7-13700",
+  "ref": "https://diannaobaojia.com/p/cpu-db5d52089f.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-d768bb8e22": {
+  "sourceName": "I3 14100 4核8线集显",
+  "code": "i3-14100",
+  "socket": "LGA1700",
+  "watts": 110,
+  "game": 43,
+  "multi": 19,
+  "igpu": true,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "i3-14100F",
+  "ref": "https://diannaobaojia.com/p/cpu-d768bb8e22.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-c6b1a1c441": {
+  "sourceName": "I7 14700F 20核28核",
+  "code": "i7-14700F",
+  "socket": "LGA1700",
+  "watts": 219,
+  "game": 72,
+  "multi": 65,
+  "igpu": false,
+  "auto": false,
+  "benchCPU": false,
+  "proxy": "i7-14700",
+  "ref": "https://diannaobaojia.com/p/cpu-c6b1a1c441.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "cpu-34fdbf68a9": {
+  "sourceName": "RYzen7 5700G集显",
+  "code": "R7 5700G",
+  "socket": "AM4",
+  "watts": 88,
+  "game": 41,
+  "multi": 22,
+  "igpu": true,
+  "auto": true,
+  "benchCPU": false,
+  "proxy": "R5 5600GT",
+  "ref": "https://diannaobaojia.com/p/cpu-34fdbf68a9.html",
+  "evidence": "渠道型号与插槽，功耗按选配预留，性能借用同档规则"
+ },
+ "gpu-e071a02cc8": {
+  "sourceName": "影驰RTX5070 星曜LUNA OC 12G 白色",
+  "code": "RTX 5070 12GB",
+  "chip": "RTX 5070",
+  "vram": 12,
+  "watts": 250,
+  "fps": [
+   132.6,
+   96.4,
+   54.3
+  ],
+  "rt": [
+   74.1,
+   51.5,
+   22.7
+  ],
+  "pins": "16-pin",
+  "length": 345,
+  "power": 750,
+  "white": true,
+  "ref": "https://item.jd.com/product/mF_7evb2snmYNDOmgLCr8Q.html",
+  "evidence": "商品规格页，长度按含挡板值或较大规格预留，性能取同核心同显存参考"
+ },
+ "gpu-5886bfe147": {
+  "sourceName": "影驰RTX5070魔刃OC 12G",
+  "code": "RTX 5070 12GB",
+  "chip": "RTX 5070",
+  "vram": 12,
+  "watts": 250,
+  "fps": [
+   132.6,
+   96.4,
+   54.3
+  ],
+  "rt": [
+   74.1,
+   51.5,
+   22.7
+  ],
+  "pins": "16-pin",
+  "length": 316.5,
+  "power": 750,
+  "white": false,
+  "ref": "https://item.jd.com/product/Ho74bmJxpXm159OK2yL--A.html",
+  "evidence": "商品规格页，长度按含挡板值或较大规格预留，性能取同核心同显存参考"
+ },
+ "gpu-1aae233fd4": {
+  "sourceName": "影驰RTX5060魔刃NEO OC （三风扇） 8G",
+  "code": "RTX 5060 8GB",
+  "chip": "RTX 5060",
+  "vram": 8,
+  "watts": 145,
+  "fps": [
+   88.5,
+   59.8,
+   21.8
+  ],
+  "rt": [
+   40.9,
+   24.6,
+   6.8
+  ],
+  "pins": "8-pin",
+  "length": 317,
+  "power": 650,
+  "white": false,
+  "ref": "https://item.jd.com/product/XIL5-xAgiKRF6--kTDke2A.html",
+  "evidence": "商品规格页，长度按含挡板值或较大规格预留，性能取同核心同显存参考"
+ },
+ "gpu-c65d00f4ce": {
+  "sourceName": "华硕PRIME-RTX5060-O8G大师三风扇",
+  "code": "RTX 5060 8GB",
+  "chip": "RTX 5060",
+  "vram": 8,
+  "watts": 145,
+  "fps": [
+   88.5,
+   59.8,
+   21.8
+  ],
+  "rt": [
+   40.9,
+   24.6,
+   6.8
+  ],
+  "pins": "8-pin",
+  "length": 268.3,
+  "power": 550,
+  "white": false,
+  "ref": "https://www.asus.com/us/motherboards-components/graphics-cards/prime/prime-rtx5060-o8g/techspec/",
+  "evidence": "厂商规格，性能取同核心同显存参考"
+ },
+ "gpu-0d45b3d22e": {
+  "sourceName": "华硕DUAL-RTX5060-O8G-A雪豹双扇",
+  "code": "RTX 5060 8GB",
+  "chip": "RTX 5060",
+  "vram": 8,
+  "watts": 145,
+  "fps": [
+   88.5,
+   59.8,
+   21.8
+  ],
+  "rt": [
+   40.9,
+   24.6,
+   6.8
+  ],
+  "pins": "8-pin",
+  "length": 228,
+  "power": 550,
+  "white": false,
+  "ref": "https://www.asus.com/ea-sw/motherboards-components/graphics-cards/dual/dual-rtx5060-o8g-a/techspec/",
+  "evidence": "厂商规格，性能取同核心同显存参考"
+ },
+ "gpu-c1f8565a99": {
+  "sourceName": "七彩虹5070 Ultra W OC 12GB 三风扇 白色",
+  "code": "RTX 5070 12GB",
+  "chip": "RTX 5070",
+  "vram": 12,
+  "watts": 250,
+  "fps": [
+   132.6,
+   96.4,
+   54.3
+  ],
+  "rt": [
+   74.1,
+   51.5,
+   22.7
+  ],
+  "pins": "16-pin",
+  "length": 314,
+  "power": 750,
+  "white": true,
+  "ref": "https://item.jd.com/product/aq5msht707LWeIkqIlvjSg.html",
+  "evidence": "商品规格页，长度按含挡板值或较大规格预留，性能取同核心同显存参考"
+ },
+ "gpu-a2b4f808c9": {
+  "sourceName": "七彩虹5060TI ULTRA OC 16GB 黑 三风扇",
+  "code": "RTX 5060 Ti 16GB",
+  "chip": "RTX 5060 Ti",
+  "vram": 16,
+  "watts": 180,
+  "fps": [
+   105.2,
+   73.4,
+   40.2
+  ],
+  "rt": [
+   56.2,
+   38.9,
+   20.6
+  ],
+  "pins": "8-pin",
+  "length": 314,
+  "power": 650,
+  "white": false,
+  "ref": "https://item.jd.com/product/hP9yFG1ytS38tVkcfFXu6A.html",
+  "evidence": "商品规格页，长度按含挡板值或较大规格预留，性能取同核心同显存参考"
+ },
+ "gpu-29799eb819": {
+  "sourceName": "七彩虹5060TI ULTRA DUO OC 16GB 黑 双风扇",
+  "code": "RTX 5060 Ti 16GB",
+  "chip": "RTX 5060 Ti",
+  "vram": 16,
+  "watts": 180,
+  "fps": [
+   105.2,
+   73.4,
+   40.2
+  ],
+  "rt": [
+   56.2,
+   38.9,
+   20.6
+  ],
+  "pins": "8-pin",
+  "length": 243,
+  "power": 600,
+  "white": false,
+  "ref": "https://item.jd.com/product/11ZXmVElrDnwWcC4d9xztQ.html",
+  "evidence": "商品规格页，长度按含挡板值或较大规格预留，性能取同核心同显存参考"
+ },
+ "gpu-6b5536de52": {
+  "sourceName": "七彩虹5060 ULTRA W OC 8GB 白色 三风扇",
+  "code": "RTX 5060 8GB",
+  "chip": "RTX 5060",
+  "vram": 8,
+  "watts": 145,
+  "fps": [
+   88.5,
+   59.8,
+   21.8
+  ],
+  "rt": [
+   40.9,
+   24.6,
+   6.8
+  ],
+  "pins": "8-pin",
+  "length": 314,
+  "power": 550,
+  "white": true,
+  "ref": "https://www.huayunit.com/goods.php?id=1796",
+  "evidence": "商品规格页，长度按含挡板值或较大规格预留，性能取同核心同显存参考"
+ },
+ "mb-26cbda3d27": {
+  "sourceName": "映泰B650M X3D PRO+ (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-26cbda3d27.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-4779dd80b9": {
+  "sourceName": "影驰联盟B650M 黑武士 WIFI D5",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-4779dd80b9.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-952e19f7d8": {
+  "sourceName": "华硕PRIME B860M-E (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "LGA1851",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-952e19f7d8.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-657b44d9ce": {
+  "sourceName": "华硕PRIME B860M-K (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "LGA1851",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-657b44d9ce.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-670d95394f": {
+  "sourceName": "华硕TUF GAMING B860M-PLUS (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 2,
+  "socket": "LGA1851",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-670d95394f.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-ccefd24536": {
+  "sourceName": "华硕TUF GAMING B860M-PLUS WiFi (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "socket": "LGA1851",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-ccefd24536.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-45e3f0d6c9": {
+  "sourceName": "技嘉B860M K (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "LGA1851",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-45e3f0d6c9.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-b532a0d589": {
+  "sourceName": "技嘉B860M D3HP (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "LGA1851",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-b532a0d589.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-e98ccf2018": {
+  "sourceName": "华硕PRIME B650M-F (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-e98ccf2018.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-0814533270": {
+  "sourceName": "华硕PRIME B650M-R (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-0814533270.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-507392243e": {
+  "sourceName": "华硕TUF GAMING B650M-PLUS (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 2,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-507392243e.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-b594aad00e": {
+  "sourceName": "华硕PRIME B850M-K (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-b594aad00e.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-796b77894d": {
+  "sourceName": "华硕PRIME B850M-G (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-796b77894d.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-4bb9275326": {
+  "sourceName": "华硕B850M AYW GAMING WIFI (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-4bb9275326.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-b20027335f": {
+  "sourceName": "华硕B850M AYW GAMING OC WIFI7 W (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-b20027335f.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-04f13a801a": {
+  "sourceName": "华硕TUF GAMING B850M-E WIFI (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-04f13a801a.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-b835cc714a": {
+  "sourceName": "技嘉B650M H (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-b835cc714a.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-f802ac3dcf": {
+  "sourceName": "技嘉B650M D2HP (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-f802ac3dcf.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-5adab35c84": {
+  "sourceName": "华硕TUF GAMING B850M-PLUS WIFI7 黑色 (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-5adab35c84.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-cde54364b8": {
+  "sourceName": "技嘉B650M K (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-cde54364b8.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-4225663fc6": {
+  "sourceName": "技嘉B650M AORUS ELITE AX ICE冰雕 (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-4225663fc6.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-534c3c92e7": {
+  "sourceName": "技嘉B650M AORUS ELITE AX (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 2,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://diannaobaojia.com/p/mb-534c3c92e7.html",
+  "evidence": "渠道型号与规格，供电为保守分档"
+ },
+ "mb-d58e5af4a5": {
+  "sourceName": "微星PRO B650M-B 带5V (D5)",
+  "wifi": false,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://www.msi.com/Motherboard/PRO-B650M-B/Specification",
+  "evidence": "主板规格或用户手册，插槽可用性随 CPU 变化",
+  "dimm": 2,
+  "maxRam": 128,
+  "m2": 1,
+  "pcie": 4
+ },
+ "mb-5565bc5fd2": {
+  "sourceName": "微星B650M BOMBER WIFI (D5)",
+  "wifi": true,
+  "size": "MATX",
+  "boardClass": 1,
+  "socket": "AM5",
+  "ddr": 5,
+  "ref": "https://www.msi.com/Motherboard/B650M-BOMBER-WIFI/Specification",
+  "evidence": "主板规格或用户手册，插槽可用性随 CPU 变化",
+  "dimm": 2,
+  "maxRam": 128,
+  "m2": 2,
+  "pcie": 4
+ },
+ "ram-f35aa8dcaa": {
+  "sourceName": "超级野兽 32G 6000 C36 EXPO",
+  "capacity": 32,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": false,
+  "ref": "https://diannaobaojia.com/p/ram-f35aa8dcaa.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ram-4a5328da87": {
+  "sourceName": "超级野兽 32G 6000 C30 EXPO",
+  "capacity": 32,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": false,
+  "ref": "https://diannaobaojia.com/p/ram-4a5328da87.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ram-b687b47971": {
+  "sourceName": "科赋 DDR4 32G(16G*2) 4000 海力士C19 灯条",
+  "capacity": 32,
+  "ddr": 4,
+  "kit": true,
+  "white": false,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ram-b687b47971.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ram-ed29d7dcbd": {
+  "sourceName": "科赋 DDR5 32G(16G*2) 6400 C30 套装 黑/白 灯条",
+  "capacity": 32,
+  "ddr": 5,
+  "kit": true,
+  "white": false,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ram-ed29d7dcbd.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ram-be83b75026": {
+  "sourceName": "金百达 黑刃无灯16G DDR5 6400Hz 海力士M/C32",
+  "capacity": 16,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ram-be83b75026.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ram-a95c3ae330": {
+  "sourceName": "金百达 刃灯条32G DDR5 6000Hz 海力士M/C36(黑/白)",
+  "capacity": 32,
+  "ddr": 5,
+  "kit": false,
+  "white": false,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ram-a95c3ae330.html",
+  "evidence": "渠道品名与规格",
+  "pairable": true
+ },
+ "ssd-52e37a1b96": {
+  "sourceName": "雷克沙NM610PRO NVMe 500G",
+  "gb": 500,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-52e37a1b96.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-5ce9eb093c": {
+  "sourceName": "雷克沙NM610PRO NVMe 1TB",
+  "gb": 1000,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-5ce9eb093c.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-cb312cde7c": {
+  "sourceName": "雷克沙NM610PRO NVMe 2TB",
+  "gb": 2000,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-cb312cde7c.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-c6cbdebc6f": {
+  "sourceName": "雷克沙NM620 NVMe 512G",
+  "gb": 512,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-c6cbdebc6f.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-e8b1902d6d": {
+  "sourceName": "雷克沙战神ARES 512G NVMe",
+  "gb": 512,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-e8b1902d6d.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-8d448bca6c": {
+  "sourceName": "奥丁马仕5100 NVMe 500G",
+  "gb": 500,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-8d448bca6c.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-a1a4a26337": {
+  "sourceName": "奥丁马仕7100 PCIe4.0 500G",
+  "gb": 500,
+  "nvme": true,
+  "auto": false,
+  "pcie": 4,
+  "ref": "https://diannaobaojia.com/p/ssd-a1a4a26337.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-bd47abf1f1": {
+  "sourceName": "奥丁马仕7100 PCIe4.0 1TB",
+  "gb": 1000,
+  "nvme": true,
+  "auto": false,
+  "pcie": 4,
+  "ref": "https://diannaobaojia.com/p/ssd-bd47abf1f1.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-571abeec24": {
+  "sourceName": "奥丁马仕7100 PCIe4.0 2TB",
+  "gb": 2000,
+  "nvme": true,
+  "auto": false,
+  "pcie": 4,
+  "ref": "https://diannaobaojia.com/p/ssd-571abeec24.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-db1a96683f": {
+  "sourceName": "三星990 PRO 4TB PCIe4.0",
+  "gb": 4000,
+  "nvme": true,
+  "auto": true,
+  "pcie": 4,
+  "ref": "https://diannaobaojia.com/p/ssd-db1a96683f.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-fbd334bbb8": {
+  "sourceName": "西数GREEN SN3000 1TB NVMe",
+  "gb": 1000,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-fbd334bbb8.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-78f9c1d2f6": {
+  "sourceName": "西数GREEN SN3000 2TB NVMe",
+  "gb": 2000,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-78f9c1d2f6.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-04ca500726": {
+  "sourceName": "西数BLACK SN8100 2TB PCIe5.0",
+  "gb": 2000,
+  "nvme": true,
+  "auto": true,
+  "pcie": 5,
+  "ref": "https://diannaobaojia.com/p/ssd-04ca500726.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-eb4f46263f": {
+  "sourceName": "西数BLACK SN8100 4TB PCIe5.0",
+  "gb": 4000,
+  "nvme": true,
+  "auto": true,
+  "pcie": 5,
+  "ref": "https://diannaobaojia.com/p/ssd-eb4f46263f.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-61b3766638": {
+  "sourceName": "三星9100 PRO 1TB PCIe5.0",
+  "gb": 1000,
+  "nvme": true,
+  "auto": true,
+  "pcie": 5,
+  "ref": "https://diannaobaojia.com/p/ssd-61b3766638.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-893e924499": {
+  "sourceName": "威刚 S60P 500G 4.0 NVME",
+  "gb": 500,
+  "nvme": true,
+  "auto": true,
+  "pcie": 4,
+  "ref": "https://diannaobaojia.com/p/ssd-893e924499.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-69f4ff200f": {
+  "sourceName": "威刚 S60P 1T 4.0 NVME",
+  "gb": 1000,
+  "nvme": true,
+  "auto": true,
+  "pcie": 4,
+  "ref": "https://diannaobaojia.com/p/ssd-69f4ff200f.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-d392c083cc": {
+  "sourceName": "堃方 1T NVME3.0 TLC颗粒 五年质保",
+  "gb": 1000,
+  "nvme": true,
+  "auto": true,
+  "ref": "https://diannaobaojia.com/p/ssd-d392c083cc.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-c201a21af0": {
+  "sourceName": "铠侠（ 原东芝） VE10 2TB PCIE 5.0旗舰版",
+  "gb": 2000,
+  "nvme": true,
+  "auto": true,
+  "pcie": 5,
+  "ref": "https://diannaobaojia.com/p/ssd-c201a21af0.html",
+  "evidence": "渠道品名与规格"
+ },
+ "ssd-b0c0121c18": {
+  "sourceName": "WD SN5100 1T M.2",
+  "gb": 1000,
+  "nvme": true,
+  "auto": false,
+  "ref": "https://diannaobaojia.com/p/ssd-b0c0121c18.html",
+  "evidence": "渠道品名与规格"
+ },
+ "psu-71a1397837": {
+  "sourceName": "XP 1200(额定1200W,ATX3.1 压纹线) 白色",
+  "power": 1200,
+  "white": true,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-71a1397837.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-d747fe408b": {
+  "sourceName": "XP 1000(额定1000W,ATX3.1 压纹线) 白色",
+  "power": 1000,
+  "white": true,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-d747fe408b.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-8b445be7eb": {
+  "sourceName": "XP 850 (额定850W,ATX3.1 压纹线) 白色",
+  "power": 850,
+  "white": true,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-8b445be7eb.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-4865a7c0e2": {
+  "sourceName": "GT1000 （额定1000W，ATX3.1压纹线）白色",
+  "power": 1000,
+  "white": true,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-4865a7c0e2.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-f8717b3983": {
+  "sourceName": "GT850 （额定850W，ATX3.1压纹线）白色",
+  "power": 850,
+  "white": true,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-f8717b3983.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-d45338ba45": {
+  "sourceName": "GT750 （额定750W，ATX3.1压纹线）白色",
+  "power": 750,
+  "white": true,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-d45338ba45.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-1fec2ca246": {
+  "sourceName": "GT650 （额定650W，ATX3.1压纹线）白色",
+  "power": 650,
+  "white": true,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-1fec2ca246.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-a977dc803e": {
+  "sourceName": "TT 钢影GF1 850W ATX3.0 白",
+  "power": 850,
+  "white": true,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-a977dc803e.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-b0152aee8d": {
+  "sourceName": "TT 钢影GF1 850W ATX3.0 黑",
+  "power": 850,
+  "white": false,
+  "modern": true,
+  "ref": "https://diannaobaojia.com/p/psu-b0152aee8d.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-4b4ad23f7c": {
+  "sourceName": "航嘉WD500K 金牌 额定500W",
+  "power": 500,
+  "white": false,
+  "modern": false,
+  "ref": "https://diannaobaojia.com/p/psu-4b4ad23f7c.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-7a6307bfc4": {
+  "sourceName": "航嘉冷静王紫钻（650W)盒装",
+  "power": 650,
+  "white": false,
+  "modern": false,
+  "ref": "https://diannaobaojia.com/p/psu-7a6307bfc4.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-5bb946d0d5": {
+  "sourceName": "航嘉WD650EVO炫金战神模组（650W)",
+  "power": 650,
+  "white": false,
+  "modern": false,
+  "ref": "https://diannaobaojia.com/p/psu-5bb946d0d5.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-7d3ceb51ca": {
+  "sourceName": "航嘉WD750EVO（750W)",
+  "power": 750,
+  "white": false,
+  "modern": false,
+  "ref": "https://diannaobaojia.com/p/psu-7d3ceb51ca.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "psu-1aba4bfdd3": {
+  "sourceName": "航嘉WD850K 金牌（850W）",
+  "power": 850,
+  "white": false,
+  "modern": false,
+  "ref": "https://diannaobaojia.com/p/psu-1aba4bfdd3.html",
+  "evidence": "渠道额定功率与 ATX 版本，接口数量另核"
+ },
+ "hdd-8edb8803c8": {
+  "sourceName": "希捷酷鱼 2TB 机械盘 ST2000DM005 5400转",
+  "gb": 2000,
+  "sata": true,
+  "ref": "https://diannaobaojia.com/p/hdd-8edb8803c8.html",
+  "evidence": "渠道品名与规格"
+ },
+ "hdd-b17665d864": {
+  "sourceName": "希捷酷鱼 2TB 机械盘 ST2000DM008 7200转",
+  "gb": 2000,
+  "sata": true,
+  "ref": "https://diannaobaojia.com/p/hdd-b17665d864.html",
+  "evidence": "渠道品名与规格"
+ },
+ "hdd-7ccbeab85a": {
+  "sourceName": "希捷酷鱼 4TB 机械盘 ST4000DM004",
+  "gb": 4000,
+  "sata": true,
+  "ref": "https://diannaobaojia.com/p/hdd-7ccbeab85a.html",
+  "evidence": "渠道品名与规格"
+ },
+ "hdd-cfed503761": {
+  "sourceName": "希捷酷鱼 8TB 机械盘 ST8000DM004",
+  "gb": 8000,
+  "sata": true,
+  "ref": "https://diannaobaojia.com/p/hdd-cfed503761.html",
+  "evidence": "渠道品名与规格"
+ },
+ "hdd-b7c4979344": {
+  "sourceName": "西数蓝盘 1TB 机械盘 WD10EZRZ 5400转",
+  "gb": 1000,
+  "sata": true,
+  "ref": "https://diannaobaojia.com/p/hdd-b7c4979344.html",
+  "evidence": "渠道品名与规格"
+ },
+ "hdd-11eda527bf": {
+  "sourceName": "西数蓝盘 2TB 机械盘 WD20EZAZ",
+  "gb": 2000,
+  "sata": true,
+  "ref": "https://diannaobaojia.com/p/hdd-11eda527bf.html",
+  "evidence": "渠道品名与规格"
+ },
+ "cooler-d12357a0b4": {
+  "sourceName": "华硕 PROART LC 360",
+  "radiator": 360,
+  "cooling": 4,
+  "white": false,
+  "sockets": [
+   "LGA1700",
+   "AM4",
+   "AM5",
+   "LGA1851"
+  ],
+  "ref": "https://www.asus.com/us/motherboards-components/cooling/proart/proart-lc-360/techspec/",
+  "evidence": "厂商规格"
+ },
+ "cooler-775ff0fb3c": {
+  "sourceName": "利民水冷（FI240 黑 冰封无限 侧面无限镜 风扇无光 ）",
+  "radiator": 240,
+  "cooling": 3,
+  "white": false,
+  "sockets": [
+   "LGA1700",
+   "AM4",
+   "AM5",
+   "LGA1851"
+  ],
+  "ref": "https://www.thermalright.com/tw/product/frozen-infinity-240-black/",
+  "evidence": "厂商规格"
+ },
+ "cooler-3c1baba141": {
+  "sourceName": "利民水冷（FI240 白 冰封无限 侧面无限镜 风扇无光 ）",
+  "radiator": 240,
+  "cooling": 3,
+  "white": true,
+  "sockets": [
+   "LGA1700",
+   "AM4",
+   "AM5",
+   "LGA1851"
+  ],
+  "ref": "https://www.thermalright.com/product/frozen-infinity-240-white/",
+  "evidence": "厂商规格"
+ },
+ "cooler-6a90889fcd": {
+  "sourceName": "利民风冷/TL-AX 120 R SE（白 单塔四热管 无光 ）",
+  "height": 148,
+  "cooling": 1,
+  "white": true,
+  "ref": "https://www.thermalright.com/product/assassin-x-120-refined-se/",
+  "evidence": "渠道型号，同款 AX120 R SE 塔体规格，须确认扣具"
+ },
+ "cooler-aeaec650c5": {
+  "sourceName": "利民风冷/TL-AX 120 R SE（单塔四热管 ARGB 双平台 ）",
+  "height": 148,
+  "cooling": 1,
+  "white": false,
+  "ref": "https://www.thermalright.com/product/assassin-x-120-refined-se/",
+  "evidence": "渠道型号，同款 AX120 R SE 塔体规格，须确认扣具"
+ },
+ "case-ac5cb6c2d7": {
+  "sourceName": "GT502弹药库无界版（无立柱白色）",
+  "size": "ATX",
+  "limit": 400,
+  "height": 163,
+  "white": true,
+  "style": "glass",
+  "ref": "https://www.asus.com/motherboards-components/cases/tuf-gaming/tuf-gaming-gt502-horizon/techspec/",
+  "evidence": "厂商规格",
+  "top": [
+   240,
+   360
+  ]
+ },
+ "case-38837a3005": {
+  "sourceName": "PA602创意国度木艺版",
+  "size": "ATX",
+  "limit": 440,
+  "height": 190,
+  "white": false,
+  "style": "mesh",
+  "ref": "https://www.asus.com/motherboards-components/cases/proart/proart-pa602-wood-edition-modern-black-tempered-glass-panel/techspec/",
+  "evidence": "厂商规格",
+  "top": [
+   240,
+   360
+  ],
+  "fans": 3
+ },
+ "case-899a417622": {
+  "sourceName": "GR701创世神黑色",
+  "size": "ATX",
+  "limit": 460,
+  "height": 190,
+  "white": false,
+  "style": "mesh",
+  "ref": "https://rog.asus.com/cases/rog-hyperion-gr701-model/spec/",
+  "evidence": "厂商规格",
+  "top": [
+   240,
+   360
+  ],
+  "fans": 4
+ },
+ "monitor-54bcfcd9e9": {
+  "sourceName": "VY249HG2",
+  "res": 0,
+  "hz": 144,
+  "ref": "https://www.asus.com/uk/displays-desktops/monitors/eye-care/vy249hg2/techspec/",
+  "evidence": "厂商规格"
+ },
+ "monitor-020f4c2bd8": {
+  "sourceName": "VY279HG2",
+  "res": 0,
+  "hz": 144,
+  "ref": "https://www.asus.com/id/displays-desktops/monitors/eye-care/vy279hg2/techspec/",
+  "evidence": "厂商规格"
+ },
+ "monitor-3f3d190785": {
+  "sourceName": "VG249QM5A",
+  "res": 0,
+  "hz": 240,
+  "ref": "https://www.asus.com/displays-desktops/monitors/tuf-gaming/tuf-gaming-vg249qm5a/techspec/",
+  "evidence": "厂商规格"
+ },
+ "monitor-2917e741e4": {
+  "sourceName": "VG27AQ5A",
+  "res": 1,
+  "hz": 210,
+  "ref": "https://www.asus.com/us/displays-desktops/monitors/tuf-gaming/tuf-gaming-vg27aq5a/techspec/",
+  "evidence": "厂商规格"
+ },
+ "monitor-1eb0627cc7": {
+  "sourceName": "VG27AQL5A",
+  "res": 1,
+  "hz": 210,
+  "ref": "https://www.asus.com/us/displays-desktops/monitors/tuf-gaming/tuf-gaming-vg27aql5a/techspec/",
+  "evidence": "厂商规格"
+ },
+ "monitor-f2ffb0c3ab": {
+  "sourceName": "AOC U2790PQU",
+  "res": 2,
+  "hz": 60,
+  "ref": "https://www.aoc.com/api/asset/pi3408?ext=pdf#page=29",
+  "evidence": "厂商规格"
+ },
+ "monitor-fa97c56b45": {
+  "sourceName": "AOC Q27G4",
+  "res": 1,
+  "hz": 180,
+  "ref": "https://saas.aoc.com/product/Q27G4",
+  "evidence": "厂商规格"
+ },
+ "monitor-2a5bee2dfc": {
+  "sourceName": "HKC猎鹰27Q200 2K200Hz双模电竞IPS电竞,+HD400HZ，1MS响应,HDR400，固定底座，新猎鹰系列",
+  "res": 1,
+  "hz": 200,
+  "ref": "https://diannaobaojia.com/p/monitor-2a5bee2dfc.html",
+  "evidence": "渠道品名与规格"
+ },
+ "monitor-f380b20598": {
+  "sourceName": "HKC猎鹰27Q240 2K240Hz IPS电竞,，1MS响应,HDR400，固定底座，新猎鹰系列",
+  "res": 1,
+  "hz": 240,
+  "ref": "https://diannaobaojia.com/p/monitor-f380b20598.html",
+  "evidence": "渠道品名与规格"
+ },
+ "monitor-5d061b1b0c": {
+  "sourceName": "HKC猎鹰27U165A 4K165Hz IPS电竞,，1MS响应,HDR400，升降底座，新猎鹰系列，DP2.1",
+  "res": 2,
+  "hz": 165,
+  "ref": "https://diannaobaojia.com/p/monitor-5d061b1b0c.html",
+  "evidence": "渠道品名与规格"
+ },
+ "monitor-d2211594a6": {
+  "sourceName": "HKC XG27L4 2K360HzQD-OLED电竞，，TureBlack HDR400 ，原生10bit，电竞氛围灯 单配机械臂",
+  "res": 1,
+  "hz": 360,
+  "ref": "https://diannaobaojia.com/p/monitor-d2211594a6.html",
+  "evidence": "渠道品名与规格"
+ },
+ "monitor-e8ce569cda": {
+  "sourceName": "HKC XG27L5 2K360Hz HDR500 ，原生10bit，电竞氛围灯 单配机械臂",
+  "res": 1,
+  "hz": 360,
+  "ref": "https://diannaobaojia.com/p/monitor-e8ce569cda.html",
+  "evidence": "渠道品名与规格"
+ },
+ "monitor-35b7ab6d49": {
+  "sourceName": "HKC 银河V7 2K340HzIPS电竞,，1MS响应,HDR400，升降底座，猎鹰二代",
+  "res": 1,
+  "hz": 340,
+  "ref": "https://diannaobaojia.com/p/monitor-35b7ab6d49.html",
+  "evidence": "渠道品名与规格"
+ },
+ "monitor-1f7a5ba7e7": {
+  "sourceName": "HKC雷霆G7W白色新品2K340Hz IPS电竞，1MS响应,HDR400，升降底座，猎鹰二代",
+  "res": 1,
+  "hz": 340,
+  "ref": "https://diannaobaojia.com/p/monitor-1f7a5ba7e7.html",
+  "evidence": "渠道品名与规格"
  }
 }

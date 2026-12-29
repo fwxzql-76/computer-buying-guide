@@ -1,0 +1,60 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import * as e from '../src/engine.js'
+const raw = (n) => JSON.parse(readFileSync('data/' + n + '.json', 'utf8'))
+const items = e.inventory({ ...raw('quotes'), rules: raw('rules') })
+const rules = items.filter((x) => x.verified)
+const find = (cat, name) => rules.find((x) => x.cat === cat && x.name.includes(name))
+function run(overrides, locks = {}) {
+  const o = { ...e.initial, budget: 22000, ...overrides }
+  return e.choose(e.frontier(rules, o, locks), o.budget)
+}
+test('paired RAM is a quantity, with doubled prices, history and stable source links', () => {
+  for (const ddr of [4, 5]) {
+    const pc = run({ ram: 64, ddr })
+    const r = pc.parts.ram
+    assert.equal(r.ddr, ddr)
+    assert.equal(r.quantity, 2)
+    assert.ok(e.rawURL(r).endsWith(r.sourceId + '.html'))
+    const points = raw('history')
+    assert.equal(e.unionHistory([r.id], points).at(-1)[1], r.price)
+    assert.equal(e.suggest(r.name, [...items, ...e.memoryPairs(items)])[0].r.id, r.id)
+    const m = { ...pc.parts.mb, maxRam: 32 }
+    assert.ok(e.conflicts({ ...pc.parts, mb: m }).errors.some((x) => x.s.includes('容量')))
+    assert.ok(e.conflicts(pc.parts).warnings.some((x) => x.includes('同批次')))
+  }
+})
+test('liquid cooling only fits confirmed top positions', () => {
+  const small = find('case', 'PA401 木艺')
+  const solution = run({ cooler: '240' }, { case: small.id })
+  assert.equal(solution.parts.cooler.radiator, 240)
+  assert.equal(run({ cooler: '360' }, { case: small.id }), null)
+  const aio = run({ cooler: '360' })
+  assert.ok(aio.parts.case.top.includes(360))
+  assert.ok(e.conflicts({ ...aio.parts, case: small }).errors.some((x) => x.s.includes('冷排')))
+})
+test('separate SATA disk, high refresh screen and spare M.2 constraints', () => {
+  const opts = e.parseWish('预算 25000，2K游戏，含显示器 180Hz，2TB固态，4T机械盘，240 水冷')
+  assert.equal(opts.ssd, 2000)
+  assert.equal(opts.hdd, 4000)
+  const pc = run({ ...opts, minM2: 2 })
+  assert.ok(pc.parts.mb.m2 >= 2)
+  assert.ok(pc.parts.hdd.gb >= 4000)
+  assert.equal(pc.parts.cooler.radiator, 240)
+  assert.equal(pc.parts.monitor.res, 1)
+  assert.ok(pc.parts.monitor.hz >= 180)
+  assert.equal(e.cost(pc.parts), pc.cost)
+  assert.equal(e.conflicts(pc.parts, opts).errors.length, 0)
+  assert.equal(run({ monitor: true, res: 2, monitorHz: 360 }), null)
+})
+test('multibrand graphics card dimensions and URLs are explicitly recorded', () => {
+  const cards = rules.filter((x) => x.cat === 'gpu' && x.auto !== false)
+  assert.ok(new Set(cards.map((g) => g.brand)).size >= 4)
+  assert.ok(cards.every((g) => g.length > 100 && g.power > 0 && g.ref?.startsWith('https:')))
+})
+test('new product rules do not automatically survive a renamed channel listing', () => {
+  const item = items.find((x) => x.evidence)
+  const row = e.inventory({ items: [{ ...item, name: '新版本' + item.name }], rules: raw('rules') })[0]
+  assert.equal(row.verified, false)
+})

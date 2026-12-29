@@ -79,8 +79,9 @@ def checks(page, root, t):
         )
         save("验收 A")
         old = amount()
+        gpu_cost = int(re.sub(r"[^\d]", "", loc(".billrow").nth(1).locator(".val b").inner_text()))
         loc(".billrow").nth(1).get_by_text("标为已有").click()
-        verify(amount() < old and "已持有" in loc(".bill").inner_text(), "复用显卡扣款")
+        verify(amount() == old - gpu_cost and "已持有" in loc(".bill").inner_text(), "复用显卡扣款")
         click("撤销")
         verify(amount() == old, "撤销还原")
         click("导出")
@@ -179,6 +180,33 @@ def checks(page, root, t):
         page.get_by_label("调整预算金额").fill("500")
         expect(loc(".blank")).to_be_visible()
         verify("当前条件下没有" in loc(".blank").inner_text(), "预算不足提示")
+        click("重置")
+        nav("home")
+        page.get_by_label("补充需求").fill(
+            "预算 25000，2K游戏，含显示器 180Hz，2TB固态，4T机械盘，240 水冷，64GB内存"
+        )
+        click("生成配置")
+        expect(loc(".bill .costbar")).to_be_visible()
+        verify(
+            "64 GB" in loc(".bill").inner_text()
+            and "4 TB" in loc(".bill").inner_text()
+            and amount() <= 25000,
+            "双条内存和独立机械盘合价",
+        )
+        expect(loc(".fitLegend")).to_contain_text("240 mm")
+        click("建议风道")
+        verify("绿色进风" in loc(".rigLabel").inner_text(), "水冷和风道示意")
+        click("导出")
+        with page.expect_download() as book:
+            click("Excel 表格")
+        book.value.save_as(file_path)
+        nav("check")
+        loc("input[type=file]").set_input_files(file_path)
+        expect(loc(".model select")).to_have_count(10)
+        verify(
+            any(x.input_value().endswith("-x2") for x in loc(".model select").all()), "64 GB 导出回导保留数量"
+        )
+        nav("auto")
         click("重置")
         save("验收 B")
         nav("saved")

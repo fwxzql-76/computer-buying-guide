@@ -3,6 +3,9 @@ import { reactive, ref, shallowRef, computed, watch, toRaw, markRaw } from 'vue'
 import {
   initial,
   inventory,
+  memoryPairs,
+  historyFor,
+  sourceId,
   cats,
   frontier,
   choose,
@@ -31,7 +34,14 @@ export async function api(name, payload) {
   return data
 }
 export const data = shallowRef(null),
-  history = reactive({}),
+  observed = reactive({}),
+  history = new Proxy(observed, {
+    get(target, key, receiver) {
+      return typeof key === 'string' && key.endsWith('-x2')
+        ? historyFor(key, target)
+        : Reflect.get(target, key, receiver)
+    },
+  }),
   desk = reactive({
     builds: [],
     favorites: [],
@@ -88,7 +98,10 @@ export const o = reactive({ ...initial }),
   locks = ref({}),
   own = ref({})
 export const catalog = computed(() => (data.value ? inventory(data.value, desk.custom) : []))
-export const byId = computed(() => Object.fromEntries(catalog.value.map((v) => [v.id, v])))
+export const pairs = computed(() => memoryPairs(catalog.value, desk.custom))
+export const byId = computed(() =>
+  Object.fromEntries([...catalog.value, ...pairs.value].map((v) => [v.id, v]))
+)
 export const picks = computed(() => catalog.value.filter((x) => x.verified))
 export const detail = computed(() => byId.value[s.selected])
 export const allBrands = computed(() => [...new Set(picks.value.map((x) => x.brand))].sort())
@@ -235,7 +248,12 @@ export const front = computed(() => {
       .filter((k) => k !== 'budget')
       .map((k) => [k, o[k]])
   )
-  return frontier(locks.value.hdd ? catalog.value : picks.value, prefs, locks.value, own.value)
+  return frontier(
+    prefs.ram > 32 || locks.value.ram?.endsWith('-x2') ? [...picks.value, ...pairs.value] : picks.value,
+    prefs,
+    locks.value,
+    own.value
+  )
 })
 export const result = computed(() => choose(front.value, +o.budget, o.style))
 export const parts = computed(() => (s.edit ? decode(manual.value) : result.value?.parts || {}))
@@ -297,6 +315,10 @@ export function lock(k, mine = false) {
   if (!x) return
   remember()
   if (mine) {
+    // Reusing one component must not silently spend the saving on different parts.
+    manual.value = setIds(parts.value)
+    s.edit = true
+    s.quoted = 0
     if (own.value[k]) delete own.value[k]
     else {
       own.value[k] = x.id
@@ -505,8 +527,9 @@ export async function fillHistory(id) {
   if (s.seriesBusy) return
   s.seriesBusy = true
   try {
-    const r = await api('history', { id })
-    history[id] = r.series
+    const key = sourceId(id)
+    const r = await api('history', { id: key })
+    observed[key] = r.series
     note('已核对 ' + r.series.length + ' 个报价日')
   } catch (e) {
     note(e.message)

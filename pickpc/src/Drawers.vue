@@ -13,6 +13,7 @@ import {
   byId,
   allBrands,
   picks,
+  pairs,
   history,
   fillHistory,
   detail as x,
@@ -85,7 +86,7 @@ const close = () => {
 };
 const compared = computed(() => s.compare.map((id) => byId.value[id]).filter(Boolean));
 const candidates = computed(() =>
-  catalog.value
+  (s.panel === 'pick' && s.cat === 'ram' ? [...catalog.value, ...pairs.value] : catalog.value)
     .filter(
       (v) =>
         s.panel === 'search' ||
@@ -112,13 +113,22 @@ const points = computed(() => (x.value ? limited(x.value.id) : []));
 const prices = computed(() => trend(points.value));
 const fc = computed(() => forecast(points.value));
 const same = computed(() =>
-  catalog.value
+  (s.panel === 'pick' && s.cat === 'ram' ? [...catalog.value, ...pairs.value] : catalog.value)
     .filter((v) => v.cat === x.value?.cat && v.id !== x.value?.id && history[v.id]?.length >= 2)
     .sort((a, b) => Math.abs(a.price - x.value.price) - Math.abs(b.price - x.value.price))
 );
 const spec = (v) => {
   const fields = {
     原始规格: v.spec,
+    规则依据: v.evidence,
+    性能依据: v.proxy ? '采用 ' + v.proxy + ' 同档规则，非该型号实测' : '',
+    'M.2 插槽': v.m2 && v.m2 + ' 个',
+    内存插槽: v.dimm && v.dimm + ' 个 · 至多 ' + v.maxRam + ' GB',
+    'PCIe 参考': v.pcie && v.pcie + '.0（以实际平台为准）',
+    刷新率: v.hz && v.hz + ' Hz',
+    顶置冷排: v.top?.join(' / ') && v.top.join(' / ') + ' mm',
+    水冷排: v.radiator && v.radiator + ' mm',
+    预装风扇: v.fans && v.fans + ' 把 · 请核对版本',
     品牌: v.brand,
     显卡芯片: v.chip,
     平台插槽: v.socket,

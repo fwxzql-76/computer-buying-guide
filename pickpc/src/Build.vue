@@ -127,6 +127,10 @@ const needs = computed(() =>
     o.use === 3 && o.cuda ? 'CUDA' : '',
     o.ram + 'GB 内存起',
     o.ssd + 'GB 固态起',
+    o.hdd ? o.hdd / 1000 + ' TB 机械盘' : '',
+    o.monitor && o.monitorHz ? o.monitorHz + ' Hz 起' : '',
+    o.minM2 ? o.minM2 + ' 个 M.2 起' : '',
+    o.cooler === 'liquid' ? '水冷' : o.cooler === 'air' ? '风冷' : o.cooler ? o.cooler + ' mm 水冷' : '',
     o.wifi ? 'Wi-Fi' : '',
     o.white ? '白色机箱' : '',
     o.black ? '深色机箱' : '',
@@ -156,13 +160,18 @@ function why(k) {
     {
       cpu: [x.socket, x.spec.split(' / ')[0], x.igpu ? '有核显' : '需独显'].join(' · '),
       mb: [x.socket, 'DDR' + x.ddr, x.size, x.wifi ? '含无线' : ''].filter(Boolean).join(' · '),
-      ram: x.capacity + ' GB · DDR' + x.ddr + (x.kit ? ' · 套装' : ''),
+      ram:
+        x.capacity +
+        ' GB · DDR' +
+        x.ddr +
+        (x.quantity === 2 ? ' · 同款两条合价' : x.kit ? ' · 套装' : ' · 单条'),
       ssd: x.gb + ' GB · NVMe',
       psu: x.power + ' W · 建议至少 ' + psNeed(p.cpu, p.gpu) + ' W',
       case: '显卡限长 ' + x.limit + ' mm · 限高 ' + x.height + ' mm',
-      cooler: '风冷 · 高 ' + x.height + ' mm',
+      cooler: x.radiator ? '水冷 · 顶置 ' + x.radiator + ' mm 冷排' : '风冷 · 高 ' + x.height + ' mm',
+      hdd: x.gb / 1000 + ' TB · SATA 机械硬盘',
       gpu: x.code + ' · ' + x.length + ' mm',
-      monitor: resolutions[x.res],
+      monitor: [resolutions[x.res], x.hz ? x.hz + ' Hz' : ''].filter(Boolean).join(' · '),
     }[k] || x.spec
   );
 }
@@ -300,6 +309,40 @@ const reasons = computed(() => {
             </select></label
           >
         </div>
+        <small v-if="o.ram === 64" class="fine">同型号 32 GB 内存按两条计价，需核对插槽与同批次。</small>
+        <details class="gapTop" :open="!!(o.hdd || o.cooler || o.minM2 || o.monitor)">
+          <summary>扩展存储、散热和屏幕</summary>
+          <div class="options">
+            <label
+              >加机械盘<select v-model="o.hdd" @change="modify">
+                <option :value="0">不加</option>
+                <option v-for="n in [1, 2, 4, 8]" :value="n * 1000">{{ n }} TB 起</option>
+              </select></label
+            >
+            <label
+              >M.2 插槽<select v-model="o.minM2" @change="modify">
+                <option :value="0">不限</option>
+                <option :value="1">已核实 1 个起</option>
+                <option :value="2">已核实 2 个起</option>
+              </select></label
+            >
+            <label
+              >散热方式<select v-model="o.cooler" @change="modify">
+                <option value="">不限</option>
+                <option value="air">风冷</option>
+                <option value="liquid">顶置水冷</option>
+                <option value="240">240 mm 水冷</option>
+                <option value="360">360 mm 水冷</option>
+              </select></label
+            >
+            <label v-if="o.monitor"
+              >刷新率下限<select v-model="o.monitorHz" @change="modify">
+                <option :value="0">不限</option>
+                <option v-for="n in [60, 120, 144, 165, 180, 200, 240, 360]" :value="n">{{ n }} Hz</option>
+              </select></label
+            >
+          </div>
+        </details>
         <div class="rule"></div>
         <div class="checks">
           <label
@@ -431,7 +474,16 @@ const reasons = computed(() => {
             </button>
           </div>
           <div class="row" v-else>
-            <small>手选时调整预算不会覆盖清单</small
+            <button
+              v-if="Object.keys(own).length"
+              class="soft"
+              @click="
+                remember();
+                setAuto();
+              "
+            >
+              按剩余预算重新搭配</button
+            ><small v-else>手选时调整预算不会覆盖清单</small
             ><button class="text push" @click="compensate">保留可用件并补齐</button>
           </div>
         </div>
@@ -442,8 +494,7 @@ const reasons = computed(() => {
           ><small v-else class="push">{{ data.date }} · 渠道未税，非最终售价</small>
         </div>
         <div class="guide" v-if="!s.edit && profiles[o.workload]?.use === o.use">
-          <b>{{ profiles[o.workload].label }}</b
-          >　{{ profiles[o.workload].hint }}
+          <b>{{ profiles[o.workload].label }}</b>　{{ profiles[o.workload].hint }}
         </div>
         <div v-if="!s.edit && (o.integrated || o.ddr)" class="lockline">
           <button v-if="o.integrated" @click="o.integrated = false">仅核显 <X /></button
@@ -506,7 +557,7 @@ const reasons = computed(() => {
                 parts.gpu.length
               }}
               mm 卡长在 {{ parts.case.limit }} mm 的上限内，理论余量
-              {{ parts.case.limit - parts.gpu.length }} mm，前置冷排等可能占用空间。
+              {{ round(parts.case.limit - parts.gpu.length) }} mm，前置冷排等可能占用空间。
             </p>
             <p>
               {{ parts.cpu.socket }} 和 DDR{{ parts.ram.ddr }} 匹配。电源按

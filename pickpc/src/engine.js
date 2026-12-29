@@ -23,6 +23,10 @@ export const initial = {
   cuda: true,
   res: 1,
   monitor: false,
+  monitorHz: 0,
+  hdd: 0,
+  cooler: '',
+  minM2: 0,
   wifi: false,
   black: false,
   white: false,
@@ -48,7 +52,38 @@ export const money = (v) =>
   Number.isFinite(v) ? '¥' + v.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—'
 export const gpuSource = 'https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html'
 export const cpuSource = 'https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html'
-export const rawURL = (x) => 'https://diannaobaojia.com/p/' + x.id + '.html'
+export const sourceId = (id) => id.replace(/-x2$/, '')
+export const rawURL = (x) => 'https://diannaobaojia.com/p/' + sourceId(x.id) + '.html'
+// Two identical modules form a procurement line, never a new source SKU.
+export function memoryPairs(items, custom = {}) {
+  return items
+    .filter((x) => x.cat === 'ram' && x.verified && x.pairable && !x.kit && !x.quantity && x.capacity === 32)
+    .map((x) => {
+      const id = x.id + '-x2',
+        label = ' × 2 条（64 GB）'
+      return {
+        ...x,
+        id,
+        sourceId: x.id,
+        quantity: 2,
+        capacity: 64,
+        kit: false,
+        price: custom[id] || x.price * 2,
+        channel: x.channel * 2,
+        prev: x.prev * 2,
+        custom: !!custom[id] || x.custom,
+        name: x.name + label,
+        title: x.title + label,
+        short: x.short + label,
+        key: x.key + '64g64gb双条',
+        spec: '32 GB × 2 · 按两条计价',
+      }
+    })
+}
+export function historyFor(id, observed) {
+  const points = observed[sourceId(id)]
+  return id.endsWith('-x2') ? points?.map(([day, value]) => [day, value * 2]) : points
+}
 export const round = (n) => Math.round(n * 10) / 10
 export const clean = (s) =>
   String(s || '')
@@ -142,7 +177,13 @@ export function parseWish(s) {
   if (/a\s*卡/.test(t)) o.gpuBrand = 'RX'
   if (/cuda/.test(t)) o.cuda = true
   if (o.gpuBrand === 'RX' || /rocm|vulkan/.test(t)) o.cuda = false
-  const disk = t.match(/(?:^|\D)([124])\s*t(?:b|\b|固态|硬盘)/),
+  const hdd = t.match(/([1248])\s*tb?\s*(?:机械|仓库盘|hdd)|(?:机械(?:硬盘|盘)?|仓库盘|hdd)\s*([1248])\s*tb?/)
+  if (hdd) o.hdd = +(hdd[1] || hdd[2]) * 1000
+  const rad = t.match(/(240|360)\s*(?:一体)?水冷|水冷\s*(240|360)/)
+  if (/风冷|水冷/.test(t)) o.cooler = rad ? rad[1] || rad[2] : t.includes('水冷') ? 'liquid' : 'air'
+  const hz = t.match(/(60|75|100|120|144|165|180|200|240|360)\s*hz/)
+  if (hz) o.monitorHz = +hz[1]
+  const disk = t.replace(hdd?.[0] || '', '').match(/(?:^|\D)([124])\s*t(?:b|\b|固态|硬盘)/),
     m = t.match(/(?:内存|ram)\s*(16|32|64)\s*g|(16|32|64)\s*g(?:b)?\s*内存/),
     v = t.match(/显存\s*(8|12|16)\s*g|(8|12|16)\s*g(?:b)?\s*显存/),
     fps = t.match(/(\d{2,3})\s*(帧|fps)/)
@@ -205,7 +246,7 @@ export function conflicts(c, o = {}) {
   function fail(keys, s) {
     errors.push({ keys, s })
   }
-  for (let k of [...base, ...(o.monitor ? ['monitor'] : [])]) {
+  for (let k of [...base, ...(o.monitor ? ['monitor'] : []), ...(o.hdd ? ['hdd'] : [])]) {
     if (!c[k] && !(k === 'gpu' && a?.igpu)) missing.push(names[k])
   }
   for (const x of Object.values(c).filter(Boolean)) {
@@ -222,6 +263,27 @@ export function conflicts(c, o = {}) {
       ['gpu', 'case'],
       '显卡长 ' + g.length + ' mm，机箱限长 ' + b.limit + ' mm，超出 ' + (g.length - b.limit) + ' mm。'
     )
+  if (v(h, b) && h.radiator && !b.top?.includes(h.radiator))
+    fail(['cooler', 'case'], '未核到机箱顶部可装 ' + h.radiator + ' mm 冷排，请改用已确认的冷排或风冷。')
+  if (v(h, a) && h.sockets && !h.sockets.includes(a.socket))
+    fail(['cooler', 'cpu'], '散热器扣具与平台不匹配。')
+  if (h?.radiator) warnings.push('冷排按顶部安装筛选，需核对厚度、主板散热装甲和内存避让。')
+  if (v(m, r) && !supportsMemory(m, r)) fail(['mb', 'ram'], '内存容量或所需插槽数超出主板已知上限。')
+  if (r?.quantity === 2)
+    warnings.push(
+      '64 GB 按两条同型号 32 GB 计算。请核实同批次、主板插槽、CPU 及内存兼容表，不能保证超频稳定。'
+    )
+  if (o.minM2 && m?.verified && !(m.m2 >= o.minM2)) fail(['mb'], '未确认主板有足够的 M.2 插槽。')
+  if (m?.m2) warnings.push('主板有 ' + m.m2 + ' 个 M.2 插槽，核实协议、CPU 限制与 SATA 通道共享。')
+  if (c.hdd) warnings.push('机械硬盘需确认 3.5 英寸盘位、SATA 接口与电源线。')
+  if (
+    o.cooler &&
+    h?.verified &&
+    !(o.cooler === 'liquid' ? !!h.radiator : o.cooler === 'air' ? !h.radiator : h.radiator === +o.cooler)
+  )
+    fail(['cooler'], '与指定散热方式不符。')
+  if (o.hdd && c.hdd?.verified && c.hdd.gb < o.hdd) fail(['hdd'], '机械硬盘容量不足。')
+  if (b?.fans == null && b) warnings.push('机箱风扇数量待核，留意是否需要另购。')
   if (v(h, b) && h.height > b.height)
     fail(['cooler', 'case'], '散热塔高 ' + h.height + ' mm，机箱限高 ' + b.height + ' mm。')
   if (p?.verified && a?.verified && (!g || g.verified) && p.power < psNeed(a, g))
@@ -238,7 +300,7 @@ export function conflicts(c, o = {}) {
   if (!g && a?.verified && !a.igpu) fail(['cpu', 'gpu'], '处理器没有核显，必须配独立显卡才有正常视频输出。')
   if (g && b && v(g, b) && b.limit >= g.length && b.limit - g.length <= 15)
     warnings.push('显卡与机箱标称余量只有 ' + (b.limit - g.length) + ' mm，请确认风扇及前置冷排位置。')
-  if (r?.verified && !r.kit)
+  if (r?.verified && !r.kit && !r.quantity)
     warnings.push('当前内存为单条。核显和部分游戏更看重带宽，可比较同容量双条套装并核对插槽。')
   if (o.use === 3 && o.cuda !== false && g && !/^RTX|^GTX/.test(g.chip || ''))
     fail(['gpu'], '未确认支持 CUDA，请选 NVIDIA 显卡或关闭 CUDA 限制。')
@@ -259,6 +321,8 @@ export function conflicts(c, o = {}) {
   if (o.gpuBrand && g?.verified && !g.chip.startsWith(o.gpuBrand)) fail(['gpu'], '显卡系列不符。')
   if (o.vram && (!g || (g.verified && g.vram < o.vram))) fail(['gpu'], '显存不满足 ' + o.vram + ' GB 要求。')
   if (o.fps && rates(g, o) < o.fps) fail(['gpu'], '没有达到所选综合帧率门槛的依据。')
+  if (o.monitor && o.monitorHz && l?.verified && !(l.hz >= o.monitorHz))
+    fail(['monitor'], '未确认显示器达到目标刷新率。')
   if (o.monitor && l?.verified && l.res !== o.res) warnings.push('显示器与目标分辨率不一致。')
   if (v(a, m)) warnings.push('装机前核对主板 CPU 支持列表和 BIOS 版本、内存兼容表、散热扣具与机箱风扇。')
   if (g) warnings.push('还需确认插槽厚度、侧板线材净距和电源接头。')
@@ -315,7 +379,14 @@ function skyline(list) {
     }
   return ok
 }
+const supportsMemory = (m, r) =>
+  (!m.maxRam || r.capacity <= m.maxRam) && (!m.dimm || m.dimm >= (r.kit || r.quantity === 2 ? 2 : 1))
 export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
+  if (
+    (o.ram > 32 || locks.ram?.endsWith('-x2') || reuse.ram?.endsWith('-x2')) &&
+    !items.some((x) => x.quantity === 2)
+  )
+    items = [...items, ...memoryPairs(items)]
   const groups = {},
     expense = (x) => (!x || own[x.cat] === x.id || reuse[x.cat] === x.id ? 0 : x.price)
   const pref = (x) => (!x ? 0 : (o.prefer === x.brand ? 1 : 0) + (o.white && x.white ? 0.75 : 0))
@@ -335,10 +406,15 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
       (!o.platform || x.brand === o.platform || x.socket === o.platform) &&
       (!o.modelCPU || x.code.split(/[- ]/).pop().toUpperCase() === o.modelCPU)
   )
-  groups.mb = valid('mb', (x) => !o.wifi || x.wifi)
+  groups.mb = valid('mb', (x) => (!o.wifi || x.wifi) && (!o.minM2 || x.m2 >= o.minM2))
   groups.ram = valid('ram', (x) => (!o.ddr || x.ddr === o.ddr) && x.capacity >= o.ram)
   groups.ssd = valid('ssd', (x) => x.gb >= o.ssd)
-  groups.cooler = valid('cooler')
+  groups.cooler = valid(
+    'cooler',
+    (x) =>
+      !o.cooler ||
+      (o.cooler === 'air' ? !x.radiator : o.cooler === 'liquid' ? !!x.radiator : x.radiator === +o.cooler)
+  )
   groups.case = valid(
     'case',
     (x) => (!o.black || !x.white) && (!o.white || x.white) && (!o.glass || x.style === 'glass')
@@ -355,7 +431,9 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
       rates(g, o) >= o.fps
   )
   groups.monitor =
-    o.monitor || locks.monitor ? valid('monitor', (x) => !o.monitor || x.res === o.res) : [null]
+    o.monitor || locks.monitor
+      ? valid('monitor', (x) => !o.monitor || (x.res === o.res && (!o.monitorHz || x.hz >= o.monitorHz)))
+      : [null]
   if (o.integrated && locks.gpu) return { list: [], reason: '核显模式与锁定的独显冲突，请解除其中一项。' }
   if (o.integrated && (o.fps || o.vram || o.gpuBrand))
     return { list: [], reason: '核显模式无法同时满足独立显卡的条件。' }
@@ -370,7 +448,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
     !o.fps
   )
     groups.gpu = groups.cpu.some((a) => a.igpu) ? [null] : groups.gpu
-  if (locks.hdd) groups.hdd = items.filter((x) => x.cat === 'hdd' && x.id === locks.hdd && x.price)
+  if (locks.hdd || o.hdd) groups.hdd = valid('hdd', (x) => !o.hdd || x.gb >= o.hdd)
   for (let [k, rows] of Object.entries(groups))
     if (!rows.length)
       return {
@@ -392,7 +470,12 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
     return skyline(rows)
   }
   const mem = groups.ram.map((x) =>
-    pack('ram', x, 11 * cap(x.capacity / (o.use === 1 ? 16 : 32)) + (x.kit ? 0.5 : 0))
+    pack(
+      'ram',
+      x,
+      11 * cap(x.capacity / (o.use === 1 ? 16 : 32)) +
+        (x.kit || x.quantity === 2 ? (o.integrated || o.workload === 'esports' ? 2 : 0.5) : 0)
+    )
   )
   const storage = skyline(groups.ssd.map((x) => pack('ssd', x, 5 * cap(x.gb / (o.use === 1 ? 1000 : 2000)))))
   let misc = join(storage, skyline(groups.monitor.map((x) => pack('monitor', x, 0))))
@@ -413,7 +496,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
         if (a.socket !== m.socket || a.watts > boardMax(m) || (size === 'MATX' && m.size === 'ATX')) continue
         const merit = benefit({ mb: m }, o).platform * (o.style === 3 ? 2.5 : 0.8)
         for (const r of mem)
-          if (r.parts.ram.ddr === m.ddr)
+          if (r.parts.ram.ddr === m.ddr && supportsMemory(m, r.parts.ram))
             rows.push({
               cost: r.cost + expense(m),
               u: r.u + merit + pref(m),
@@ -450,13 +533,18 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
           if (g && g.length > b.limit) continue
           const parts = boards(a, b.size)
           if (!parts.length) continue
-          const ckey2 = a.watts + '-' + b.height
+          const ckey2 = [a.watts, a.socket, b.height, ...(b.top || [])].join('-')
           if (!cool.has(ckey2))
             cool.set(
               ckey2,
               skyline(
                 groups.cooler
-                  .filter((x) => x.height <= b.height && a.watts <= x.cooling * 55 + 95)
+                  .filter(
+                    (x) =>
+                      (x.radiator ? b.top?.includes(x.radiator) : x.height <= b.height) &&
+                      (!x.sockets || x.sockets.includes(a.socket)) &&
+                      a.watts <= x.cooling * 55 + 95
+                  )
                   .map((x) => pack('cooler', x, o.quiet ? x.cooling * 0.65 : 0))
               )
             )
@@ -499,6 +587,7 @@ export function assess(c, o, quoted = 0, own = {}, best = null) {
   const need = base
     .filter((k) => k !== 'gpu' || !c.cpu?.igpu || o.use !== 1 || c.gpu)
     .concat(o.monitor ? ['monitor'] : [])
+    .concat(o.hdd || c.hdd ? ['hdd'] : [])
   const missing = need.filter((k) => !c[k] || !c[k].verified || (!c[k].price && own[k] !== c[k].id))
   const complete = !missing.length
   const paid = quoted > 0 ? quoted : amount
@@ -596,6 +685,7 @@ export function suggest(line, list) {
     return item ? [{ r: item, score: 999, exact: true }] : []
   }
   const forced = [
+    ['hdd', /机械硬盘|机械盘|^hdd/i],
     ['cpu', /cpu|处理器|锐龙|^i[3579]|^r[3579]/i],
     ['mb', /主板|^mb|b[568]\d0m|h610|z790/i],
     ['gpu', /显卡|^gpu|rtx|gtx|rx\d/i],
@@ -697,7 +787,7 @@ export function forecast(arr, horizon = 7) {
 }
 export function unionHistory(keys, hist) {
   if (!keys.length) return []
-  const maps = keys.map((k) => new Map(hist[k] || []))
+  const maps = keys.map((k) => new Map(historyFor(k, hist) || []))
   return [...maps[0].keys()]
     .filter((d) => maps.every((m) => m.has(d)))
     .sort()
