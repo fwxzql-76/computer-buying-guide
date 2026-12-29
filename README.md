@@ -6,6 +6,8 @@
 
 ![融合版首页，选择用途、调整预算和填写需求](docs/home.png)
 
+[三分钟入门](新手体验说明.md)　[完整手册](docs/USER_GUIDE.md)　[课堂操作卡](docs/CLASSROOM.md)　[架构设计](docs/DESIGN.md)　[验收记录](docs/TEST_REPORT.md)
+
 ## 价格从哪里来
 
 <!-- snapshot:start -->
@@ -71,7 +73,11 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 | [backend](backend/README.md) | 共享的 [模拟行情](backend/src/market.mjs) 和 [新旧件选配](backend/src/build.mjs)，也可作为独立 Node 服务运行 |
 | [docs](docs) | [运行入口](docs/DEPLOY.md) · [数据存储](docs/STORAGE.md) · [进度与后续](docs/ROADMAP.md) · [图片来源](docs/ART.md) |
 
-在仓库根目录运行以下命令。浏览器测试使用独立的用户目录，需 Chrome、Edge 或 Playwright Chromium。
+- 产品与开发　[需求规格](docs/REQUIREMENTS.md) · [系统设计](docs/DESIGN.md) · [团队协作与迭代](docs/TEAM_CONTRIBUTION.md)
+- 复现与检查　[最新验收记录](docs/TEST_REPORT.md) · [逐项结果](docs/verification.json) · [Windows 打包](docs/DEPLOY.md#构建-windows-离线体验包)
+- 公开数据　[规则来源](docs/RULES.md) · [价格统计](docs/DATA.md) · [依赖及许可](docs/THIRD_PARTY_LICENSES.md)
+
+完成第一次启动后，在仓库根目录运行以下命令。浏览器测试使用独立的用户目录，需 Chrome、Edge 或 Playwright Chromium。
 
 ~~~powershell
 .\pickpc\.venv\Scripts\python.exe -m pip install -r pickpc\requirements-dev.txt
