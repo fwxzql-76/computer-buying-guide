@@ -1,6 +1,22 @@
-# 真实报价如何存储
+# 融合版数据与备份
 
-建议从**一台主机、一份本地 SQLite 真实库、一个写入进程**开始。[建表脚本](real-prices.sql) 只用于新库，当前 API 仍读写 `demo.sqlite`。接入真实数据前需开发授权采集、商品匹配与读写适配器。严禁把示例报价混入真实历史。
+| 数据 | 位置 | 用途 |
+|---|---|---|
+| 渠道快照 | [quotes.json](../pickpc/data/quotes.json) | 指定日期的人民币未税参考价，非最终售价 |
+| 历史观测 | [history.json](../pickpc/data/history.json) | 同一商品 ID 的日期与价格。只取各件都有记录的日期计算整机合计 |
+| 选配约束 | [rules.json](../pickpc/data/rules.json) | 商品编号与名称同时匹配后加载规则 |
+| 个人状态 | `pickpc.db` | 版本清单、个人报价、偏好、后续同步、查询缓存与模型费用预留 |
+| 多平台样例 | `radar-demo.sqlite` | 四渠道模拟与七天外推，独立于实价库 |
+
+默认两个本机库均位于 `%LOCALAPPDATA%\PickPC-Radar`，可用 `PICKPC_HOME` 切换。旧版 8436 使用的个人库不自动迁入。独立 Node 服务默认用 `backend/data/demo.sqlite`，也不与融合版共享存档。
+
+[当前建表脚本](../pickpc/schema.sql) 在服务启动时自动执行。desk 以版本号防止不同窗口互相覆盖。feed 和 prices 保留同步记录，looked 用于单品查询限频，usage 记录云端调用预留。备份前先关闭服务，将用户目录中的数据库连同仍存在的 WAL 和 SHM 文件一起复制到私有位置。恢复时先用备份副本验证。
+
+[核对仓库快照](DATA.md)时使用 `node pickpc/snapshot.mjs --check`。手动同步只影响当前电脑，不会自动刷新 GitHub。
+
+## 多渠道真实零售库的后续设计
+
+建议从**一台主机、一份本地 SQLite 真实库、一个写入进程**开始。[扩展建表脚本](real-prices.sql) 仅用于未来独立的多店铺库。以下是容量实验与迁移规划，未接入当前融合版。严禁把示例报价混入真实历史。
 
 ## 算清数据量
 

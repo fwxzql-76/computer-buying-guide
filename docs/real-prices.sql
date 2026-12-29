@@ -1,4 +1,5 @@
--- 新建独立的 SQLite 真实报价库。只在空库运行一次，切勿导入 Demo 数据库。
+-- 多店铺零售库的扩展设计。只在独立空库运行一次，切勿导入现有数据库。
+-- 融合版实际启动使用 pickpc/schema.sql，详见 docs/STORAGE.md。
 -- 每次新建连接时都要再次开启外键，并设置合理的忙等待时间。
 PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;

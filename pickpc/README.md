@@ -8,7 +8,7 @@
 
 ## 使用
 
-在 Windows 电脑上双击「启动机选.cmd」。当前电脑的前端已构建，优先使用本目录的 .venv。默认打开 http://127.0.0.1:8456/ 。如被其他应用占用，以窗口显示的地址为准。重复启动会尝试复用本机实例。设置页底部可关闭服务。
+在 Windows 电脑上双击「启动机选.cmd」。启动脚本优先使用本目录的 .venv，首次运行会检查依赖并构建前端。默认打开 http://127.0.0.1:8456/ 。如被其他应用占用，以窗口显示的地址为准。重复启动会尝试复用本机实例。设置页底部可关闭服务。
 
 ## 推荐先试
 
@@ -20,7 +20,7 @@
 
 ## 数据与边界
 
-[电脑报价网数据说明](https://diannaobaojia.com/llms.txt) 允许按结构化接口查询。2026-12-29 本地体验快照覆盖十类、1633 条商品记录，其中 1604 条有正价且未标记询价。均为人民币未税渠道参考，非最终售价，不表示有库存。首包 182 项有存档，其中 180 项至少有两个观测日，其余按需逐项查询。不虚构缺失记录。设置页可手动同步当前报价。没有全平台到手价，外设单独使用标来源的中关村在线预留样本，未纳入渠道趋势。
+[电脑报价网数据说明](https://diannaobaojia.com/llms.txt) 允许按结构化接口查询。[快照统计](../docs/DATA.md)按品类列出报价时间、有价记录、已建规则、自动筛选范围和历史观测数量。报价为人民币未税渠道参考，非最终售价，不表示有库存。没有随包提供的历史可按需逐项查询。不虚构缺失记录。设置页可手动同步当前报价。没有全平台到手价，外设单独使用标来源的中关村在线预留样本，未纳入渠道趋势。
 
 自动选件只使用 data/rules.json 里带稳定 ID 且原始名称相同的记录，部分仅支持手选。含核显、主板插槽与内存、主板尺寸、机箱限长和塔高、显卡电源规划等。CPU 功耗预留、散热分档、电源下限、品牌覆盖梯队及评分为站内规则，未做全 SKU 逐台装配或质量鉴定。主板供电分级采用保守筛选策略，具体功耗限制、接口、转接线、BIOS、内存兼容性及质保以官方手册为准。未税价对比不包含税费、运费、装机与售后。评分对缺失资料给出区间，严重冲突先行提示。
 
@@ -30,7 +30,7 @@
 
 ## 运行环境
 
-- 本机已验收 Python 3.14、Node 24，网页用 Vue 3、Vite 和 Three.js，图表用 SVG。新环境用 py -3 -m venv .venv，运行「安装识图依赖.cmd」，再运行 npm ci 与 npm run build。静态组件随 dist 保留。项目根目录运行 .venv\Scripts\python.exe -B -X utf8 server.py --port 8456。
+- 本机已验收 Python 3.14、Node 24，网页用 Vue 3、Vite 和 Three.js，图表用 SVG。新环境用 py -3 -m venv .venv，运行「安装识图依赖.cmd」，再运行 npm ci 与 npm run build。本机生成的 dist 不入库。在 pickpc 目录运行 .venv\Scripts\python.exe -B -X utf8 server.py --port 8456。
 - 数据快照在 data。SQLite 记录在当前用户 %LOCALAPPDATA%\PickPC-Radar\pickpc.db，切换数据库用 PICKPC_HOME。单机模式仅允许本机访问，不能直接公网托管。切换电脑时先关闭服务，复制整个 PickPC-Radar 用户数据目录。清单按最近写入版本核对，多窗口同时改动时避免重复覆盖。
 - 默认规则无需注册。本机模型选用已有 Qwen3-4B 和 llama.cpp。默认复用 %LOCALAPPDATA%\PaperWorld2\assistant 的模型文件，不访问旧书房。PICKPC_MODEL_DIR 可改为其他包含 Qwen3-4B-Q4_K_M.gguf 和 llama/llama-server.exe 的文件夹。关闭模型后可以继续操作。
 - 可选云接口使用兼容 Chat Completions 的 HTTPS 服务。复制 .env.example 为 .env，配置地址、模型、密钥、人民币单价及每日预算后重启。仅显式选择、确认后才发出本次问题。服务仅允许模型返回预设意图，不让其编写价格或改变订单。超时暂保留费用预估。额度为软件端估计，不代替服务商限制。未验证真实收费云端。
@@ -38,7 +38,7 @@
 
 ## 回归检查
 
-在项目目录运行 npm test 和 .venv\Scripts\python.exe -B -X utf8 test/service.py。
+在 pickpc 目录运行 `node snapshot.mjs --check` 核对报价统计。程序测试使用 npm test 和 .venv\Scripts\python.exe -B -X utf8 test/service.py。
 安装 Playwright 并配置 Chrome 后，运行 py -B -X utf8 test/browser.py，创建独立临时用户目录。浏览器测试不连接外部站点。
 
 ## 授权与参考

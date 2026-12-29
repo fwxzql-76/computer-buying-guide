@@ -12,5 +12,6 @@ Thumbs.db
 backend/data/
 *.sqlite*
 coverage/
+*.baiduyun.*
 playwright-report/
 test-results/
