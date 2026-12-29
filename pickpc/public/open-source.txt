@@ -1,3 +1,6 @@
+装机雷达 · 融合版 / Vue 界面与可视化组件
+Frontend dependencies distributed with the main desktop experience
+
 vue 3.5.48
 
 The MIT License (MIT)
@@ -207,6 +210,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+独立模拟站 / React 界面，仅用于单独构建的旧版行情实验
+Additional notices for the separate standalone simulation frontend
 
 react
 MIT License

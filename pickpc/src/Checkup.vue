@@ -1,4 +1,5 @@
 <script setup>
+import { readTextFile, validUnit } from './input.js';
 import { inquiry, parseQuote } from './quotes.js';
 import { computed, ref } from 'vue';
 import {
@@ -42,9 +43,7 @@ const problem = ref(''),
   inquiryText = ref(''),
   edited = ref(false);
 const invalidPrice = computed(
-  () =>
-    askPrice.value !== '' &&
-    (!(+askPrice.value > 0) || +askPrice.value > 100000 || !Number.isFinite(+askPrice.value))
+  () => askPrice.value !== '' && (!validUnit(askPrice.value) || +askPrice.value > 100000)
 );
 const alternative = computed(() => ({
   ...initial,
@@ -219,7 +218,7 @@ async function file(f) {
     if (f.type.startsWith('image/')) draft.value = (await api('ocr', f)).text;
     else if (/\.xlsx$/i.test(f.name)) draft.value = (await api('xlsx', f)).text;
     else if (/\.csv$/i.test(f.name)) {
-      const rows = (await f.text()).split(/\r?\n/).filter(Boolean);
+      const rows = (await readTextFile(f)).split(/\r?\n/).filter(Boolean);
       if (rows[0]?.includes('商品编号')) {
         draft.value = rows
           .map((r) => r.match(/(?:cpu|gpu|ram|ssd|mb|case|psu|cooler|monitor|hdd)-[a-z0-9]+(?:-x2)?/)?.[0])
@@ -227,7 +226,7 @@ async function file(f) {
           .map((k) => byId.value[k].name)
           .join('\n');
       } else draft.value = rows.join('\n');
-    } else draft.value = await f.text();
+    } else draft.value = await readTextFile(f);
     if (draft.value.includes('商品编号')) {
       const ids = draft.value
         .split(/\n/)

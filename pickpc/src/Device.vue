@@ -1,4 +1,5 @@
 <script setup>
+import { readTextFile } from './input.js';
 import { ref, computed } from 'vue';
 import { data, s, picks, parts, desk, api, go, download, note, decode } from './state';
 import { names } from './engine';
@@ -47,16 +48,11 @@ async function loadFile(e) {
   try {
     if (f.size > 9000000) throw Error('截图限 9 MB。');
     if (f.type.startsWith('image/')) {
-      if (!data.value.device) throw Error('此环境不支持本机识图，请使用已脱敏的文字。');
+      if (!data.value.ocr) throw Error('此环境不支持本机识图，请使用已脱敏的文字。');
       text.value = (await api('ocr', f)).text;
     } else {
       if (f.size > 180000) throw Error('仅支持 180 KB 内的硬件文本。');
-      const bytes = await f.arrayBuffer();
-      try {
-        text.value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      } catch {
-        text.value = new TextDecoder('gb18030').decode(bytes);
-      }
+      text.value = await readTextFile(f);
     }
     parse();
   } catch (e) {
@@ -154,11 +150,17 @@ const manual = [
         </template>
         <template v-else>
           <h2>从硬件概览开始</h2>
-          <p v-if="!data.device">当前环境无法直接读取你的电脑。请粘贴概览文字或导入 TXT。</p>
+          <p v-if="!data.device">
+            当前环境无法直接读取你的电脑。{{
+              data.ocr ? '可导入裁剪后的截图、TXT 或粘贴概览文字。' : '请粘贴概览文字或导入 TXT。'
+            }}
+          </p>
           <p class="fine">
             可用<a href="https://www.tbtool.cn/" target="_blank" rel="noreferrer"
               >图吧工具箱 <ArrowUpRight /></a
-            >核对。导入前请裁掉个人信息，只保留硬件名称与型号。
+            >核对。导入前请裁掉个人信息，只保留硬件名称与型号。{{
+              data.ocr ? '截图由当前服务识别，不会提交到第三方。' : '当前服务未安装识图模块。'
+            }}
           </p>
           <textarea
             aria-label="硬件报告文本"
@@ -171,14 +173,14 @@ const manual = [
           <input
             hidden
             type="file"
-            :accept="data.device ? '.png,.jpg,.jpeg,.webp,.txt' : '.txt'"
+            :accept="data.ocr ? '.png,.jpg,.jpeg,.webp,.txt' : '.txt'"
             ref="upload"
             @change="loadFile"
           />
           <div class="row">
             <button @click="parse" :disabled="pending" class="primary">解析报告</button>
             <button class="outline" @click="upload.click()" :disabled="pending">
-              <Upload />{{ pending ? '读取中…' : data.device ? '截图或 TXT' : '选择 TXT' }}
+              <Upload />{{ pending ? '读取中…' : data.ocr ? '截图或 TXT' : '选择 TXT' }}
             </button>
           </div>
         </template>

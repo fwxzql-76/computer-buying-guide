@@ -1,4 +1,5 @@
 <script setup>
+import { readTextFile, sumYuan } from './input.js';
 import { readBackup } from './backup.js';
 import GuideMode from './GuideMode.vue';
 import { fromCsv } from './offers.js';
@@ -26,6 +27,7 @@ import {
   replaceDesk,
   snap,
   currentPrices,
+  replaceObservations,
   history,
   boot,
 } from './state';
@@ -55,13 +57,15 @@ const isDiff = (k) =>
 const reprice = (b) => {
   const purchase = Object.entries(b.ids).filter(([k, id]) => b.own?.[k] !== id);
   if (purchase.some(([, id]) => !byId.value[id]?.price)) return null;
-  return purchase.reduce((n, [, id]) => n + byId.value[id].price, 0);
+  return sumYuan(purchase.map(([, id]) => byId.value[id].price));
 };
 const active = computed(() => selected.value.map((k) => desk.builds.find((x) => x.id === k)).filter(Boolean));
 const alerts = computed(() => Object.entries(desk.alerts).filter(([k]) => byId.value[k]));
 const favorites = computed(() => desk.favorites.map((k) => byId.value[k]).filter(Boolean));
 const waiting = computed(() =>
-  alerts.value.filter(([k, v]) => byId.value[k]?.channel > 0 && byId.value[k].channel <= +v)
+  alerts.value.filter(
+    ([k, v]) => !byId.value[k]?.priceHold && byId.value[k]?.channel > 0 && byId.value[k].channel <= +v
+  )
 );
 async function refresh() {
   if (busy.value) return;
@@ -76,7 +80,7 @@ async function refresh() {
     if (response.state === 'ok') {
       const v = await api('data');
       data.value = markRaw(v);
-      Object.assign(history, v.history);
+      replaceObservations(v);
       sync.value = '已同步至 ' + v.date + '，成功读取 ' + response.count + ' 条有价记录。';
     } else sync.value = response.message;
   } catch (e) {
@@ -99,7 +103,7 @@ async function loadFile(e, pricing = false) {
       importBuild(JSON.parse(await f.text()));
       return;
     }
-    const result = fromCsv(await f.text(), byId.value);
+    const result = fromCsv(await readTextFile(f), byId.value);
     const count = Object.keys(result).length;
     if (confirm('确认将 ' + count + ' 条个人价格用于本机试算？未填写的行保持原价。')) {
       for (const id of Object.keys(result)) delete desk.offerKeys[id];

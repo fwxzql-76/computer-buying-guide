@@ -24,6 +24,175 @@ class Tests(unittest.TestCase):
         server.initialize()
         server.chat_cache.clear()
 
+    def test_price_incomplete_rollback(self):
+        original = server.catalog
+        with server.db() as conn:
+            baseline = conn.execute("select count(*) from prices").fetchone()
+        first = original["items"][0]
+        for candidate in [
+            dict(original, items=original["items"] + [first]),
+            dict(original, items=[r for r in original["items"] if r["cat"] != "hdd"]),
+            dict(original, items=[dict(first, price=-1), *original["items"][1:]]),
+            dict(original, items=[dict(first, ask="缺货"), *original["items"][1:]]),
+            dict(original, items=[dict(first, name="换型号"), *original["items"][1:]]),
+            dict(original, date="2020-01-01", updated="2020-01-01 10:00:00"),
+        ]:
+            with patch("sources.catalog", return_value=candidate):
+                server.update()
+            self.assertEqual(server.sync_status()["state"], "error")
+            self.assertIs(original, server.catalog)
+            with server.db() as conn:
+                self.assertEqual(conn.execute("select count(*) from prices").fetchone(), baseline)
+                self.assertEqual(conn.execute("select count(*) from feed").fetchone(), (0,))
+
+    def test_catalog_rejects_partial_paging(self):
+        import price_quality as pq
+
+        doc = server.catalog
+        groups = pq.summarize(doc)
+        meta = dict(
+            date=doc["date"],
+            updated_at=doc["updated"],
+            cats=[dict(id=k, n=r["total"], min=r["low"], max=r["high"]) for k, r in groups.items()],
+        )
+
+        def page(cat, n):
+            rows = [x for x in doc["items"] if x["cat"] == cat]
+            return dict(
+                page=n,
+                total=len(rows),
+                size=200,
+                list=rows[(n - 1) * 200 : n * 200],
+                has_more=len(rows) > n * 200,
+                date=doc["date"],
+            )
+
+        self.assertEqual(pq.summarize(pq.assemble(meta, page)), groups)
+        for override in [dict(list=[]), dict(has_more=False, total=1), dict(page=2), dict(date="2000-01-01")]:
+            with self.assertRaises(pq.FeedError):
+                pq.assemble(meta, lambda c, n, update=override: {**page(c, n), **update})
+        meta["cats"][0]["max"] += 1
+        with self.assertRaises(pq.FeedError):
+            pq.assemble(meta, page)
+
+    def test_detail_day_identity_and_amount(self):
+        import price_quality as pq
+
+        first = server.catalog["items"][0]
+        day = server.catalog["date"]
+        row = dict(first, date=day, history=[dict(d="2025-01-01", p=0), dict(d="2025-02-01", p=5.25)])
+        self.assertEqual(pq.parse_detail(row, first, day), [("2025-02-01", 5.25), (day, first["price"])])
+        for override in [
+            dict(id="cpu-abcd"),
+            dict(date="2025-10-10"),
+            dict(brand="other"),
+            dict(price=0),
+            dict(history=[dict(d=day, p=1)]),
+            dict(history=[dict(d="2025-02-30", p=42)]),
+            dict(history=row["history"] * 2),
+            dict(history=[dict(d=day, p=-5)]),
+        ]:
+            with self.assertRaises(pq.FeedError):
+                pq.parse_detail({**row, **override}, first, day)
+
+    def test_same_day_sold_out_drops_price(self):
+        doc = server.catalog
+        first = doc["items"][0]
+        key = first["id"]
+        day = doc["date"]
+        unavailable = dict(first, price=0, prev=None, ask="缺货")
+        updated = dict(doc, items=[unavailable, *doc["items"][1:]], checkedAt=server.quality.stamp())
+        with patch("sources.catalog", return_value=updated):
+            server.update()
+        self.assertEqual(server.sync_status()["state"], "ok")
+        for _ in range(2):
+            self.assertNotIn(day, server.history.get(key, {}))
+            self.assertEqual(server.ids[key]["price"], 0)
+            server.initialize()
+
+    def test_bad_legacy_cache_is_never_advertised(self):
+        original = server.catalog
+        day = original["date"]
+        with server.db() as conn:
+            conn.execute("insert into feed values(?,?)", (day, b"invalid-json"))
+            conn.execute("insert into prices values(?,?,?)", (original["items"][0]["id"], "2025-02-29", 2))
+        server.initialize()
+        self.assertEqual(original["items"], server.catalog["items"])
+        self.assertIn("缓存", server.index()["audit"]["warning"])
+        self.assertNotIn("2025-02-29", server.history[original["items"][0]["id"]])
+
+    def test_sync_once_and_stable_readers(self):
+        import time
+        from threading import Event
+
+        active, release = Event(), Event()
+
+        def feed(progress):
+            progress("cpu", 100)
+            active.set()
+            release.wait(5)
+            return dict(server.catalog, checkedAt=server.quality.stamp())
+
+        with patch("sources.catalog", side_effect=feed) as mock:
+            first = server.sync_status(start=True)
+            self.assertTrue(active.wait(3))
+            try:
+                with ThreadPoolExecutor(8) as pool:
+                    states = list(pool.map(lambda _: server.sync_status(start=True), range(40)))
+                self.assertEqual(first["count"], 0)
+                self.assertTrue(all(s["state"] == "busy" and s["count"] == 100 for s in states))
+            finally:
+                release.set()
+            for _ in range(300):
+                if server.sync_status()["state"] != "busy":
+                    break
+                time.sleep(0.01)
+            self.assertEqual(server.sync_status(start=True)["state"], "ok")
+            self.assertEqual(mock.call_count, 1)
+            self.assertTrue(all(s["state"] == "busy" for s in states))
+
+    def test_public_hosts_only(self):
+        from email.message import Message
+        from types import SimpleNamespace
+
+        for port in (80, 8456):
+            for origin in ("127.0.0.1", "localhost"):
+                host = origin + ("" if port == 80 else ":" + str(port))
+                req = SimpleNamespace(
+                    headers=Message(), path="/api/data", server=SimpleNamespace(host="127.0.0.1:" + str(port))
+                )
+                req.headers["Host"] = host
+                req.headers["Origin"] = "http://" + host
+                req.headers["X-Desk"] = server.TOKEN
+                self.assertTrue(server.Page.allowed(req, True))
+                req.headers.replace_header("Origin", "http://example.org")
+                self.assertFalse(server.Page.allowed(req, True))
+                for bad in ["127.0.0.1.example.org", "localhost:8856", "localhost.example.org", "0.0.0.0"]:
+                    req.headers.replace_header("Host", bad)
+                    self.assertFalse(server.Page.allowed(req))
+
+    def test_validated_money_all_writes(self):
+        for section in ("alerts", "custom"):
+            for invalid in [0, 1_000_000, -1, True, 1.001, "25.99"]:
+                with self.assertRaises(ValueError):
+                    server.save(dict(rev=0, desk={section: {"gpu-1234": invalid}}))
+        self.assertEqual(server.save(dict(rev=0, desk={"custom": {"cpu-1234": 999999.99}}))["rev"], 1)
+
+    def test_small_cpu_and_model_fences(self):
+        import planner
+        import runner
+
+        with patch.object(runner.os, "process_cpu_count", create=True, return_value=2):
+            self.assertEqual(runner.cpu_threads(), ("1", "1"))
+        plan = dict(tools=["solve_build"], constraints=dict(wifi=False, quiet=True))
+        fenced = "<think>routing</think>\n" + "\x60" * 3 + "json\n" + json.dumps(plan) + "\n" + "\x60" * 3
+        self.assertEqual(planner.validate(fenced, "不需要 WiFi，希望安静"), plan)
+        self.assertEqual(planner.validate(fenced, "普通办公")["constraints"], {})
+        with self.assertRaises(ValueError):
+            planner.validate("extra " + fenced)
+        self.assertNotIn("delta", planner.SCHEMA["properties"])
+        self.assertEqual(set(planner.OPTIONS), {"wifi", "white", "monitor", "rt", "quiet", "cuda"})
+
     def test_storage(self):
         old = server.index()
         server.save(dict(rev=old["rev"], desk={"builds": ["foo"]}))

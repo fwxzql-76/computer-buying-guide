@@ -13,7 +13,7 @@
 
 [图吧工具箱官网](https://www.tbtool.cn/)提供了独立的[硬件检测 SDK](https://www.tbtool.cn/sdk/)。其页面列出 Windows DLL 和例程，并提及架构、字符集的版本限制。本项目没有装载或分发工具箱、SDK 或其中任何第三方工具。本机检测使用 [Windows CIM](https://learn.microsoft.com/en-us/powershell/scripting/samples/collecting-information-about-computers) 的只读查询。
 
-可以把图吧等工具的硬件概览整理成一行一件的文本后粘贴，或导入 UTF-8、GB18030 的 TXT。Windows 本机版也可导入裁剪过的截图，在本机执行 OCR。支持常见名称和分隔符，不保证自动识别任何格式。用以下虚构的演示组合试验。
+可以把图吧等工具的硬件概览整理成一行一件的文本后粘贴，或导入 UTF-8、GB18030 或带字节序标记的 UTF-16 TXT。安装识图依赖的服务也可导入裁剪过的截图。识图与 Windows 直接读取硬件分开判断，容器内的 OCR 只解析用户提供的图片。支持常见名称和分隔符，不保证自动识别任何格式。用以下虚构的演示组合试验。
 
 ~~~text
 处理器 Intel Core i5-12400F

@@ -1,4 +1,5 @@
 <script setup>
+import { percent } from './input.js';
 import { useNarrow } from './screen.js';
 import ModelBudget from './ModelBudget.vue';
 import GuideMode from './GuideMode.vue';
@@ -539,7 +540,7 @@ const reasons = computed(() => {
             step="100"
             v-model.number="o.budget"
             @input="s.explicitBudget = true"
-            :style="{ '--fill': Math.min(100, Math.max(0, (o.budget - 2000) / 230)) + '%' }"
+            :style="{ '--fill': percent(o.budget, 2000, 25000) }"
           />
           <div class="row pills" v-if="!s.edit">
             <button v-for="(t, i) in styles" :class="{ active: o.style === i }" @click="fast(i)">

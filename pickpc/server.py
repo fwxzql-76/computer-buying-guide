@@ -22,6 +22,7 @@ from urllib.parse import urlparse
 
 import hardware
 import planner
+import price_quality as quality
 import retail
 import sources
 from runner import Runner
@@ -38,6 +39,7 @@ def version_id():
     for f in [
         DIST / "index.html",
         ROOT / "data/quotes.json",
+        ROOT / "data/receipt.json",
         ROOT / "data/rules.json",
         ROOT / "data/history.json",
         *sorted(ROOT.glob("*.py")),
@@ -89,24 +91,70 @@ def config():
 
 
 def initialize():
-    global catalog, history, rules, ids
+    global catalog, history, rules, ids, audit
     USER.mkdir(parents=True, exist_ok=True)
+    bundled = load("quotes.json")
+    bundled_checks = quality.summarize(bundled)
+    archive = load("history.json")
+    receipt = load("receipt.json") if (ROOT / "data/receipt.json").is_file() else {}
+    matched = receipt.get("categories") == bundled_checks and receipt.get("updated") == bundled["updated"]
+    catalog = bundled
+    warning = ""
     with db() as conn:
         conn.executescript((ROOT / "schema.sql").read_text("utf8"))
-        catalog = load("quotes.json")
-        recent = conn.execute("select data from feed order by day desc limit 1").fetchone()
-        if recent:
-            updated = json.loads(recent[0])
-            if updated["date"] >= catalog["date"]:
-                catalog = updated
-        history = {k: dict(v) for k, v in load("history.json").items()}
+        for day, raw in conn.execute(
+            "select day,data from feed where day >= ? order by day desc", (bundled["date"],)
+        ):
+            try:
+                candidate = json.loads(raw)
+                if candidate["updated"] < bundled["updated"]:
+                    continue
+                checks = quality.summarize(candidate, bundled)
+                quality.require(day == candidate["date"], "缓存日期不一致")
+                # A pre-validation legacy cache can be displayed but must not inherit a receipt.
+                if not candidate.get("checkedAt") and candidate["updated"] == bundled["updated"]:
+                    continue
+                catalog = candidate
+                break
+            except (ValueError, TypeError, KeyError, AttributeError):
+                warning = "本机缓存未通过检查，已使用上一个完整版本。"
+        checks = quality.summarize(catalog)
+        audit = {
+            "checkedAt": catalog.get("checkedAt")
+            or (
+                receipt.get("checkedAt")
+                if matched and checks == bundled_checks and catalog["updated"] == bundled["updated"]
+                else None
+            ),
+            "categories": checks,
+            "origins": receipt.get("origins", {}),
+            "lastHistoryCheck": receipt.get("lastHistoryCheck"),
+            "warning": warning,
+            "archive": receipt.get("archive")
+            if receipt.get("archive", {}).get("sha256") == quality.digest(archive)
+            else None,
+        }
+        history = {}
+        base_rows = {r["id"]: r for r in bundled["items"]}
+        ids = {r["id"]: r for r in catalog["items"]}
+        for key, points in archive.items():
+            quality.validate_series(points, bundled["date"], current=base_rows[key])
+            if key in ids:
+                history[key] = dict(points)
         for k, d, p in conn.execute("select id,day,price from prices"):
-            history.setdefault(k, {})[d] = p
+            if k in ids and quality.valid_date(d) and d < catalog["date"] and quality.valid_price(p):
+                # Archived observations take priority over unversioned legacy data.
+                history.setdefault(k, {}).setdefault(d, p)
     rules = load("rules.json")
-    ids = {x["id"] for x in catalog["items"]}
-    for x in catalog["items"]:
-        if not x["ask"] and x["price"] > 0:
-            history.setdefault(x["id"], {})[catalog["date"]] = x["price"]
+    for row in ids.values():
+        points = history.setdefault(row["id"], {})
+        if not row["ask"]:
+            points[catalog["date"]] = row["price"]
+        else:
+            points.pop(catalog["date"], None)
+    with book_lock:
+        sync.clear()
+        sync.update(state="idle", count=0)
 
 
 def index():
@@ -123,6 +171,7 @@ def index():
         return {
             **catalog,
             "rules": rules,
+            "audit": audit,
             "history": {k: sorted(v.items()) for k, v in history.items()},
             "rev": row[0],
             "desk": personal,
@@ -185,6 +234,10 @@ def save(payload):
     desk = payload.get("desk")
     if not isinstance(desk, dict) or len(encode(desk)) > 2500000:
         raise ValueError("本机方案过多，请先导出并清理。")
+    for section in ("custom", "alerts"):
+        values = desk.get(section, {})
+        if not isinstance(values, dict) or not all(quality.valid_price(value) for value in values.values()):
+            raise ValueError("个人单价和提醒金额须大于 0 且小于 100 万元，最多两位小数。")
     desk = desk.copy()
     offers = desk.pop("stores", None)
     with db() as conn:
@@ -200,14 +253,18 @@ def save(payload):
 
 
 def detail(k):
-    if k not in ids:
-        raise ValueError("编号不在当前硬件库中。")
+    # Serialize feed and detail writes. Never hold book_lock while waiting for the network or SQLite.
     with fetch_lock:
-        day = str(date.today())
+        if k not in ids:
+            raise ValueError("编号不在当前硬件库中。")
+        day = catalog["date"]
         with db() as conn:
-            if conn.execute("SELECT 1 FROM looked WHERE day=? AND id=?", (day, k)).fetchone():
+            cached = conn.execute("SELECT 1 FROM looked WHERE day=? AND id=?", (day, k)).fetchone()
+        if cached:
+            with book_lock:
                 return {"series": sorted(history.get(k, {}).items())}
-        series = sources.history(k)
+        series = sources.history(ids[k], day)
+        quality.validate_series(series, day, current=ids[k])
         with db() as conn:
             conn.executemany(
                 "INSERT OR REPLACE INTO prices VALUES (?,?,?)",
@@ -220,27 +277,59 @@ def detail(k):
 
 
 def update():
-    global catalog, ids
-    try:
+    global catalog, ids, audit
 
-        def progress(cat, n):
+    def progress(cat, n):
+        with book_lock:
             sync.update(count=n, cat=cat)
 
-        new = sources.catalog(progress)
-        if new["date"] < catalog["date"]:
-            raise ValueError("旧快照")
-        rows = [(v["id"], new["date"], v["price"]) for v in new["items"] if not v["ask"] and v["price"] > 0]
-        with db() as conn:
-            conn.execute("INSERT OR REPLACE INTO feed VALUES (?,?)", (new["date"], encode(new)))
-            conn.executemany("INSERT OR REPLACE INTO prices VALUES (?,?,?)", rows)
+    try:
+        with fetch_lock:
+            new = sources.catalog(progress)
+            checks = quality.summarize(new, catalog)
+            new_ids = {x["id"]: x for x in new["items"]}
+            rows = [(k, new["date"], v["price"]) for k, v in new_ids.items() if not v["ask"]]
+            with db() as conn:
+                conn.execute("INSERT OR REPLACE INTO feed VALUES (?,?)", (new["date"], encode(new)))
+                conn.execute("DELETE FROM prices WHERE day=?", (new["date"],))
+                conn.executemany("INSERT OR REPLACE INTO prices VALUES (?,?,?)", rows)
+                if new["updated"] != catalog["updated"]:
+                    conn.execute("DELETE FROM looked WHERE day=?", (new["date"],))
+            with book_lock:
+                for k in list(history):
+                    if k not in new_ids:
+                        del history[k]
+                    else:
+                        history[k].pop(new["date"], None)
+                for k, d, v in rows:
+                    history.setdefault(k, {})[d] = v
+                catalog, ids = new, new_ids
+                audit = {**audit, "categories": checks, "checkedAt": new.get("checkedAt"), "warning": ""}
+                sync.update(state="ok", count=len(rows), day=quality.stamp()[:10], checked=quality.stamp())
+    except Exception as exc:
+        reason = str(exc) if isinstance(exc, quality.FeedError) else "未能完整读取报价源"
         with book_lock:
-            for k, d, v in rows:
-                history.setdefault(k, {})[d] = v
-            catalog = new
-            ids = {x["id"] for x in new["items"]}
-        sync.update(state="ok", count=len(rows))
-    except Exception:
-        sync.update(state="error", message="同步未完成，原有快照已保留。")
+            sync.update(state="error", message=reason + "，原有快照已保留。")
+
+
+def sync_status(start=False):
+    with book_lock:
+        if start and sync["state"] != "busy":
+            now = quality.stamp()
+            # A check before the daily morning publication must not block the afternoon refresh.
+            cached = (
+                sync["state"] == "ok"
+                and sync.get("day") == now[:10]
+                and (
+                    catalog["date"] == now[:10]
+                    or (sync.get("checked", "")[11:13] >= "11") == (now[11:13] >= "11")
+                )
+            )
+            if not cached:
+                sync.clear()
+                sync.update(state="busy", count=0, day=now[:10])
+                threading.Thread(target=update, daemon=True).start()
+        return sync.copy()
 
 
 def ask(request):
@@ -406,9 +495,10 @@ class Page(BaseHTTPRequestHandler):
 
     def allowed(self, post=False):
         host = self.headers.get("Host")
-        if host != self.server.host and not (
-            CONTAINER and host == self.server.host.replace("127.0.0.1", "localhost")
-        ):
+        allowed_hosts = {self.server.host, self.server.host.replace("127.0.0.1", "localhost")}
+        if self.server.host.endswith(":80"):
+            allowed_hosts.update({"127.0.0.1", "localhost"})
+        if host not in allowed_hosts or len(self.headers.get_all("Host", [])) != 1:
             return False
         if post and self.headers.get("Origin") != "http://" + host:
             return False
@@ -433,7 +523,7 @@ class Page(BaseHTTPRequestHandler):
         if self.path == "/api/data":
             return self.send_data(index())
         if self.path == "/api/sync":
-            return self.send_data(sync)
+            return self.send_data(sync_status())
         f = (DIST / (urlparse(self.path).path.lstrip("/") or "index.html")).resolve()
         if not f.is_relative_to(DIST) or not f.is_file():
             return self.send_data({}, code=404)
@@ -480,13 +570,7 @@ class Page(BaseHTTPRequestHandler):
                     runner.close()
                 return self.send_data({"ok": True})
             if self.path == "/api/sync":
-                with book_lock:
-                    if sync["state"] != "busy":
-                        if sync.get("day") == str(date.today()) and sync.get("state") == "ok":
-                            return self.send_data(sync)
-                        sync.update(state="busy", count=0, day=str(date.today()))
-                        threading.Thread(target=update, daemon=True).start()
-                return self.send_data(sync)
+                return self.send_data(sync_status(start=True))
             self.send_data({}, code=404)
         except ConnectionError:
             return

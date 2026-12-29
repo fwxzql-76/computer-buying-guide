@@ -28,6 +28,12 @@ elif (DATA / "model-dir.local").is_file():
         pass
 
 
+def cpu_threads():
+    count = getattr(os, "process_cpu_count", os.cpu_count)() or 1
+    spare = max(1, count - 1)
+    return str(min(6, spare)), str(min(8, spare))
+
+
 class Runner:
     def __init__(self, folder=DEFAULT_DIR):
         self.dir = Path(folder)
@@ -53,6 +59,7 @@ class Runner:
                     sock.bind(("127.0.0.1", 0))
                     self.port = sock.getsockname()[1]
                 self.key = secrets.token_urlsafe(32)
+                generation, batch = cpu_threads()
                 args = [
                     str(self.exe),
                     "-m",
@@ -68,9 +75,9 @@ class Runner:
                     "-c",
                     "4096",
                     "-t",
-                    "6",
+                    generation,
                     "-tb",
-                    "8",
+                    batch,
                     "-np",
                     "1",
                     "--reasoning",
@@ -82,7 +89,21 @@ class Runner:
                 env = {
                     k: v
                     for k, v in os.environ.items()
-                    if not k.startswith(("LLAMA_", "HF_", "PAPER_", "OPENAI_", "AI_", "PICKPC_"))
+                    if k.upper()
+                    in {
+                        "PATH",
+                        "TEMP",
+                        "TMP",
+                        "SYSTEMROOT",
+                        "WINDIR",
+                        "USERPROFILE",
+                        "HOME",
+                        "LOCALAPPDATA",
+                        "LANG",
+                        "LC_ALL",
+                        "LD_LIBRARY_PATH",
+                        "NUMBER_OF_PROCESSORS",
+                    }
                 }
                 try:
                     self.process = subprocess.Popen(

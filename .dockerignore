@@ -22,6 +22,8 @@
 !pickpc/public/*.png
 !pickpc/data/
 !pickpc/data/quotes.json
+!pickpc/data/receipt.json
+!pickpc/data/crosscheck.json
 !pickpc/data/rules.json
 !pickpc/data/history.json
 !pickpc/schema.sql

@@ -125,6 +125,7 @@ def main():
             "runner.py",
             "childjob.py",
             "sources.py",
+            "price_quality.py",
             "planner.py",
             "retail.py",
             "hardware.py",

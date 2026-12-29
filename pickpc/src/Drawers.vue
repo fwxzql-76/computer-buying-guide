@@ -1,4 +1,5 @@
 <script setup>
+import { validUnit } from './input.js';
 import { planQuestion, clarification, evaluate } from './agent.js';
 import { support } from './support.js';
 import { describeNeeds } from './needs.js';
@@ -31,7 +32,6 @@ import {
   saveLocalPrice,
   report,
   own,
-  front,
   start,
   remember,
   setAuto,
@@ -55,7 +55,6 @@ import {
   gpuSource,
   cpuSource,
   scenes,
-  choose,
   parseWish,
   cost,
   benefit,
@@ -160,7 +159,7 @@ function alertPrice() {
     delete desk.alerts[x.value.id];
     return note('已取消提醒');
   }
-  if (!(target.value > 0 && target.value < 1000000)) return note('请输入有效金额');
+  if (!validUnit(target.value)) return note('请输入小于 100 万元的正数，最多两位小数');
   desk.alerts[x.value.id] = +target.value;
   note('目标已保存，下次同步后在我的清单查看');
 }
@@ -220,28 +219,8 @@ function local(q) {
       changes: value,
     };
   if (!a) return { text: '先选一份配置，再具体分析。你可以说“帮我配 8000 元的游戏电脑”。', url: 'auto' };
-  if (/加|多花|省|削减|降预算|降低/.test(q)) {
-    const change = (q.match(/\d{3,5}/)?.[0] || 2000) * (/削减|省|降/.test(q) ? -1 : 1);
-    const next = choose(front.value, +o.budget + change, o.style);
-    if (!next) return { text: '调整后没有可行组合，可先放宽最低容量或配件锁定条件。', url: 'auto' };
-    return {
-      text:
-        '预算变为 ' +
-        money(+o.budget + change) +
-        '，备选清单合计 ' +
-        money(next.cost) +
-        '。处理器 ' +
-        next.parts.cpu.code +
-        '，' +
-        (next.parts.gpu?.code || '核显') +
-        '。当前清单的采购参考合计是 ' +
-        money(amount.value) +
-        '。' +
-        (next.cost === amount.value ? '没有必要为了花完预算而换件。' : '打开模拟页查看逐项差额。'),
-      url: 'sim',
-      change,
-    };
-  }
+  if (/加预算|多花|削减|降预算|降低预算|节省预算/.test(q))
+    return { text: '你想调整多少元？比如「再添两千」或「少花 500 元」。', url: 'sim' };
   if (!a.verified || report.value.errors.length || report.value.missing.length)
     return {
       text:
@@ -252,30 +231,6 @@ function local(q) {
       url: 'check',
       fixed: true,
     };
-  if (/显卡.*换|换显卡|平替|同核心/.test(q) && g?.verified) {
-    const others = picks.value
-      .filter(
-        (x) =>
-          x.cat === 'gpu' &&
-          x.id !== g.id &&
-          x.code === g.code &&
-          x.price &&
-          !conflicts({ ...c, gpu: x }, o).errors.length
-      )
-      .sort((x, y) => x.price - y.price);
-    return {
-      text: others.length
-        ? '同核心同容量中，另一个可选型号是 ' +
-          others[0].name +
-          '，' +
-          money(others[0].price) +
-          '。卡长 ' +
-          others[0].length +
-          ' mm。替换前还要复核电源线与侧板。'
-        : '没有满足现有条件的同核心同容量替代款。可以检查其他核心。',
-      url: 'brands',
-    };
-  }
   if (/升级旧机|已有|旧电脑/.test(q))
     return {
       text: '在工作台把打算保留的部件标为已有。系统会锁定并扣除它的购置费。重新生成后，比较新旧平台的成本。',
@@ -457,7 +412,8 @@ async function ask(v) {
     } else {
       pending.value = '';
       const noMatch = unknownProduct(q);
-      if (noMatch || !plan.calls?.length) result = backup;
+      if (plan.problem) result = { text: plan.problem, steps: [] };
+      else if (noMatch || !plan.calls?.length) result = backup;
       else
         result = evaluate(plan, {
           items: [...picks.value, ...pairs.value],
@@ -579,8 +535,12 @@ function apply(m) {
             <h2>{{ x.name }}</h2>
             <strong>{{ x.price ? money(x.price) : '无有效价格' }}</strong>
             <small
-              >{{ x.custom ? '个人报价 · 原渠道 ' + money(x.channel) : '未税渠道参考价，非最终售价' }} ·
-              {{ data.date }}</small
+              >{{
+                x.custom
+                  ? '个人报价 · 原渠道 ' + (x.channel ? money(x.channel) : x.ask || '待询')
+                  : x.ask || '未税渠道参考价，非最终售价'
+              }}
+              · {{ data.date }}</small
             >
           </div>
         </div>
@@ -634,14 +594,15 @@ function apply(m) {
             </button>
           </div>
         </div>
-        <Chart :points="points" :other="secondary ? limited(secondary) : []" />
+        <p v-if="x.priceHold" class="warning" role="status">已暂停趋势分析。{{ x.priceHold }}</p>
+        <Chart v-else :points="points" :other="secondary ? limited(secondary) : []" />
         <div class="row">
           <small>{{ points.length }} 日有记录，按实际日期连线，不补造缺价。未税渠道价，不含个人输入。</small
-          ><button class="text push" @click="fillHistory(x.id)" :disabled="s.seriesBusy">
+          ><button class="text push" @click="fillHistory(x.id)" :disabled="s.seriesBusy || !!x.priceHold">
             {{ s.seriesBusy ? '读取中…' : '联网补取记录' }}
           </button>
         </div>
-        <select v-if="same.length" v-model="secondary" class="full gapTop">
+        <select v-if="!x.priceHold && same.length" v-model="secondary" class="full gapTop">
           <option value="">叠加另一款的走势（橙线）</option>
           <option v-for="a in same" :value="a.id">{{ a.name }}</option>
         </select>
@@ -709,16 +670,17 @@ function apply(m) {
           <label class="column"
             >到价提醒（按渠道报价）<input
               type="number"
+              step="0.01"
               v-model.number="target"
               placeholder="清空即取消"
             /><button @click="alertPrice" class="soft">保存提醒</button></label
           ><label class="column"
-            >当前个人报价<input type="number" v-model.number="editing" placeholder="清空恢复原价" /><button
-              @click="saveLocalPrice(x.id, editing)"
-              class="soft"
-            >
-              用于试算
-            </button></label
+            >当前个人报价<input
+              type="number"
+              step="0.01"
+              v-model.number="editing"
+              placeholder="清空恢复原价"
+            /><button @click="saveLocalPrice(x.id, editing)" class="soft">用于试算</button></label
           >
         </div>
       </template>

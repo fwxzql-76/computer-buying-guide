@@ -71,7 +71,16 @@ const brief = computed(() =>
   Object.entries(history)
     .flatMap(([id, arr]) => {
       const x = byId.value[id];
-      if (!x || !x.channel || arr.length < 2 || arr.at(-1)[0] !== data.value.date) return [];
+      if (
+        !x ||
+        !x.channel ||
+        x.priceHold ||
+        x.used ||
+        x.jump ||
+        arr.length < 2 ||
+        arr.at(-1)[0] !== data.value.date
+      )
+        return [];
       const before = arr.at(-2)[1],
         change = x.channel - before;
       return change ? [{ x, change, pct: round((100 * change) / before), prev: arr.at(-2)[0] }] : [];
@@ -280,12 +289,15 @@ onMounted(() => {
             :series="series"
             :future="s.sandbox && forecast && !source ? item.forecast : []"
           />
+          <div class="blank" v-else-if="!s.sandbox && active.priceHold">
+            已暂停趋势分析。{{ active.priceHold }}
+          </div>
           <div class="blank" v-else>可用记录不足两条。</div>
           <p v-if="!s.sandbox" class="fine">
             {{ series.length }} 个实际报价日 · 按实际日期间隔显示，只能选中有记录的日期。<button
               class="text"
               @click="fillHistory(active.id)"
-              :disabled="s.seriesBusy"
+              :disabled="s.seriesBusy || !!active.priceHold"
             >
               联网补取
             </button>

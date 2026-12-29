@@ -1,4 +1,4 @@
-import { findMoney, intent, profiles } from './needs.js'
+import { findMoney, intent, profiles, budgetChanges } from './needs.js'
 export const names = {
   cpu: '处理器',
   gpu: '显卡',
@@ -107,7 +107,9 @@ export function inventory(data, custom = {}) {
       custom: !!custom[row.id],
     }
     x.price = x.custom ? custom[x.id] : x.ask ? 0 : row.price
-    x.used = /二手|拆机|冲新|翻新|拆卡/.test(row.name)
+    x.used = /二手|拆机|冲新|充新|翻新|拆卡|拆封|矿卡|拆包|(?:^|\s)拆(?:$|\s)/.test(row.name + ' ' + row.note)
+    x.jump = !row.ask && row.prev > 0 && Math.abs(row.price / row.prev - 1) >= 0.3
+    if (x.jump) x.auto = false
     x.short =
       x.code && x.cat === 'cpu'
         ? x.code
@@ -154,12 +156,19 @@ export function parseWish(s) {
   if (price.conflict != null) return { unsupported: '发现多个预算金额，请保留一个总预算，或直接填写数字。' }
   if (price.budget != null) o.budget = price.budget
   if (
-    /(?:我有|已有|已经有|手上有|自带|复用|保留)[^，。！？,;]{0,16}(?:显卡|rtx|rx\s*\d|内存|主板|处理器|cpu|硬盘|电源|机箱)/i.test(
-      s
+    /(?:我有|已有|已经有|手上有|自带|复用|保留)[^想要买选换，。！？,;]{0,16}(?:显卡|独显|rtx|rx\s*\d|内存|主板|处理器|cpu|硬盘|电源|机箱|(?:50[5-9]0|40[6-9]0|30[5-9]0)(?:ti)?)/i.test(
+      s.replace(
+        /(?:我有|已有|已经有|手上有|自己有|自带|保留|复用)(?:一台|一个|了)?\s*(?:\d+寸\s*)?(?:[24]k\s*)?(?:显示器|屏幕)(?!\s*(?:和|及|、))/gi,
+        ' '
+      )
     )
   )
     return { unsupported: '已有配件需要核对具体型号，去「升级旧电脑」勾选保留项，避免重复计费。' }
-  if (price.budget == null && /(?:预算|总价)\s*(?:为|约|是|在)?\s*[\d一二两三四五六七八九十]/.test(t))
+  if (
+    price.budget == null &&
+    !budgetChanges(s).length &&
+    /(?:预算|总价)\s*(?:为|约|是|在)?\s*[\d一二两三四五六七八九十]/.test(t)
+  )
     return { unsupported: '没读懂预算，请用数字填写，例如 6000 元。' }
   if (/1080|(?:^|\D)[24]k|1440|2160/.test(t))
     o.res = /(?:^|\D)4k|2160/.test(t) ? 2 : /(?:^|\D)2k|1440/.test(t) ? 1 : 0
@@ -274,7 +283,9 @@ export function conflicts(c, o = {}) {
   }
   for (const x of Object.values(c).filter(Boolean)) {
     if (!x.verified) warnings.push(names[x.cat] + '仅有报价，需人工核对 ' + x.name)
-    if (x.used) warnings.push('包含二手或拆机件，核对成色和保修。')
+    if (x.priceHold) warnings.push(x.priceHold)
+    if (x.jump) warnings.push('单项渠道报价较上次变化至少 30%，请向商家复核后再购买。')
+    if (x.used) warnings.push('来源含拆封、拆机或二手等提示，请核对成色和保修。')
   }
   if (g?.workstation)
     warnings.push('专业卡裸包，须核对工作站版、成色、保修、驱动和供电转接线，不能用服务器版替代。')
@@ -677,13 +688,25 @@ export function assess(c, o, quoted = 0, own = {}, best = null) {
   // This is a relative headroom indicator, never a claim about measured bottlenecks.
   const raster = c.gpu?.fps?.[o.res] || 0
   const gpuDemand = (raster / [166.9, 128.3, 77.4][o.res]) * [75, 62, 46][o.res]
-  const balance = !c.gpu ? 1 : raster ? cap(b.game / Math.max(1, gpuDemand)) : 0
+  const inference = o.use === 3
+  const balance = inference
+    ? cap(b.multi / 54)
+    : !c.gpu
+      ? 1
+      : raster
+        ? cap(b.game / Math.max(1, gpuDemand))
+        : 0
   item(
     '搭配均衡',
     15,
-    full('cpu', 'gpu', 'mb', 'ssd') && (!c.gpu || !!raster),
+    full('cpu', 'gpu', 'mb', 'ssd') &&
+      (inference
+        ? b.multi > 0 && !!c.gpu?.vram && !!boardMax(c.mb) && !!c.cpu?.watts && !!c.ssd?.gb
+        : !c.gpu || !!raster),
     b.disk * 0.3 + 0.35 * cap(boardMax(c.mb) / c.cpu?.watts) + 0.35 * balance,
-    '按板卡余量、存储及分辨率下的显卡参考与处理器分档估计，非瓶颈实测'
+    inference
+      ? '按处理器多线程分档、主板供电余量和存储容量估计。显存计入用途匹配，未测算推理速度'
+      : '按板卡余量、存储及分辨率下的显卡参考与处理器分档估计，非瓶颈实测'
   )
   item(
     '规格适配',
@@ -886,5 +909,5 @@ export function unionHistory(keys, hist) {
   return [...maps[0].keys()]
     .filter((d) => maps.every((m) => m.has(d)))
     .sort()
-    .map((d) => [d, round(maps.reduce((s, m) => s + m.get(d), 0))])
+    .map((d) => [d, maps.reduce((s, m) => s + Math.round(m.get(d) * 100), 0) / 100])
 }

@@ -1,4 +1,5 @@
 import { cats, initial } from './engine.js'
+import { validUnit } from './input.js'
 import { safeUrl } from './offers.js'
 const record = (x) => x && typeof x === 'object' && !Array.isArray(x)
 const check = (x, name) => {
@@ -6,7 +7,7 @@ const check = (x, name) => {
 }
 const sku = (id) =>
   typeof id === 'string' && /^(?:cpu|gpu|ram|ssd|hdd|psu|mb|case|monitor|cooler)-[a-z0-9]+(?:-x2)?$/.test(id)
-const amount = (n) => Number.isFinite(n) && n >= 0 && n <= 10000000
+const amount = (n) => Number.isFinite(n) && n >= 0 && n <= 10000000 && /^\d+(?:\.\d{1,2})?$/.test(String(n))
 function specs(v) {
   check(record(v), '需求')
   const clean = { ...initial }
@@ -82,7 +83,9 @@ export function readBackup(text) {
       '版本记录'
     )
     check(
-      Object.entries(b.prices).every(([cat, value]) => cats.includes(cat) && amount(value)),
+      Object.entries(b.prices).every(
+        ([cat, value]) => cats.includes(cat) && Number.isFinite(value) && validUnit(value, true)
+      ),
       '版本价格'
     )
     desk.builds.push({
@@ -99,7 +102,7 @@ export function readBackup(text) {
   desk.favorites = [...raw.favorites]
   for (const key of ['alerts', 'custom']) {
     for (const [id, v] of Object.entries(raw[key])) {
-      check(sku(id) && amount(v) && v > 0, '价格')
+      check(sku(id) && Number.isFinite(v) && validUnit(v), '价格')
       desk[key][id] = v
     }
   }
@@ -108,8 +111,8 @@ export function readBackup(text) {
     for (const r of rows) {
       check(
         record(r) &&
-          amount(r.price) &&
-          r.price > 0 &&
+          Number.isFinite(r.price) &&
+          validUnit(r.price) &&
           typeof r.channel === 'string' &&
           ['全新', '二手'].includes(r.condition),
         '报价行'
@@ -137,7 +140,11 @@ export function readBackup(text) {
       amount(raw.extra.total) &&
         amount(raw.extra.tax) &&
         record(raw.extra.cart) &&
-        Object.values(raw.extra.cart).every((x) => amount(x?.price) && typeof x.name === 'string'),
+        Object.values(raw.extra.cart).every(
+          (x) =>
+            (x?.price === '' || (Number.isFinite(x?.price) && validUnit(x.price, true))) &&
+            typeof x.name === 'string'
+        ),
       '外设预算'
     )
     desk.extra = raw.extra

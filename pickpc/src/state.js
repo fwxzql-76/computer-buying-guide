@@ -1,3 +1,4 @@
+import { validUnit } from './input.js'
 import { effectivePrices, localDate } from './offers.js'
 import { sheet } from './excel'
 import { reactive, ref, shallowRef, computed, watch, toRaw, markRaw } from 'vue'
@@ -138,7 +139,7 @@ export async function boot() {
     const d = await api('data')
     rev.value = d.rev
     data.value = markRaw(d)
-    Object.assign(history, d.history)
+    replaceObservations(d)
     Object.assign(desk, d.desk)
     if (desk.last) restore(desk.last)
     desk.extra ??= { total: o.budget, cart: {}, tax: 0 }
@@ -566,7 +567,14 @@ export function exportParts(fmt) {
   )
   canvas.toBlob((b) => download(b, '装机雷达配置.png', 'image/png'))
 }
+export function replaceObservations(doc) {
+  for (const key of Object.keys(observed)) if (!Object.hasOwn(doc.history, key)) delete observed[key]
+  // Keep raw observations downloadable for auditing, not for trend advice on disputed SKUs.
+  for (const [id, series] of Object.entries(doc.history))
+    observed[id] = doc.rules[id]?.priceHold ? [] : series
+}
 export async function fillHistory(id) {
+  if (byId.value[id]?.priceHold) return note('本型号需要复核，暂停趋势分析。')
   if (s.seriesBusy) return
   s.seriesBusy = true
   try {
@@ -587,7 +595,9 @@ export function gotoList(x) {
   go('parts')
 }
 export const daily = computed(() =>
-  catalog.value.filter((x) => x.price > 0 && !x.custom && x.prev > 0 && x.prev !== x.price && !x.used)
+  catalog.value.filter(
+    (x) => x.price > 0 && !x.custom && x.prev > 0 && x.prev !== x.price && !x.used && !x.priceHold && !x.jump
+  )
 )
 export function compareAdd(x) {
   if (s.compare.includes(x.id)) s.compare = s.compare.filter((t) => t !== x.id)
@@ -604,7 +614,7 @@ export function saveLocalPrice(id, price, key = null) {
     note('已恢复渠道参考价')
     return
   }
-  if (!Number.isFinite(+price) || +price <= 0 || +price > 1000000) return note('请输入有效金额')
+  if (!validUnit(price)) return note('单价需大于 0 且小于 100 万元，最多两位小数')
   if (key) desk.offerKeys[id] = key
   else delete desk.offerKeys[id]
   desk.custom[id] = Math.round(price * 100) / 100

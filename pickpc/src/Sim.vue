@@ -1,4 +1,5 @@
 <script setup>
+import { percent } from './input.js';
 import { ref, computed, watch } from 'vue';
 import {
   o,
@@ -40,6 +41,8 @@ import {
 import { profileLabels, metric, landmarks, verdict, opportunity, explainTrade } from './decision.js';
 const tabs = ['预算变化', '历史回放', '持有成本', '现在买还是等'];
 const exact = ref(false);
+const sliderMin = computed(() => Math.max(-6000, 500 - o.budget));
+const sliderMax = computed(() => Math.min(8000, 100000 - o.budget));
 const changed = computed(() => choose(front.value, cap.value, exact.value ? 2 : o.style));
 const point = computed(() => front.value.list.map((x) => [x.cost, round(x.u)]));
 const profile = computed(() => profileLabels[o.use]);
@@ -177,22 +180,20 @@ const waitFields = {
           <input
             aria-label="预算增量"
             type="range"
-            :min="Math.max(-6000, 500 - o.budget)"
-            :max="Math.min(8000, 100000 - o.budget)"
+            :min="sliderMin"
+            :max="sliderMax"
             step="100"
             v-model.number="s.sim"
             :style="{
-              '--fill':
-                ((s.sim - Math.max(-6000, 500 - o.budget)) / (8000 - Math.max(-6000, 500 - o.budget))) * 100 +
-                '%',
+              '--fill': percent(s.sim, sliderMin, sliderMax),
             }"
           />
           <label
             >自定义差额<input
               type="number"
               v-model.number="s.sim"
-              min="-90000"
-              max="90000"
+              :min="500 - o.budget"
+              :max="100000 - o.budget"
               @change="s.sim = Math.min(100000 - o.budget, Math.max(500 - o.budget, +s.sim))"
             />
             元</label

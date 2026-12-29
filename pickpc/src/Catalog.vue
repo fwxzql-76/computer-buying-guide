@@ -65,11 +65,11 @@ const list = computed(() =>
     .filter(
       (x) =>
         (!avail.value || x.price > 0) &&
-        (!cap.value || x.price <= +cap.value) &&
+        (!cap.value || (x.price > 0 && x.price <= +cap.value)) &&
         (!only.value || x.verified) &&
         (!type.value || x.brand === type.value) &&
         matchQuery(x, s.search) &&
-        (!market || !x.custom) &&
+        (!market || (!x.custom && x.channel > 0 && !x.ask && !x.priceHold && !x.used)) &&
         (!market ||
           !mstat.value ||
           (mstat.value === '低点'
@@ -83,7 +83,7 @@ const list = computed(() =>
     .sort(
       (a, b) =>
         ({
-          low: a.price - b.price,
+          low: (a.price || Infinity) - (b.price || Infinity),
           high: b.price - a.price,
           drop: delta(a) - delta(b),
           rise: delta(b) - delta(a),
@@ -91,12 +91,14 @@ const list = computed(() =>
         })[order.value]
     )
 );
-const delta = (x) => (x.prev && !x.custom ? x.price - x.prev : 0);
+const delta = (x) => (x.prev && !x.custom && !x.ask ? Math.round((x.price - x.prev) * 100) / 100 : 0);
 watch([type, order, cap, only, avail, mstat, () => s.search], () => (limit.value = batch.value));
 const brandScores = computed(() => {
   const rows = brandList.value
     .map((n) => {
-      let items = category.value.filter((x) => x.brand === n && !x.used && x.channel > 0 && !x.ask);
+      let items = category.value.filter(
+        (x) => x.brand === n && !x.used && !x.priceHold && x.channel > 0 && !x.ask
+      );
       const prices = items.map((x) => x.channel);
       return {
         name: n,
@@ -452,7 +454,8 @@ const family = computed(() =>
             <div>
               <b>{{ x.name }}</b>
               <p>
-                {{ x.brand }} · {{ x.verified ? '可查适配' : '报价条目' }} {{ x.used ? '· 含二手描述' : '' }}
+                {{ x.brand }} · {{ x.verified ? '可查适配' : '报价条目' }}
+                {{ x.used ? '· 拆封或成色待核' : x.jump ? '· 大幅变价待核' : '' }}
               </p>
             </div>
           </button>
@@ -469,16 +472,18 @@ const family = computed(() =>
             查看历史
           </button>
           <button class="tagprice" @click="see(x)">
-            <b>{{ x.price ? money(x.price) : '询价' }}</b><small
+            <b>{{ x.price ? money(x.price) : x.ask || '询价' }}</b><small
               :class="delta(x) > 0 ? 'rise' : delta(x) < 0 ? 'fall' : ''"
               >{{
-                x.custom
-                  ? '个人报价'
-                  : !x.prev || !x.price
-                    ? '暂无对比'
-                    : delta(x)
-                      ? (delta(x) > 0 ? '+' : '') + delta(x) + ' 元'
-                      : '持平'
+                x.priceHold
+                  ? '须复核'
+                  : x.custom
+                    ? '个人报价'
+                    : !x.prev || !x.price
+                      ? '暂无对比'
+                      : delta(x)
+                        ? (delta(x) > 0 ? '+' : '') + delta(x) + ' 元'
+                        : '持平'
               }}</small
             >
           </button>

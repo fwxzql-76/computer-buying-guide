@@ -1,4 +1,5 @@
 <script setup>
+import { readTextFile } from './input.js';
 import { computed, ref, watch } from 'vue';
 import { parts, own, desk, today, download, note, queue, flush, status } from './state';
 import { names, money } from './engine';
@@ -24,7 +25,7 @@ async function read(e) {
   if (!f) return;
   try {
     if (f.size > 400000) throw Error('请使用 400 KB 内的 CSV 文件。');
-    rows.value = parseSeller(await f.text(), active.value);
+    rows.value = parseSeller(await readTextFile(f), active.value);
   } catch (e) {
     error.value = e.message;
   } finally {

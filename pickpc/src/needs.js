@@ -2,10 +2,16 @@
 const digits = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
 const units = { 十: 10, 百: 100, 千: 1000, 万: 10000, k: 1000, w: 10000 }
 export function yuan(value) {
-  const raw = value
+  const raw = String(value)
     .toLowerCase()
     .replace(/\s|,/g, '')
     .replace(/[零〇一二两三四五六七八九]/g, (d) => digits[d])
+    .replace('点', '.')
+    .replace(
+      /(^|万)([1-9]?)十([0-9]?)(?=[万千百]|$)/g,
+      (_, prefix, n, d) => prefix + (10 * Number(n || 1) + Number(d || 0))
+    )
+    .replace(/(^|万)十/, (_, prefix) => prefix + '1十')
   let subtotal = 0,
     total = 0,
     last = 1
@@ -27,19 +33,48 @@ export function yuan(value) {
   return Math.round(total + subtotal)
 }
 const token =
-  '(?:[0-9零〇一二两三四五六七八九]+(?:[.点]\\d+)?(?:\\s*[十百千万kw](?:[零〇一二两三四五六七八九0-9]+[千百十]?)*)?)'
+  '[0-9零〇一二两三四五六七八九十百千万]+(?:[.点][0-9零〇一二两三四五六七八九]+)?(?:\\s*[千万kw])?'
+const movement =
+  /(?:再|还可以|还能|能不能)?((?<!最)多花|多出|增加|加价|加上|添上|添|加|补|凑|攒|提高|拔高|拉高|少花|减少|降低|省下?|减掉|减|砍掉|砍|缩减|缩|扣除|扣|压低|降)\s*(?:点|个|预算|费用|成本|大约|大概|约|人民币|[¥￥]|\s){0,6}$/
+const hardwareUnit =
+  /^\s*(?:帧|p\b|hz|fps|gb?|tb?|ti|xt|屏|分辨率|显示器|核|瓦|寸|w\b|根|条|块(?:硬盘|固态)|张|个|%|倍|级|档)/
+function normalized(text) {
+  return text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/(?<=\d),(?=\d{3}(?:[^\d]|$))/g, '')
+}
+function deltaFor(prefix, number, suffix) {
+  const action = prefix.match(movement)
+  if (
+    !action ||
+    hardwareUnit.test(suffix) ||
+    /^\s*(?:元)?(?:内存|显卡|处理器|硬盘)/.test(suffix) ||
+    /^\d{3,}w$/.test(number) ||
+    (/^(?:5060|5070|5080|5090|4060|4070|4080|4090)$/.test(number) && !/^\s*(元|块)/.test(suffix))
+  )
+    return 0
+  const n = yuan(number)
+  if (!Number.isFinite(n) || n <= 0 || (n < 10 && !/^\s*(元|块)/.test(suffix))) return 0
+  return (/少|减|降|省|砍|缩|扣|压/.test(action[1]) ? -1 : 1) * n
+}
+export function budgetChanges(text) {
+  const raw = normalized(text)
+  return [...raw.matchAll(new RegExp(token, 'g'))]
+    .map((m) => deltaFor(raw.slice(0, m.index), m[0], raw.slice(m.index + m[0].length)))
+    .filter(Boolean)
+}
 const priceLabel =
   /(?:预算|限价|总价|控制在|最多花|不超过|不高于|不多于|准备花|计划花|^大概|^大约|^花|上限|[¥￥])(?:大约|不超过|最多|大概|差不多|只有|是|为|约|在|有|控制在|不高于|[:：\s]){0,8}$/
 export function findMoney(text) {
   const candidates = []
-  const raw = text
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/(?<=\d),(?=\d{3}(?:[^\d]|$))/g, '')
+  const raw = normalized(text)
   for (const m of raw.matchAll(new RegExp(token, 'g'))) {
     const prefix = raw.slice(0, m.index),
       suffix = raw.slice(m.index + m[0].length)
-    const labelled = priceLabel.test(prefix)
+    if (deltaFor(prefix, m[0], suffix)) continue
+    const labelled =
+      priceLabel.test(prefix) || /(?:加|涨|提高|升|提升|降|砍|减|调|改|压|补|凑|攒)到\s*$/.test(prefix)
     const explicit = /^\s*(?:元|块|rmb|人民币|左右|上下|以内|预算)/.test(suffix)
     const hasUnit = /[百千万kw]/.test(m[0])
     const n = yuan(m[0].replace('点', '.'))

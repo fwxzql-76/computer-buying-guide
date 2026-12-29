@@ -2623,7 +2623,9 @@
   "gb": 2000,
   "sata": true,
   "ref": "https://diannaobaojia.com/p/hdd-11eda527bf.html",
-  "evidence": "渠道品名与规格"
+  "evidence": "渠道品名与规格",
+  "auto": false,
+  "priceHold": "不同来源标价差异较大，另一页未提供有效报价日期。建议复核批次、保修和实际到手价。"
  },
  "cooler-d12357a0b4": {
   "sourceName": "华硕 PROART LC 360",

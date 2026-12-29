@@ -1,0 +1,120 @@
+{
+  "provider": "https://diannaobaojia.com/api.php",
+  "updated": "2026-12-29 11:02:50",
+  "fields": [
+    "cat",
+    "name",
+    "price",
+    "brand",
+    "spec",
+    "prev",
+    "id",
+    "ask",
+    "note"
+  ],
+  "categories": {
+    "cpu": {
+      "total": 115,
+      "priced": 115,
+      "unavailable": 0,
+      "low": 15,
+      "high": 5250,
+      "sha256": "bd7ca87e415c5482bdc1ca81f3afadd0e57670c417f683002eb6e4696f4c5707"
+    },
+    "gpu": {
+      "total": 273,
+      "priced": 272,
+      "unavailable": 1,
+      "low": 105,
+      "high": 42600,
+      "sha256": "de0e81d7717e928f117ebd31992a8bbe6bb162a036801a258a7f64b42e770119"
+    },
+    "mb": {
+      "total": 322,
+      "priced": 319,
+      "unavailable": 3,
+      "low": 145,
+      "high": 7700,
+      "sha256": "591c3acbdd9f6939bde408c83fddd72cffe2f2b75daff7f60c7221d1951ba812"
+    },
+    "ram": {
+      "total": 100,
+      "priced": 100,
+      "unavailable": 0,
+      "low": 60,
+      "high": 22020,
+      "sha256": "de2fe26e71b90b64c64549e9b32e5b70d3be33545f61173c90cf5827031a99c2"
+    },
+    "ssd": {
+      "total": 169,
+      "priced": 147,
+      "unavailable": 22,
+      "low": 90,
+      "high": 9010,
+      "sha256": "f6f08c3e883f791d578bbf208b79e277d065a9ed2f29417e536ad13eeeb29389"
+    },
+    "psu": {
+      "total": 146,
+      "priced": 146,
+      "unavailable": 0,
+      "low": 39,
+      "high": 5500,
+      "sha256": "8bfa218e40508664b33901aeb1ab356eab6acd443afe301d944eedb1053e741d"
+    },
+    "cooler": {
+      "total": 177,
+      "priced": 177,
+      "unavailable": 0,
+      "low": 17,
+      "high": 2550,
+      "sha256": "933150a06233ff4dd470ca72fe0819ced3443cc9b60ad2260fec818ee50c9877"
+    },
+    "case": {
+      "total": 87,
+      "priced": 87,
+      "unavailable": 0,
+      "low": 39,
+      "high": 2550,
+      "sha256": "4c8270c497687775a52194920727493c1d137bd73630360ba3cfde87e2995aac"
+    },
+    "hdd": {
+      "total": 34,
+      "priced": 31,
+      "unavailable": 3,
+      "low": 370,
+      "high": 6260,
+      "sha256": "0ae74de1a56d41f8a8c90b7bfad3a604fd479403bde405d2ef09f4fc195a6ccb"
+    },
+    "monitor": {
+      "total": 210,
+      "priced": 210,
+      "unavailable": 0,
+      "low": 235,
+      "high": 8800,
+      "sha256": "43f7d69fb814a30a8f48441a2488b76ab01a309b24ad1c129cd6ad8a9d4724a2"
+    }
+  },
+  "secondary": {
+    "priced": 85,
+    "linkedProducts": 57,
+    "types": {
+      "package": 38,
+      "model": 31,
+      "example": 16,
+      "review": 1
+    },
+    "sha256": "36eb761270134ffaeef83d76ef81ab2712f1418f6d96cf0d5d19fc9c92ff5fef"
+  },
+  "archive": {
+    "products": 295,
+    "points": 8707,
+    "sha256": "9d707c63ae2a47ab43fdc72143055b18fd8e0acdf504b535df7883e5ce76d384"
+  },
+  "checkedAt": "2026-12-29T23:34:02+08:00",
+  "firstHistoryCheck": "2026-12-29T21:10:09+08:00",
+  "lastHistoryCheck": "2026-12-29T23:55:06+08:00",
+  "origins": {
+    "item": 182,
+    "same-day-item-cache": 113
+  }
+}

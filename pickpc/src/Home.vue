@@ -1,4 +1,5 @@
 <script setup>
+import { percent } from './input.js';
 import GuideMode from './GuideMode.vue';
 import NeedsPreview from './NeedsPreview.vue';
 import { computed, ref, watch } from 'vue';
@@ -165,7 +166,7 @@ const hotspots = [
               o.budget = +$event.target.value;
               s.explicitBudget = true;
             "
-            :style="{ '--fill': Math.min(100, Math.max(0, (o.budget - 2000) / 230)) + '%' }"
+            :style="{ '--fill': percent(o.budget, 2000, 25000) }"
           />
           <div class="scale"><span>¥2,000</span><span>¥25,000</span></div>
           <form class="wish" @submit.prevent="start">

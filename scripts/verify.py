@@ -104,6 +104,7 @@ def main():
     opts = p.parse_args()
     validate_paths(paths())
     run("node", "pickpc/snapshot.mjs", "--check")
+    run(PY, "-B", "-X", "utf8", "pickpc/scripts/verify_prices.py")
     if opts.files_only:
         return
     if not NPM:

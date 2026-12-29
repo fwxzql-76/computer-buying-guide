@@ -18,6 +18,7 @@ import {
 import { money } from './engine';
 import {
   platforms,
+  retailQuery,
   packages,
   stockStates,
   sellerKinds,
@@ -43,7 +44,7 @@ const value = computed(() => {
     return null;
   }
 });
-const term = computed(() => encodeURIComponent(props.item.brand + ' ' + props.item.name));
+const term = computed(() => encodeURIComponent(retailQuery(props.item)));
 function add() {
   error.value = '';
   try {

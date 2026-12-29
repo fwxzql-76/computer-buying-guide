@@ -80,7 +80,7 @@ const table = [
   ...cats.map((k) => '| ' + names[k] + ' | ' + count(products.filter((x) => x.cat === k)).join(' | ') + ' |'),
   '| 合计 | ' + total.join(' | ') + ' |',
   '',
-  '有价指价格为正且未标记询价。[选配规则](../pickpc/data/rules.json)需要商品编号和原名同时匹配。自动筛选还要排除仅支持手选、二手或无价的型号，再按预算、用途、锁定和复用条件组合。',
+  '有价指价格为正且未标记询价。[选配规则](../pickpc/data/rules.json)需要商品编号和原名同时匹配。自动筛选还要排除仅支持手选、标注拆封或二手、异常变价以及无价的型号，再按预算、用途、锁定和复用条件组合。',
   '',
   '[历史存档](../pickpc/data/history.json)覆盖 ' +
     archived +
@@ -88,7 +88,9 @@ const table = [
     multiple +
     ' 款至少有两个观测日。观测点只计入存档内的记录，不重复计算[当期报价](../pickpc/data/quotes.json)。',
   '',
-  '本表不包含本机后续同步、个人报价、外设预算样本或模拟行情。更新仓库数据后在根目录运行 `node pickpc/snapshot.mjs` 重建首页统计与本表。运行 `node pickpc/snapshot.mjs --check` 可离线检查两者是否与快照一致。',
+  '可用 [离线核对脚本](../pickpc/scripts/verify_prices.py) 检查[分类与历史摘要](../pickpc/data/receipt.json)。[独立参考](../pickpc/data/crosscheck.json)按来源分栏。名称、包装、更新日、税费和起订量均需匹配，不能据此拼出全网最低价。',
+  '',
+  '本表不包含本机后续同步、个人报价、外设自填金额、独立参考样本或模拟行情。更新仓库数据后在根目录运行 `node pickpc/snapshot.mjs` 重建首页统计与本表。运行 `node pickpc/snapshot.mjs --check` 可离线检查两者是否与快照一致。',
   '',
 ].join('\n')
 

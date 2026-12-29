@@ -38,6 +38,34 @@ export function importReport(raw) {
 
 export const sampleReport =
   '处理器 Intel Core i5-12400F\n主板 华硕 PRIME H610M-K D4\n显卡 NVIDIA GeForce RTX 3050 6GB\n内存 DDR4 16GB\n硬盘 金士顿 NV3 1T NVME\n电源 长城 华夏650HC\n机箱 华硕 A21白色'
+// Keep revision, radio and DDR suffixes. Strip only recognized vendor/series or port descriptions.
+const makers = [
+  ['华硕', /华硕|asustek(?: computer inc\.?)?|asus/i],
+  ['微星', /微星|micro-star international|msi/i],
+  ['技嘉', /技嘉|gigabyte(?: technology co\.?,? ltd\.?)?/i],
+  ['华擎', /华擎|asrock/i],
+  ['映泰', /映泰|biostar/i],
+  ['影驰', /影驰|galax/i],
+]
+function boardIdentity(name, brand = '') {
+  const maker = makers.find(([, pattern]) => pattern.test(name)) || makers.find(([label]) => label === brand)
+  const short = name
+    .normalize('NFKC')
+    .replace(maker?.[1] || /$^/, '')
+    .replace(/^\s*prime\s*/i, '')
+    .replace(/[(\s](VGA|HDMI|DP\+|\d\*HDMI).*$/i, '')
+    .replace(/DDR([45])/gi, 'D$1')
+  return [maker?.[0] || brand, clean(short)]
+}
+function sameBoard(item, x) {
+  const [maker, a] = boardIdentity(item.name)
+  const [vendor, b] = boardIdentity(x.name, x.brand)
+  return (!maker || !vendor || maker === vendor) && a.length >= 6 && a === b
+}
+function processorModel(name) {
+  const s = clean(name.replace(/\(R\)|\(TM\)/gi, ''))
+  return s.match(/(?:[ir][3579]\d{4,5}|ultra[579]\d{3})/)?.[0]
+}
 // A driver can identify a GPU chip, but cannot certify its board dimensions.
 export function possibleMatches(item, items) {
   const code = clean(item.name.replace(/\(R\)|\(TM\)/gi, '')).replace(/gb/g, 'g')
@@ -45,6 +73,7 @@ export function possibleMatches(item, items) {
     .flatMap((x) => {
       if (!x.verified || !(x.cat === item.cat || (item.cat === 'disk' && ['ssd', 'hdd'].includes(x.cat))))
         return []
+      if (x.cat === 'mb') return sameBoard(item, x) ? [{ x, score: 4 }] : []
       const title = clean(x.name).replace(/gb/g, 'g')
       const cpu = x.cat === 'cpu' ? clean(x.code) : ''
       const chip = x.cat === 'gpu' ? clean(x.chip) : ''
@@ -57,9 +86,7 @@ export function possibleMatches(item, items) {
       const graphics = chip && new RegExp(chip + '(?!ti|super|xt|[0-9]{4})').test(code)
       const ram =
         x.cat === 'ram' && item.capacity === x.capacity && !x.kit && item.spec?.includes('DDR' + x.ddr)
-      const board =
-        x.cat === 'mb' && code.length >= 6 && title.includes(code.replace(/asus|msi|gigabyte/, ''))
-      const score = specific ? 4 : processor ? 3 : board ? 2 : graphics || ram ? 1 : 0
+      const score = x.cat === 'cpu' ? (processor ? 3 : 0) : specific ? 4 : graphics || ram ? 1 : 0
       return !score ? [] : [{ x, score }]
     })
     .sort((a, b) => b.score - a.score || a.x.price - b.x.price)
@@ -86,7 +113,13 @@ export function comparison(item, x) {
         ? '核心相符，显存和板卡待核'
         : '显卡核心可能不同'
   }
-  if (item.cat === 'cpu' && x.code)
-    return possibleMatches(item, [x]).length ? '处理器型号相符' : '需核对处理器后缀'
+  if (item.cat === 'cpu' && x.code) {
+    if (possibleMatches(item, [x]).length) return '处理器型号相符'
+    const from = processorModel(item.name),
+      to = processorModel(x.code)
+    if (!from || !to) return '需核对处理器具体型号'
+    return from === to ? '需核对处理器后缀' : '处理器型号不同'
+  }
+  if (item.cat === 'mb' && possibleMatches(item, [x]).length) return '主板型号相近，需核对版本'
   return possibleMatches(item, [x]).length ? '有相近型号，需核对' : '手动核对具体版本'
 }

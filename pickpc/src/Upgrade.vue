@@ -1,4 +1,5 @@
 <script setup>
+import { percent } from './input.js';
 import { computed, ref } from 'vue';
 import {
   s,
@@ -171,7 +172,16 @@ function sample() {
               @change="cash = Math.max(0, Math.min(100000, +cash))"
           /></label>
         </div>
-        <input type="range" min="500" max="18000" step="100" v-model.number="cash" class="gapTop" />
+        <input
+          type="range"
+          aria-label="调整升级预算"
+          min="0"
+          max="18000"
+          step="100"
+          :style="{ '--fill': percent(cash, 0, 18000) }"
+          v-model.number="cash"
+          class="gapTop"
+        />
         <div class="row pills gapTop">
           <button v-for="(m, i) in scenes" @click="o.use = i" :class="{ active: o.use === i }">
             {{ m }}

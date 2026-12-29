@@ -12,7 +12,8 @@ import {
   forecast,
   money,
 } from './engine.js'
-import { describeNeeds, yuan, profiles } from './needs.js'
+import { alternatives } from './replacement.js'
+import { describeNeeds, budgetChanges, profiles } from './needs.js'
 import { verdict, explainTrade, opportunity } from './decision.js'
 
 export const tools = {
@@ -37,32 +38,33 @@ const categories = [
 export function planQuestion(q, answer = null) {
   const changes = parseWish(q)
   if (changes.unsupported) return { problem: changes.unsupported }
-  const shifted = q.match(
-    /(多花|增加|再加|加价|加|少花|减少|降低|省下?|减)\s*(?:预算)?\s*(\d+(?:\.\d+)?[千k万]?|[零一二两三四五六七八九十百千万]+)/i
-  )
-  const delta = shifted ? yuan(shifted[2]) * (/少|减|降|省/.test(shifted[1]) ? -1 : 1) : 0
+  const amounts = budgetChanges(q)
+  if (amounts.length > 1) return { problem: '发现多个预算变化额，请一次只说一个，比如「再添两千」。' }
+  const delta = amounts[0] || 0
   const build =
-    /装一|选一|配一|帮我配|预算|组一|搭配一|组装|改成|改为|按.*配/.test(q) || changes.budget != null
-  const replace = /换|平替|替代/.test(q)
+    /想买|想要|装一|选一|配一|帮我配|预算|组一|搭配一|组装|改成|改为|按.*配/.test(q) || changes.budget != null
+  const better = /更好|更强|升级(?!旧(?:电脑|机)|空间)|高一档|性能(?:更)?高|更快|更大|强一点|提一档/.test(q)
+  const less = /便宜|省钱|平替|降级|降一档|便宜点|低一档|省点钱/.test(q)
+  const direction = better ? 'upgrade' : less ? 'cheaper' : 'same'
+  const replace =
+    /换|平替|替代|同核心/.test(q) || better || /降级|降一档/.test(q) || (less && /找|推荐|选一/.test(q))
   const price = /价格|贵|低点|低价|便宜|走势|行情|跌|涨价|值不值得等|买入|现在买/.test(q)
   const fit =
     /体检|电源|供电|功耗|兼容|带得动|能装上|搭不搭配|装得下|能装下|冲突|插槽|有问题|够用吗|核对/.test(q)
   const calls = []
   const explicit = categories.find(([, pattern]) => pattern.test(q))?.[0]
   const category = explicit || (Object.hasOwn(names, answer?.category) ? answer.category : 'gpu')
-  // A budget increase cannot silently redefine the base budget.
-  if (shifted && Math.abs(delta) === changes.budget && !/预算\s*\d/.test(q)) delete changes.budget
   if (replace && /显卡|[na]\s*卡|rtx/i.test(q) && changes.vram == null) {
     const amount = q.match(/(?:[na]\s*卡|显卡)\s*(8|12|16|24|32)\s*g/i)
     if (amount) changes.vram = +amount[1]
   }
   if (
     (build && changes.budget != null) ||
-    (!replace && /改成|改为|帮我配|装一|选一|搭配一|组装/.test(q) && Object.keys(changes).length)
+    (!replace && /想买|想要|改成|改为|帮我配|装一|选一|搭配一|组装/.test(q) && Object.keys(changes).length)
   )
     calls.push('solve_build')
-  if (replace) calls.push('find_alternatives')
-  if (shifted && delta) calls.push('compare_budget')
+  if (replace && (!delta || explicit)) calls.push('find_alternatives')
+  if (delta) calls.push('compare_budget')
   if (price) calls.push('query_price_trend')
   if (fit) calls.push('check_conflicts')
   if (!calls.length && /给我配|想装|帮我配|组装|配一台/.test(q)) calls.push('solve_build')
@@ -74,9 +76,9 @@ export function planQuestion(q, answer = null) {
     // Keep program-recognized numeric constraints. No amount or SKU may come from a model guess.
     for (const [key, re] of Object.entries({
       wifi: /无线|wifi|蓝牙/i,
-      monitor: /屏幕|显示器/,
+      monitor: /屏幕|显示器|仅主机|只要主机/,
       quiet: /噪|静音|安静/,
-      white: /白色/,
+      white: /白色|全白|纯白/,
       rt: /光追/,
       cuda: /cuda/i,
     })) {
@@ -84,7 +86,18 @@ export function planQuestion(q, answer = null) {
         changes[key] = answer.constraints[key]
     }
   }
-  return { calls: calls.slice(0, 3), category, changes, delta, recognized, build }
+  return {
+    calls: calls.slice(0, 3),
+    category,
+    changes,
+    delta,
+    recognized,
+    build,
+    direction,
+    cheaper: less,
+    near: /平替/.test(q),
+    sameCore: /同核心|同芯片/.test(q),
+  }
 }
 
 export function clarification(plan, current = {}) {
@@ -219,39 +232,55 @@ export function evaluate(plan, ctx) {
         lines.push('请先选好或解锁' + names[k] + '，我会保留其他配件。')
         continue
       }
-      const sameCore = k === 'gpu' && !(plan.changes.gpuBrand || plan.changes.modelGPU || plan.changes.vram)
-      const other = items
-        .filter(
-          (x) =>
-            x.cat === k &&
-            (!x.workstation || (prefs.use === 3 && prefs.proGPU)) &&
-            x.id !== had.id &&
-            x.verified &&
-            x.auto !== false &&
-            x.price > 0 &&
-            !x.used &&
-            (!sameCore || x.code === had.code)
-        )
-        .filter((x) => !conflicts({ ...parts, [k]: x }, prefs).errors.length)
-        .sort((a, b) => a.price - b.price)[0]
-      record(tool, '仅比较当前配件可兼容的已知型号', [had.id, other?.id])
+      const candidate = alternatives({ items, parts, own, locks, prefs, plan })[0]
+      const other = candidate?.item
+      record(
+        tool,
+        plan.direction === 'upgrade'
+          ? '只比较兼容且主指标提高的型号'
+          : plan.cheaper
+            ? '只比较符合条件的低价型号'
+            : '保留其他配件与已设置条件',
+        [had.id, other?.id]
+      )
       if (!other) {
-        lines.push('没有核对到合适的替换型号，未改清单。')
+        lines.push(
+          plan.direction === 'upgrade'
+            ? '当前没有能证明升级且满足条件的' +
+                names[k] +
+                '。可检查锁定的型号、散热和供电，或调整其他配件。原清单未变。'
+            : '没有核对到合适的替换型号，未改清单。'
+        )
         continue
       }
-      const change = other.price - had.price
+      const change = Math.round((other.price - had.price) * 100) / 100
+      const { total, before, after, label } = candidate
       parts = { ...parts, [k]: other }
-      const total = cost(parts, own)
       lines.push(
-        '换成 ' +
+        had.title +
+          ' → ' +
           other.title +
           '，' +
-          (change >= 0 ? '多花 ' : '节省 ') +
-          money(Math.abs(change)) +
+          (change === 0 ? '同价' : (change > 0 ? '多花 ' : '节省 ') + money(Math.abs(change))) +
           '，整机 ' +
           money(total) +
           '。'
       )
+      if (before && after) {
+        lines.push(
+          label +
+            ' ' +
+            before +
+            ' → ' +
+            after +
+            '。' +
+            (after < before ? '价格更低，但这项指标也会下降。' : '')
+        )
+        if (k === 'cpu' && (!other.benchCPU || !had.benchCPU))
+          lines.push('含分档估计，差距较小时建议保留原件。')
+        else if (plan.direction === 'upgrade' && (after - before) / before < 0.05)
+          lines.push('参考差距不足 5%，仅为这一项提升换件意义不大。')
+      }
       if (total > prefs.budget) {
         lines.push('超过预算 ' + money(total - prefs.budget) + '，仅供比较。')
       } else if (!changes) replaceId = other.id

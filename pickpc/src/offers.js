@@ -1,3 +1,16 @@
+import { validUnit } from './input.js'
+export function retailQuery(item) {
+  const base = String(item.sourceName || item.name || '')
+    .replace(/\s*×\s*2\s*条[（(]64\s*GB[）)]$/i, '')
+    .trim()
+  const brand = item.brand === '未标品牌' ? '' : String(item.brand || '').trim()
+  const normalized = (s) =>
+    s
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\s\-]/g, '')
+  return normalized(base).includes(normalized(brand)) ? base : brand + ' ' + base
+}
 export const platforms = ['京东', '淘宝', '天猫', '拼多多', '闲鱼', '品牌官网', '线下', '其他']
 export const packages = ['未说明', '盒装', '散片', '工包', '拆机', '翻新']
 export const stockStates = ['待确认', '有货', '缺货']
@@ -93,13 +106,15 @@ export function offerState(x, today = localDate()) {
   return x.condition === '二手' ? '二手' : '可试算'
 }
 export function eligible(x, today) {
-  return x?.condition === '全新' && x.price > 0 && offerState(x, today) === '可试算'
+  return x?.condition === '全新' && validUnit(x.price) && offerState(x, today) === '可试算'
 }
 export function effectivePrices(desk, today) {
-  const result = { ...desk.custom }
+  const result = Object.fromEntries(
+    Object.entries(desk.custom).filter(([, v]) => Number.isFinite(v) && validUnit(v))
+  )
   for (const [id, key] of Object.entries(desk.offerKeys || {})) {
     const record = latestOffers(desk.stores?.[id] || []).find((t) => t.key === key)
-    if (!eligible(record, today)) delete result[id]
+    if (!eligible(record, today) || record.price !== result[id]) delete result[id]
   }
   return result
 }
