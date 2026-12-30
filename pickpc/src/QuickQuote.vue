@@ -51,7 +51,7 @@ async function read(e) {
 <template>
   <details class="fastQuote">
     <summary>粘贴商品链接、报价文字或截图</summary>
-    <p>只识别粘贴内容，不访问链接。先遮住订单号、地址和账号。</p>
+    <p>此处只解析粘贴内容，查京东链接请用上方“查链接”。先遮住订单号、地址和账号。</p>
     <textarea
       aria-label="粘贴商品与报价"
       v-model="text"

@@ -46,12 +46,12 @@ import {
   trend,
   rates,
 } from './engine';
-const market = s.page === 'market',
+const market = ref(s.page === 'market'),
   rank = s.page === 'rank',
   brands = s.page === 'brands';
-if ((market || rank) && !['gpu', 'cpu'].includes(s.cat)) s.cat = 'gpu';
+if (rank && !['gpu', 'cpu'].includes(s.cat)) s.cat = 'gpu';
 const type = ref(''),
-  order = ref(market ? 'drop' : 'normal'),
+  order = ref(market.value ? 'drop' : 'normal'),
   limit = ref(batch.value),
   cap = ref(''),
   only = ref(false),
@@ -74,10 +74,10 @@ const list = computed(() =>
         (!only.value || x.verified) &&
         (!type.value || x.brand === type.value) &&
         matchQuery(x, s.search) &&
-        (!market ||
-          range === 'review' ||
+        (!market.value ||
+          range.value === 'review' ||
           (!x.custom && x.channel > 0 && !x.ask && !x.priceHold && !x.used && !x.bulk && !x.jump)) &&
-        (!market ||
+        (!market.value ||
           !mstat.value ||
           (mstat.value === '低点'
             ? history[x.id]?.length >= 7 &&
@@ -146,6 +146,12 @@ const currentBrand = computed(
   () => brandScores.value.find((x) => x.name === chosenBrand.value) || brandScores.value[0]
 );
 const highlights = computed(() => seriesList(currentBrand.value?.items || []));
+function toggleMarket() {
+  market.value = !market.value;
+  order.value = market.value ? 'drop' : 'normal';
+  mstat.value = '';
+  limit.value = batch.value;
+}
 function categoryChange(k) {
   s.cat = k;
   s.search = '';
@@ -202,7 +208,7 @@ const family = computed(() =>
   <div class="max page">
     <div class="pagehead row">
       <div>
-        <h1>{{ market ? '价格行情' : rank ? '性能天梯' : brands ? '品牌研究室' : '硬件库' }}</h1>
+        <h1>硬件库</h1>
         <p>
           {{
             market
@@ -219,17 +225,15 @@ const family = computed(() =>
         <button
           v-for="[key, n] in [
             ['parts', '配件'],
-            ['market', '行情'],
+
             ['rank', '天梯'],
             ['brands', '品牌'],
-            ['lab', '游戏实测'],
-            ['extra', '外设'],
           ]"
           @click="
             s.search = '';
             go(key);
           "
-          :class="{ active: s.page === key }"
+          :class="{ active: s.page === key || (key === 'parts' && market) }"
         >
           {{ n }}
         </button>
@@ -255,7 +259,9 @@ const family = computed(() =>
         class="text"
       >
         第二份报价 <ChevronRight /></button
-      ><button class="text push" @click="s.panel = 'source'">查看口径</button>
+      ><button class="text push" v-if="!rank && !brands" @click="toggleMarket" :aria-pressed="market">
+        {{ market ? '返回全部配件' : '查看本类涨跌' }}
+      </button>
     </div>
     <template v-if="brands">
       <div class="grid2 alignStart">

@@ -684,7 +684,7 @@ function apply(m) {
               go('radar');
             "
           >
-            <Activity />去雷达比价
+            <Activity />查实时价
           </button>
           <h3>渠道价格走势</h3>
           <div class="pills row push">

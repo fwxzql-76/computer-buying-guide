@@ -125,6 +125,7 @@ def main():
             shutil.copytree(app / name, site / name)
         for name in (
             "server.py",
+            "live_prices.py",
             "runner.py",
             "childjob.py",
             "sources.py",

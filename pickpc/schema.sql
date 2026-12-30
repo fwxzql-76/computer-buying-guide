@@ -22,3 +22,16 @@ CREATE TABLE IF NOT EXISTS retail_observation(
     PRIMARY KEY(desk_id,sku,ordinal)
 );
 CREATE INDEX IF NOT EXISTS retail_observed ON retail_observation(desk_id,sku,platform,shop,observed_at);
+
+-- Public list prices only. Never mix with owner-entered receipts or channel history.
+CREATE TABLE IF NOT EXISTS public_quote (
+    source TEXT NOT NULL CHECK(source IN ('jd','supplier')),
+    product TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    title TEXT NOT NULL,
+    observed_at TEXT NOT NULL,
+    quoted_at TEXT,
+    price_fen INTEGER NOT NULL CHECK(price_fen>0),
+    PRIMARY KEY(source,product,sku,title,observed_at)
+);
+CREATE INDEX IF NOT EXISTS public_quote_time ON public_quote(observed_at);

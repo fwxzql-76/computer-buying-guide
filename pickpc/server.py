@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import hardware
+import live_prices
 import planner
 import price_quality as quality
 import retail
@@ -56,6 +57,8 @@ def version_id():
         digest.update(b"offline")
     if os.environ.get("PICKPC_AUTO_SYNC", "1").strip().lower() in ("0", "false", "off"):
         digest.update(b"manual")
+    if os.getenv("PICKPC_LIVE_QUOTES") == "0":
+        digest.update(b"local-only")
     return digest.hexdigest()[:18]
 
 
@@ -188,6 +191,7 @@ def index():
         return {
             **catalog,
             "sync": state_view(),
+            "liveDisabled": OFFLINE or os.getenv("PICKPC_LIVE_QUOTES") == "0",
             "rules": rules,
             "audit": audit,
             "history": {k: sorted(v.items()) for k, v in history.items()},
@@ -792,6 +796,24 @@ class Page(BaseHTTPRequestHandler):
             if self.path == "/api/close":
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return self.send_data({"ok": True})
+            if self.path == "/api/live-prices":
+                with book_lock:
+                    current, batch = ids, catalog["date"]
+                result = live_prices.query(
+                    b,
+                    current,
+                    batch,
+                    offline=OFFLINE or os.getenv("PICKPC_LIVE_QUOTES") == "0",
+                    container=CONTAINER,
+                )
+                if not b.get("url") and not CONTAINER and ("jd" in result or "supplier" in result):
+                    try:
+                        with db() as conn:
+                            live_prices.remember_public(conn, result)
+                            live_prices.restore_public(conn, result)
+                    except sqlite3.Error:
+                        result["recordWarning"] = "本次记录未能保存"
+                return self.send_data(result)
             if self.path == "/api/save":
                 return self.send_data(save(b))
             if self.path == "/api/history":

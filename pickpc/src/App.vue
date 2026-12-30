@@ -18,6 +18,11 @@ import Drawers from './Drawers.vue';
 import Saved from './Saved.vue';
 import Learn from './Learn.vue';
 const nav = sections.slice(0, 3).map((g) => [Object.keys(g.links)[0], g.label]);
+function openSection(id) {
+  if (id === 'radar') s.sandbox = false;
+  if (id === 'sim') s.simTab = '预算变化';
+  go(id);
+}
 const tasks = {
   home: '输入预算和用途',
   auto: '按需求推荐整套主机',
@@ -112,12 +117,9 @@ onMounted(() => {
           :title="tasks[id]"
           :aria-current="active === id ? 'page' : undefined"
           :class="{ on: active === id }"
-          @click.prevent="go(id)"
-          >{{ title }}</a><a class="smallNav" href="#learn" @click.prevent="go('learn')">选购指南</a>
-        <a class="smallNav" href="#device" @click.prevent="go('device')">我的电脑</a>
-        <a class="smallNav" href="#upgrade" @click.prevent="go('upgrade')">旧机升级</a>
-        <a class="smallNav" href="#parts" @click.prevent="go('parts')">硬件库</a
-        ><a class="smallNav" href="#check" @click.prevent="go('check')">配置体检</a>
+          @click.prevent="openSection(id)"
+          >{{ title }}</a
+        >
         <GuideMode v-if="s.open" class="smallNav navMode" />
       </nav>
       <div class="tools">

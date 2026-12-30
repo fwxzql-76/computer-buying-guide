@@ -55,6 +55,14 @@ const value = computed(() => {
   }
 });
 const term = computed(() => encodeURIComponent(retailQuery(props.item)));
+function fillLive(row) {
+  form.value = { ...newOffer(), channel: row.channel, base: row.price, link: row.link };
+  error.value = '';
+  document.querySelector('.myOffers')?.scrollIntoView({ block: 'center' });
+  document.querySelector('.myOffers .priceEntry input')?.focus({ preventScroll: true });
+  note('已填入京东标价，核实成色和费用后再保存。');
+}
+defineExpose({ fillLive });
 function add() {
   error.value = '';
   try {

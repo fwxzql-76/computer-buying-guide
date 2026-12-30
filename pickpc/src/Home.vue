@@ -30,7 +30,7 @@ import {
 import { money, scenes, parseWish, trend, choose, round, names } from './engine';
 const RigPreview = defineAsyncComponent(() => import('./Rig.vue'));
 const live = ref(false);
-const expanded = ref(false);
+
 function noWebGL() {
   live.value = false;
   note('当前环境无法显示 3D，已恢复主机示意图。');
@@ -60,12 +60,6 @@ function begin() {
   document.querySelector('.intro .wish input')?.focus();
 }
 const modes = ['Gamepad2', 'BriefcaseBusiness', 'Clapperboard', 'Cpu'];
-const ideas = [
-  ['游戏娱乐', 8000, '2K 游戏 · 优先显卡'],
-  ['学习办公', 3500, '文档多开 · 核显省预算'],
-  ['剪辑创作', 10000, '多核剪辑 · 大容量存储'],
-  ['本地 AI', 13000, '模型推理 · 显存优先'],
-];
 const preview = computed(() => result.value?.parts);
 const changed = computed(() =>
   daily.value
@@ -98,18 +92,10 @@ const watchlist = computed(() =>
     )
     .filter(Boolean)
 );
-function tryIt(i) {
-  reset();
-  o.use = i;
-  o.budget = ideas[i][1];
-  o.res = i === 1 ? 0 : 1;
-  if (i === 3) o.vram = 16;
-  start();
-}
 const tools = [
   { icon: 'ScanLine', page: 'check', title: '帮我看报价单', desc: '上传截图，查型号与溢价' },
-  { icon: 'Monitor', page: 'device', title: '我的电脑', desc: '检测配置，试算旧机升级' },
-  { icon: 'Activity', page: 'radar', title: '查价格走势', desc: '看历史，记录实际到手价' },
+  { icon: 'Monitor', page: 'upgrade', title: '升级旧电脑', desc: '检测配置，少换配件' },
+  { icon: 'Activity', page: 'radar', title: '查实时价格', desc: '京东标价与渠道价对照' },
   { icon: 'Scale', page: 'sim', title: '加预算值吗？', desc: '比较差价和换件收益' },
 ];
 const tooltip = ref(0);
@@ -270,33 +256,21 @@ const hotspots = [
           <ChevronRight />
         </button>
       </div>
-      <button class="expandTools" :aria-expanded="expanded" @click="expanded = !expanded">
-        {{ expanded ? '收起更多工具' : '更多工具与选购指南' }} <ChevronDown />
-      </button>
-      <div class="shortcuts secondaryLinks" v-show="expanded">
-        <button @click="go('lab')">游戏实测</button>
-        <button @click="go('rank')">性能天梯</button>
-        <button @click="go('brands')">品牌与售后</button>
-        <button @click="go('extra')">留出外设预算</button>
-        <button @click="go('upgrade')">升级旧电脑</button>
-        <button @click="go('learn')">装机与验机</button>
-      </div>
       <div class="lineTitle">
         <h2>硬件行情速览</h2>
         <button class="text priceEntrance" @click="go('prices')"><FileSearch />核对报价</button>
-        <span class="fine">{{ data.date }} · 对比最近两个报价日 · 渠道参考未税，非最终售价</span
-        ><button
-          class="more"
+        <span class="fine">{{ data.date }} · 对比最近两个报价日 · 渠道参考未税，非最终售价</span>
+      </div>
+      <div class="watchstrip">
+        <button
+          class="watch"
+          v-for="x in watchlist"
           @click="
             s.sandbox = false;
+            s.radarId = x.id;
             go('radar');
           "
         >
-          查看行情雷达 <ArrowRight />
-        </button>
-      </div>
-      <div class="watchstrip">
-        <button class="watch" v-for="x in watchlist" @click="see(x)">
           <div class="row">
             <Part :kind="x.cat" />
             <div>
@@ -317,39 +291,6 @@ const hotspots = [
             ><Chart :points="history[x.id]" mini />
           </div>
           <small class="dateLine">较 {{ x.dated.day }} · {{ money(x.dated.price) }}</small>
-        </button>
-      </div>
-      <div class="lineTitle">
-        <h2>按用途挑一台</h2>
-        <span class="fine">选择起点，配件可以随时换</span>
-      </div>
-      <div class="ideas">
-        <button v-for="([title, b, desc], i) in ideas" @click="tryIt(i)">
-          <Part :kind="['gpu', 'cpu', 'ssd', 'mb'][i]" />
-          <div>
-            <small>{{ desc }}</small>
-            <h3>{{ title }}</h3>
-            <b>{{ money(b) }} 预算 <ChevronRight /></b>
-          </div>
-        </button>
-      </div>
-      <div class="lineTitle">
-        <h2>装机之前，先弄懂这些</h2>
-        <button class="more" @click="go('learn')">新手指南 <ArrowRight /></button>
-      </div>
-      <div class="features">
-        <button @click="openBudget()">
-          <Scale />
-          <h3>再加 2,000 元，值不值？</h3>
-          <p>对比两份配置，看看性能提升落在哪。</p></button
-        ><button @click="go('brands')">
-          <Layers />
-          <h3>一线品牌，一定更值得买吗？</h3>
-          <p>按品类看渠道覆盖与同芯片价差。</p></button
-        ><button @click="go('lab')">
-          <ChartNoAxesColumn />
-          <h3>多 8 GB 显存，区别有多大？</h3>
-          <p>按游戏和 PCIe 代际比较实测低帧。</p>
         </button>
       </div>
     </div>

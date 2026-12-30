@@ -169,7 +169,8 @@ const waitFields = {
         <h1>决策模拟</h1>
         <p>以当前清单为起点，试算后再决定要不要换。</p>
       </div>
-      <button class="outline push" @click="go('build')">回工作台 <ArrowRight /></button>
+      <button class="text push" @click="go('extra')">预留外设费用</button
+      ><button class="outline" @click="go('build')">回工作台 <ArrowRight /></button>
     </div>
     <div class="row pills tabs simSections">
       <button

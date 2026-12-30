@@ -1,5 +1,15 @@
 <script setup>
-import MarketBrief from './MarketBrief.vue';
+import { onUnmounted } from 'vue';
+onUnmounted(() => {
+  s.sandbox = false;
+});
+import LivePrice from './LivePrice.vue';
+import { feed, refresh, sync, busy } from './priceSync.js';
+const recorder = ref(null),
+  mobilePick = ref(false);
+function fillQuote(row) {
+  recorder.value?.fillLive(row);
+}
 import StoreBook from './StoreBook.vue';
 import Offers from './Offers.vue';
 import { ref, computed, watch, onMounted, shallowRef } from 'vue';
@@ -58,6 +68,7 @@ const current = computed(() => Object.values(parts.value));
 const active = computed(
   () =>
     byId.value[s.radarId] ||
+    parts.value.cpu ||
     current.value.find((x) => new Set((history[x.id] || []).map((r) => r[1])).size > 1) ||
     parts.value.gpu ||
     parts.value.cpu ||
@@ -94,6 +105,7 @@ const brief = computed(() =>
     .slice(0, 5)
 );
 function inspect(x) {
+  mobilePick.value = false;
   s.radarId = x.id;
   source.value = '';
   forecast.value = false;
@@ -226,24 +238,13 @@ onMounted(() => {
   <div class="page max radar">
     <div class="row pagehead">
       <div>
-        <h1>行情雷达</h1>
-        <p>看历史，记下自己找到的到手价，再决定要不要换件。</p>
+        <h1>{{ s.sandbox ? '四平台模拟' : '实时查价' }}</h1>
+        <p v-if="!s.sandbox">选中配件，对照渠道、京东和供货商的公开标价。</p>
       </div>
-      <button class="text push" @click="go('prices')"><FileSearch />报价核对</button>
-      <button class="outline" @click="go('market')">全部渠道报价 <ArrowRight /></button>
+      <button class="text push" v-if="!s.sandbox" @click="s.sandbox = true">多平台与二手模拟</button>
+      <button class="outline push" v-else @click="s.sandbox = false">我的清单与渠道价</button>
     </div>
-    <div class="row pills tabs">
-      <button :class="{ active: !s.sandbox }" @click="s.sandbox = false">我的清单与渠道价</button>
-      <button :class="{ active: s.sandbox }" @click="s.sandbox = true">多平台与二手模拟</button>
-      <button class="text push" @click="go('build')">回到装机工作台 <ArrowRight /></button>
-    </div>
-    <MarketBrief v-if="!s.sandbox" />
-    <div class="warning" v-if="s.sandbox">
-      模拟环境 · 装机雷达样例库。四个平台的价格、成色、规格、快讯和预测均为模拟。不会写入真实报价。
-    </div>
-    <div class="disclaimer" v-else>
-      电脑报价网 · {{ data.date }} 渠道参考价，未税、非最终售价。零售价格由你单独记录。
-    </div>
+    <div class="warning" v-if="s.sandbox">模拟数据只用于演示，不能作为真实报价或写入清单。</div>
     <div v-if="error && s.sandbox" class="warning">{{ error }} <button @click="loadDemo">重试</button></div>
     <template v-else-if="subject">
       <div class="radGrid">
@@ -267,6 +268,15 @@ onMounted(() => {
               <Heart :fill="desk.favorites.includes(active.id) ? 'currentColor' : 'none'" />
             </button>
           </div>
+          <LivePrice v-if="!s.sandbox" :key="active.id" :item="active" @fill="fillQuote" />
+          <div class="historyRail row" v-if="!s.sandbox">
+            <h3>渠道走势</h3>
+            <small>电脑报价网 · {{ data.date }} · 未税</small
+            ><button class="text push" @click="refresh" :disabled="busy || feed.offline">
+              {{ busy ? '更新中' : '同步全库' }}
+            </button>
+          </div>
+          <p v-if="!s.sandbox && sync" class="fine" role="status">{{ sync }}</p>
           <div class="costbar">
             <div>
               <strong>{{ stats ? money(stats.cur) : '暂无报价' }}</strong><span
@@ -354,7 +364,7 @@ onMounted(() => {
               </p>
             </details>
             <div class="rule"></div>
-            <Offers :item="active" :key="active.id" />
+            <Offers ref="recorder" :item="active" :key="active.id" />
           </template>
           <template v-else>
             <div class="rule" />
@@ -379,50 +389,63 @@ onMounted(() => {
             </div>
           </template>
         </section>
-        <section class="surface" v-if="!s.sandbox">
+        <section class="surface picker" v-if="!s.sandbox">
           <div class="row">
-            <h3>追踪配件</h3>
+            <h3>选择配件</h3>
+            <button class="mobilePick text" @click="mobilePick = !mobilePick" :aria-expanded="mobilePick">
+              {{ mobilePick ? '收起选择' : '切换型号' }}<ChevronDown />
+            </button>
             <small class="push">清单参考 {{ money(amount) }}</small>
           </div>
-          <StoreBook />
-          <div class="row pills gapTop">
-            <button
-              :class="{ active: scope === v }"
-              v-for="v in ['清单', '关注', '全部']"
-              @click="
-                scope = v;
-                query = '';
-              "
-            >
-              {{ v }}
-            </button>
+          <div :class="{ pickCollapsed: !mobilePick }">
+            <StoreBook />
+            <div class="row pills gapTop">
+              <button
+                :class="{ active: scope === v }"
+                v-for="v in ['清单', '关注', '全部']"
+                @click="
+                  scope = v;
+                  query = '';
+                "
+              >
+                {{ v }}
+              </button>
+            </div>
+            <input
+              v-model="query"
+              class="full gapTop"
+              placeholder="输入型号查全库"
+              aria-label="筛选雷达"
+              @input="scope = '全部'"
+            />
+            <div class="radlist">
+              <button
+                v-for="a in matches"
+                class="raditem"
+                :class="{ chosen: a.id === active.id }"
+                @click="inspect(a)"
+              >
+                <span>{{ a.title }}</span><b>{{ a.channel ? money(a.channel) : '询价' }}</b>
+              </button>
+              <p class="guide" v-if="!matches.length">没有匹配配件。可以切到全部，或在硬件库点心形图标。</p>
+            </div>
+            <details class="marketChanges">
+              <summary>查看报价异动</summary>
+              <div class="row">
+                <h3>报价异动</h3>
+                <button class="text push" @click="allMovement = !allMovement">
+                  {{ allMovement ? '切换主流新品' : '含老平台' }}
+                </button>
+              </div>
+              <small>{{ allMovement ? '含老平台' : '主流新品' }} · </small>
+              <small>对比各自最近两次有记录的报价</small>
+              <button v-for="r in brief" class="raditem" @click="inspect(r.x)">
+                <span
+                  >{{ r.x.title }}<small>较 {{ r.prev }}</small></span
+                ><b :class="r.pct > 0 ? 'rise' : 'fall'">{{ r.pct > 0 ? '+' : '' }}{{ r.pct }}%</b>
+              </button>
+            </details>
           </div>
-          <input v-model="query" class="full gapTop" placeholder="按型号筛选" aria-label="筛选雷达" />
-          <div class="radlist">
-            <button
-              v-for="a in matches"
-              class="raditem"
-              :class="{ chosen: a.id === active.id }"
-              @click="inspect(a)"
-            >
-              <span>{{ a.title }}</span><b>{{ a.channel ? money(a.channel) : '询价' }}</b>
-            </button>
-            <p class="guide" v-if="!matches.length">没有匹配配件。可以切到全部，或在硬件库点心形图标。</p>
-          </div>
-          <div class="rule" />
-          <div class="row">
-            <h3>报价异动</h3>
-            <button class="text push" @click="allMovement = !allMovement">
-              {{ allMovement ? '切换主流新品' : '含老平台' }}
-            </button>
-          </div>
-          <small>{{ allMovement ? '含老平台' : '主流新品' }} · </small>
-          <small>对比各自最近两次有记录的报价</small>
-          <button v-for="r in brief" class="raditem" @click="inspect(r.x)">
-            <span
-              >{{ r.x.title }}<small>较 {{ r.prev }}</small></span
-            ><b :class="r.pct > 0 ? 'rise' : 'fall'">{{ r.pct > 0 ? '+' : '' }}{{ r.pct }}%</b>
-          </button>
         </section>
         <section class="surface" v-else>
           <h3>全新还是混搭？</h3>
@@ -553,6 +576,55 @@ onMounted(() => {
 }
 </style>
 <style scoped>
+.mobilePick {
+  display: none;
+}
+@media (max-width: 880px) {
+  .radar .picker > .pickCollapsed {
+    display: none;
+  }
+  .mobilePick {
+    display: flex;
+  }
+  .radar .picker {
+    padding: 12px;
+  }
+  .radar .picker h3 {
+    display: none;
+  }
+  .radar .pagehead .push {
+    margin-left: auto;
+    font-size: var(--t-sm);
+  }
+}
+.marketChanges {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.historyRail {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.radar .radGrid {
+  grid-template-columns: minmax(0, 1.9fr) minmax(310px, 1fr);
+}
+@media (max-width: 880px) {
+  .radar .radGrid {
+    grid-template-columns: 1fr;
+  }
+  .radar .radGrid > .surface:nth-child(2):has(.radlist) {
+    grid-row: 1;
+  }
+  .radar .radlist {
+    max-height: 144px;
+  }
+  .radar .pagehead p {
+    display: none;
+  }
+}
+
 .priceEvidence {
   padding: 13px 15px;
   background: var(--tint);

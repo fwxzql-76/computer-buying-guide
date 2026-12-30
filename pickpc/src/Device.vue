@@ -4,6 +4,8 @@ import { ref, computed } from 'vue';
 import { data, s, picks, pairs, parts, desk, api, go, download, note, decode } from './state';
 import { names } from './engine';
 import { possibleMatches, importReport, sampleReport, comparison } from './device.js';
+const props = defineProps({ embedded: Boolean });
+const emit = defineEmits(['selected']);
 const report = ref(null),
   pending = ref(false),
   text = ref(''),
@@ -97,6 +99,10 @@ function transfer() {
     ids[row.cat] = id;
   }
   if (!Object.keys(ids).length) return note('请先核对并选择你实际拥有的型号。');
+  if (props.embedded) {
+    emit('selected', ids);
+    return;
+  }
   s.detectedIds = ids;
   go('upgrade');
 }
@@ -107,8 +113,8 @@ const manual = [
 ];
 </script>
 <template>
-  <div class="max page machine">
-    <div class="pagehead row">
+  <div class="machine" :class="{ max: !embedded, page: !embedded }">
+    <div v-if="!embedded" class="pagehead row">
       <div>
         <h1>我的电脑</h1>
         <p>看清手里的配置，再决定哪些值得留下。</p>

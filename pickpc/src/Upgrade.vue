@@ -1,4 +1,13 @@
 <script setup>
+import { defineAsyncComponent } from 'vue';
+const Device = defineAsyncComponent(() => import('./Device.vue'));
+const detecting = ref(false);
+function useDetected(ids) {
+  old.value = { ...ids };
+  keeping.value = [];
+  entry.value = '已确认的设备';
+  detecting.value = false;
+}
 import { computed, ref, watch, nextTick } from 'vue';
 import {
   s,
@@ -70,6 +79,7 @@ const sampleId = {
   cooler: 'cooler-7519f3e34a',
 };
 function sample() {
+  detecting.value = false;
   const ssd = items.value.find((x) => x.cat === 'ssd' && x.name.includes('NV3 1T NVME'));
   const ids = { ...sampleId, ssd: ssd?.id };
   if (Object.values(ids).some((id) => !byId.value[id]?.verified))
@@ -132,12 +142,15 @@ const active = computed(() => plan.value || null);
         <p>选好已有配件，看看新预算花在哪一件最合适。</p>
       </div>
       <div class="row push jump">
-        <button class="outline" @click="go('device')"><Monitor />检测这台电脑</button>
+        <button class="outline" :aria-expanded="detecting" @click="detecting = !detecting">
+          <Monitor />{{ detecting ? '返回升级方案' : '检测这台电脑' }}
+        </button>
         <button class="outline" @click="go('check')">用截图录入</button>
         <button class="soft" @click="sample"><RotateCcw />试一台旧主机</button>
       </div>
     </div>
-    <div class="upgradeGrid">
+    <Device v-if="detecting" embedded @selected="useDetected" />
+    <div v-else class="upgradeGrid">
       <details class="surface oldBox" :open="initiallyOpen">
         <summary>
           <b>手里的电脑</b><small>{{ entry }} · {{ count }} 件</small><ChevronDown />

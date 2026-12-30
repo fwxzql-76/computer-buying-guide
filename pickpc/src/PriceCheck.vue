@@ -1,4 +1,5 @@
 <script setup>
+import OnlineBill from './OnlineBill.vue';
 import PriceTrail from './PriceTrail.vue';
 import { computed, ref, watch, onUnmounted } from 'vue';
 import {
@@ -26,7 +27,7 @@ import ReferenceQuote from './ReferenceQuote.vue';
 const summary = ref(null);
 import RetailBook from './RetailBook.vue';
 import StorePlanner from './StorePlanner.vue';
-const tabs = ['逐件核价', '第二份报价', '多店比价', '来源与覆盖', '我的到手价'];
+
 const tab = ref(s.priceTab || 0);
 const plannerOpened = ref(tab.value === 2);
 watch(tab, (v) => {
@@ -113,21 +114,29 @@ const archiveCount = computed(() =>
   <div class="max page priceDesk">
     <div class="row pagehead">
       <div>
-        <h1>报价核对</h1>
+        <h1>整单核价</h1>
         <p>查看每件配件的原始报价，确认哪些钱还需要问商家。</p>
       </div>
       <button class="outline push backBench" @click="go('build')">回工作台 <ArrowRight /></button>
     </div>
     <div class="tabs pills row">
       <button
-        v-for="(name, i) in tabs"
-        :key="name"
+        v-for="[i, title] of [
+          [0, '逐件核价'],
+          [2, '多店比价'],
+          [4, '我的到手价'],
+        ]"
+        :key="i"
         :class="{ active: tab === i }"
         :aria-pressed="tab === i"
         @click="tab = i"
       >
-        {{ name }}
+        {{ title }}
       </button>
+      <div class="sourceTools push">
+        <button class="text" :aria-pressed="tab === 1" @click="tab = 1">第二份报价</button
+        ><button class="text" :aria-pressed="tab === 3" @click="tab = 3">来源与覆盖</button>
+      </div>
     </div>
     <div class="dateline" v-if="tab !== 2 && tab !== 4">
       <div>
@@ -163,6 +172,7 @@ const archiveCount = computed(() =>
             <Download />导出核价单
           </button>
         </div>
+        <OnlineBill :lines="ledger.lines" />
         <div class="moneyLine head" aria-hidden="true">
           <span>品类与型号 · 默认渠道未税</span><span>近 30 日 / 最近涨跌</span><span>计入金额</span><i />
         </div>
@@ -191,7 +201,17 @@ const archiveCount = computed(() =>
           <div v-if="selected === r.x.id" class="lineMore">
             <div class="row">
               <a :href="r.link" rel="noreferrer" target="_blank" class="text">查看渠道原页 <ArrowUpRight /></a
-              ><span>{{ r.id }}</span>
+              ><span>{{ r.id }}</span
+              ><button
+                class="text"
+                @click="
+                  s.radarId = r.x.id;
+                  s.sandbox = false;
+                  go('radar');
+                "
+              >
+                查这件的实时价 <ArrowRight />
+              </button>
               <button class="text push" @click="see(r.x)">详情与个人报价 <ChevronRight /></button>
             </div>
             <p>
@@ -216,9 +236,7 @@ const archiveCount = computed(() =>
               其他来源单列，价格不计入合计。不同包装、税费和起订量请分开核对。
             </p>
             <ReferenceQuote v-for="row in r.refs" :key="row.name + row.pack" :row="row" compact />
-            <p v-if="!r.refs.length" class="refHint">
-              仅有这家渠道的记录，建议再向商家确认完整版本和含税价。
-            </p>
+            <p v-if="!r.refs.length" class="refHint">归档中暂无其他同款，可点“查这件的实时价”再核对。</p>
           </div>
         </div>
         <div class="blank" v-if="!ledger.lines.length">
@@ -286,7 +304,7 @@ const archiveCount = computed(() =>
     <section class="sheet otherQuotes" v-else-if="tab === 1">
       <div class="sheetHead">
         <div>
-          <h2>另一家怎么报？</h2>
+          <h2>供货商归档报价</h2>
           <p>同一型号优先。散片和原盒分开看，批量起订价不作单件零售价。</p>
         </div>
         <div class="priceFilters">
@@ -304,7 +322,7 @@ const archiveCount = computed(() =>
         </div>
       </div>
       <div class="citation">
-        金英科技 · 历史样本 · {{ second.rows.filter((x) => x.price).length }} 条有日期的标价。{{
+        金英科技 · 归档样本 · {{ second.rows.filter((x) => x.price).length }} 条有日期的标价。{{
           category === 'hdd' ? '机械盘只保留核对链接。' : '未绑定的型号仅供浏览。'
         }}
         不计入清单和走势。
@@ -335,6 +353,7 @@ const archiveCount = computed(() =>
         </div>
         <button class="outline" @click="downloadSource"><Download />导出公开数据</button>
       </div>
+      <button class="text" @click="go('coverage')">查看厂商与品类覆盖 <ChevronRight /></button>
       <div class="healthPanel">
         <div>
           <strong>{{ depth.deep }} / {{ depth.all }}</strong
@@ -425,6 +444,31 @@ const archiveCount = computed(() =>
   </div>
 </template>
 <style scoped>
+.sourceTools {
+  display: flex;
+  gap: 12px;
+}
+.priceDesk .tabs .sourceTools .text {
+  font-size: var(--t-sm);
+  min-height: 32px;
+  width: auto;
+  padding: 4px;
+  background: transparent;
+  border: none;
+  color: var(--mute);
+}
+.priceDesk .tabs .sourceTools [aria-pressed='true'] {
+  color: var(--signal);
+  text-decoration: underline;
+}
+@media (max-width: 700px) {
+  .priceDesk .tabs .sourceTools {
+    grid-column: 1/-1;
+    justify-content: flex-end;
+    margin: 0;
+  }
+}
+
 .priceDesk {
   max-width: 1170px;
 }

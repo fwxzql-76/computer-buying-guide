@@ -24,6 +24,151 @@ class Tests(unittest.TestCase):
         server.initialize()
         server.chat_cache.clear()
 
+    def test_live_price_links_do_not_accept_other_hosts_or_tracking(self):
+        from live_prices import product_url
+
+        url = "https://item.jd.com/product/AbCd_56789.html"
+        self.assertEqual(product_url(url + "?track=demo#detail"), url)
+        for bad in [
+            "http://item.jd.com/123456.html",
+            "https://item.jd.com.other.cn/12345.html",
+            "https://user@item.jd.com/100000.html",
+            "https://item.jd.com/abc/456.html",
+            "https://item.jd.com:8080/100000.html",
+        ]:
+            with self.assertRaises(ValueError):
+                product_url(bad)
+
+    def test_live_price_own_offer_must_have_same_identity(self):
+        from live_prices import Retail
+
+        url = "https://item.jd.com/100000.html"
+        head = f'<title>商品 - 京东</title><link rel="canonical" href="{url}">'
+        p = Retail(url)
+        p.feed(
+            head
+            + '<a class="item youLikeItem" href="//item.jd.com/200000.html"><h5 title="其他型号"></h5><span class="takePrice"><i>780.50</i></span></a>'
+        )
+        self.assertIsNone(p.result()["product"]["offer"])
+        self.assertEqual(p.result()["items"][0]["price"], 780.5)
+        offer = {
+            "@type": "Product",
+            "offers": {"@type": "Offer", "url": url, "priceCurrency": "CNY", "price": "999.99"},
+        }
+        p.feed('<script type="application/ld+json">' + json.dumps(offer) + "</script>")
+        self.assertEqual(p.result()["product"]["offer"]["price"], 999.99)
+        p = Retail(url)
+        p.feed(head.replace("100000", "100001"))
+        with self.assertRaises(ValueError):
+            p.result()
+
+    def test_live_prices_never_request_in_offline_mode(self):
+        from live_prices import query
+
+        with patch("live_prices.download") as fetch, patch("sources.fetch") as channel:
+            for request in [{"cat": "cpu"}, {"cat": "cpu", "url": "https://item.jd.com/12345.html"}]:
+                with self.assertRaises(ValueError):
+                    query(request, server.ids, server.catalog["date"], offline=True)
+            with self.assertRaises(ValueError):
+                query(request, server.ids, server.catalog["date"], container=True)
+            fetch.assert_not_called()
+            channel.assert_not_called()
+
+    def test_live_price_history_is_same_link_and_never_mutates_workbench(self):
+        from datetime import datetime, timedelta
+
+        import live_prices as live
+
+        now = datetime.now(live.quality.ZONE)
+        key = "cpu-161fb4102b"
+
+        def block(at, price, sku=key):
+            return {
+                "id": sku,
+                "jd": {
+                    "checkedAt": at.isoformat(timespec="seconds"),
+                    "items": [
+                        dict(
+                            candidate=sku,
+                            title="同一条目",
+                            link="https://item.jd.com/123456.html",
+                            price=price,
+                        )
+                    ],
+                },
+            }
+
+        with server.db() as c:
+            a = block(now - timedelta(hours=1), 899.99)
+            live.remember_public(c, a)
+            live.remember_public(c, a)
+            b = block(now, 895)
+            live.remember_public(c, b)
+            self.assertEqual(b["jd"]["items"][0]["previousPrice"], 899.99)
+            self.assertEqual(c.execute("select count(*) from public_quote").fetchone()[0], 2)
+            self.assertEqual(c.execute("select count(*) from prices").fetchone()[0], 0)
+            self.assertEqual(c.execute("select count(*) from retail_observation").fetchone()[0], 0)
+            err = {"id": key, "jd": {"error": "网络中断"}}
+            live.restore_public(c, err)
+            self.assertTrue(err["jd"]["stale"])
+            self.assertEqual(err["jd"]["items"][0]["price"], 895)
+            miss = {"id": "other", "jd": {"error": "网络中断"}}
+            live.restore_public(c, miss)
+            self.assertNotIn("items", miss["jd"])
+
+    def test_live_price_stock_and_tax_order(self):
+        from live_prices import Supplier
+
+        for kind, cols, values in [
+            ("/monitor", ["含税单价", "单价"], [420, 399]),
+            ("/gcard", ["单价", "含税单价"], [399, 420]),
+        ]:
+            p = Supplier(kind)
+            head = '<span class="search-time">报价更新时间：2024-01-31 10:03</span><tr><th>型号</th>'
+            p.feed(
+                head
+                + "".join(f"<th>{v}</th>" for v in cols)
+                + '<th>库存</th></tr><tr><td class="model-col">Example</td>'
+                + "".join(f"<td>¥{v}</td>" for v in values)
+                + '<td class="stock-col">订货</td><td><a href="/index'
+                + kind
+                + '/detail?id=8">详情</a></td></tr>'
+            )
+            self.assertEqual(
+                (p.items[0]["price"], p.items[0]["taxed"], p.items[0]["stock"]), (399, 420, "订货")
+            )
+
+    def test_live_quote_cache_does_not_refresh_timestamp_on_failure(self):
+        import live_prices as live
+
+        url = "https://item.jd.com/155555.html"
+        with (
+            patch.dict(live.CACHE, {}, clear=True),
+            patch(
+                "live_prices.download",
+                return_value=f'<title>样例-京东</title><link rel="canonical" href="{url}">',
+            ) as fetch,
+        ):
+            data = live.fetch(url)
+            self.assertTrue(live.fetch(url)["cached"])
+            self.assertEqual(fetch.call_count, 1)
+            live.CACHE[url] = (live.time.monotonic() - 400, data)
+            fetch.side_effect = ValueError("来源变更")
+            old = live.fetch(url)
+            self.assertTrue(old["stale"])
+            self.assertEqual(data["checkedAt"], old["checkedAt"])
+
+    def test_live_channel_conflicting_model_is_not_repriced(self):
+        import live_prices as live
+
+        key = "cpu-161fb4102b"
+        raw = dict(
+            server.ids[key], name="错配", date=server.catalog["date"], updated_at=server.catalog["updated"]
+        )
+        with patch("sources.fetch", return_value=raw):
+            r = live.query({"source": "channel", "id": key, "cat": "cpu"}, server.ids, server.catalog["date"])
+            self.assertIn("error", r["channel"])
+
     def test_feed_retention_and_projection(self):
         from datetime import date, timedelta
 

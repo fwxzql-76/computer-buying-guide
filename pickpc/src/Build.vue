@@ -328,7 +328,7 @@ const reasons = computed(() => {
         <button
           class="outline"
           @click="
-            s.radarId = parts.gpu?.id || parts.cpu?.id || '';
+            s.radarId = parts.cpu?.id || parts.gpu?.id || '';
             s.sandbox = false;
             go('radar');
           "
@@ -341,9 +341,9 @@ const reasons = computed(() => {
         <details class="buildMore">
           <summary>更多 <ChevronDown /></summary>
           <div>
-            <GuideMode /><button @click="go('upgrade')">旧机升级</button>
+            <GuideMode />
             <button @click="blank">{{ narrow ? '新建清单' : '从空清单开始' }}</button>
-            <button @click="go('check')">导入报价</button>
+            <button @click="go('extra')">预留外设费用</button>
           </div>
         </details>
       </div>

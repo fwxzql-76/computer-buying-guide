@@ -1,34 +1,23 @@
+// Hash aliases keep shared links working without duplicating destinations in the toolbar.
 export const sections = [
-  {
-    label: '装机',
-    links: {
-      build: '装机工作台',
-      auto: '按需求选',
-      check: '配置体检',
-      upgrade: '旧机升级',
-      device: '我的电脑',
-    },
-  },
-  {
-    label: '行情',
-    links: {
-      radar: '行情雷达',
-      parts: '硬件库',
-      prices: '逐件核价',
-      market: '价格行情',
-      rank: '性能天梯',
-      brands: '品牌研究室',
-      coverage: '数据覆盖',
-    },
-  },
-  {
-    label: '决策',
-    links: { sim: '决策模拟', stress: '预算压力', lab: '游戏实测', extra: '外设预算', learn: '选购指南' },
-  },
+  { label: '装机', links: { build: '装机工作台', check: '配置体检', upgrade: '旧机升级' } },
+  { label: '查价', links: { radar: '实时查价', prices: '整单核价', parts: '硬件库' } },
+  { label: '决策', links: { sim: '预算模拟', lab: '游戏实测', learn: '选购指南' } },
   { label: '个人', links: { saved: '我的清单', setup: '设置和数据' } },
 ]
-export const groupFor = (key) => sections.find((x) => Object.hasOwn(x.links, key))
-export const keys = sections.flatMap((x) => Object.keys(x.links))
+const aliases = {
+  auto: 'build',
+  device: 'upgrade',
+  market: 'parts',
+  rank: 'parts',
+  brands: 'parts',
+  coverage: 'prices',
+  stress: 'sim',
+  extra: 'sim',
+}
+export const parentPage = (key) => aliases[key] || key
+export const groupFor = (key) => sections.find((g) => Object.hasOwn(g.links, parentPage(key)))
+export const keys = sections.flatMap((x) => Object.keys(x.links)).concat(Object.keys(aliases))
 export function direction(prev, next) {
   if (prev === 'home') return 'push'
   if (next === 'home') return 'pop'

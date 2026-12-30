@@ -113,7 +113,10 @@ def checks(page, root, t, scratch):
             "批次差异对账无个人数据",
         )
         loc(".marketBrief summary").click()
-        verify(loc("#siteNav a:not(.smallNav)").all_text_contents() == ["装机", "行情", "决策"], "三组主导航，保留独立路由")
+        verify(
+            loc("#siteNav a:not(.smallNav)").all_text_contents() == ["装机", "查价", "决策"],
+            "三组主导航，保留独立路由",
+        )
         page.set_viewport_size({"width": 390, "height": 844})
         expect(loc(".estimateInfo .moneyValue")).to_be_visible()
         page.set_viewport_size({"width": 1366, "height": 840})
@@ -1060,6 +1063,47 @@ def checks(page, root, t, scratch):
         expect(loc(".deviceLine")).to_have_count(2)
         verify("H610M-K" in loc(".deviceLine").first.inner_text(), "图吧 GB18030 报告正常匹配主板")
         page.unroute(endpoint)
+
+        # Reproduce real-price interactions with fixtures, never contacting a storefront in CI.
+        def enable_lookup(route):
+            response = route.fetch()
+            payload = response.json()
+            payload.update(liveDisabled=False, container=False)
+            payload["sync"]["offline"] = False
+            route.fulfill(response=response, json=payload)
+
+        calls = []
+        link = "https://item.jd.com/123456789.html"
+
+        def fake_live(route):
+            req = route.request.post_data_json
+            calls.append(req)
+            if req.get("url"):
+                route.fulfill(json={"url": link, "product": {"title": "测试商品", "offer": None}})
+                return
+            row = dict(candidate=req["id"], title="浏览器测试专用", link=link, price=723.25)
+            block = dict(checkedAt="2026-12-30T13:21:00+08:00", items=[row] if req["source"] == "jd" else [])
+            route.fulfill(json={"id": req["id"], req["source"]: block})
+
+        page.route(endpoint, enable_lookup)
+        page.route(root + "api/live-prices", fake_live)
+        nav("radar")
+        page.reload()
+        expect(loc(".liveQuotes article")).to_have_count(1)
+        verify(loc(".subRail a").count() == 3, "查价分组只保留三个主入口")
+        expect(loc(".liveQuotes")).to_contain_text("重新核价")
+        verify({x["source"] for x in calls} == {"channel", "supplier", "jd"}, "三类来源独立加载")
+        page.get_by_label("京东商品链接").fill(link)
+        click("查链接")
+        expect(loc(".linkResult")).to_contain_text("没有可确认的公开价")
+        verify(not loc(".linkResult button").count(), "无主商品价格时不可使用其他商品代填")
+        page.once("dialog", lambda d: d.accept())
+        click("填入报价")
+        expect(page.get_by_label("商品标价", exact=True)).to_have_value("723.25")
+        verify(page.get_by_label("报价平台").input_value() == "京东", "确认后只预填报价草稿")
+        click("重新核价")
+        expect(loc(".liveQuotes")).to_contain_text("重新核价")
+        verify(sum(1 for x in calls if x.get("refresh")) == 3, "手动复查全部来源")
         verify(not errors, "无脚本和请求错误")
         print("PASS", count, flush=True)
     except Exception:
@@ -1076,6 +1120,7 @@ if __name__ == "__main__":
         env.pop("PYTHONPATH", None)
         env.pop("PICKPC_DEPLOYMENT", None)
         env["PICKPC_AUTO_SYNC"] = "0"
+        env["PICKPC_LIVE_QUOTES"] = "0"
         app = subprocess.Popen(
             [str(exe if exe.is_file() else sys.executable), "-X", "utf8", "-B", "server.py", "--no-browser"],
             cwd=ROOT,
