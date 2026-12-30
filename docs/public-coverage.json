@@ -1,0 +1,269 @@
+{
+  "at": "2026-12-30T20:49:40+08:00",
+  "catalog": "2026-12-30 11:00:49",
+  "classes": {
+    "cpu": {
+      "catalog": 115,
+      "channelSnapshot": 115,
+      "external": 62,
+      "shopOrSupply": 59,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:40+08:00",
+          "matched": 4
+        },
+        "supplier": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:40+08:00",
+          "matched": 26
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 55
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:40+08:00",
+          "matched": 27
+        }
+      }
+    },
+    "gpu": {
+      "catalog": 273,
+      "channelSnapshot": 272,
+      "external": 16,
+      "shopOrSupply": 16,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 2
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 15
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 0
+        }
+      }
+    },
+    "mb": {
+      "catalog": 322,
+      "channelSnapshot": 319,
+      "external": 38,
+      "shopOrSupply": 35,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 3
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 34
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 10
+        }
+      }
+    },
+    "ram": {
+      "catalog": 103,
+      "channelSnapshot": 103,
+      "external": 5,
+      "shopOrSupply": 4,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:42+08:00",
+          "matched": 0
+        },
+        "supplier": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:40+08:00",
+          "matched": 2
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 2
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:42+08:00",
+          "matched": 2
+        }
+      }
+    },
+    "ssd": {
+      "catalog": 170,
+      "channelSnapshot": 148,
+      "external": 17,
+      "shopOrSupply": 17,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:42+08:00",
+          "matched": 2
+        },
+        "supplier": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:40+08:00",
+          "matched": 3
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 12
+        }
+      }
+    },
+    "psu": {
+      "catalog": 146,
+      "channelSnapshot": 146,
+      "external": 5,
+      "shopOrSupply": 4,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:42+08:00",
+          "matched": 0
+        },
+        "supplier": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:42+08:00",
+          "matched": 0
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 4
+        },
+        "promo": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:42+08:00",
+          "matched": 1
+        }
+      }
+    },
+    "cooler": {
+      "catalog": 177,
+      "channelSnapshot": 177,
+      "external": 2,
+      "shopOrSupply": 2,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:43+08:00",
+          "matched": 1
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 1
+        }
+      }
+    },
+    "case": {
+      "catalog": 87,
+      "channelSnapshot": 87,
+      "external": 1,
+      "shopOrSupply": 0,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:43+08:00",
+          "matched": 0
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 0
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:43+08:00",
+          "matched": 1
+        },
+        "pc": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:43+08:00",
+          "matched": 0
+        }
+      }
+    },
+    "hdd": {
+      "catalog": 34,
+      "channelSnapshot": 31,
+      "external": 10,
+      "shopOrSupply": 9,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:43+08:00",
+          "matched": 1
+        },
+        "supplier": {
+          "status": "unsupported"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 9
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:43+08:00",
+          "matched": 6
+        }
+      }
+    },
+    "monitor": {
+      "catalog": 210,
+      "channelSnapshot": 210,
+      "external": 27,
+      "shopOrSupply": 21,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:44+08:00",
+          "matched": 0
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:41+08:00",
+          "matched": 21
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T20:49:44+08:00",
+          "matched": 7
+        }
+      }
+    }
+  }
+}
