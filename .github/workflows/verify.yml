@@ -1,0 +1,50 @@
+name: Verify the buying guide
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+env:
+  PICKPC_AUTO_SYNC: "0"
+  PYTHONUTF8: "1"
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Validate the offline catalog before installing packages
+        run: |
+          node pickpc/snapshot.mjs --check
+          python -B pickpc/scripts/verify_prices.py
+      - name: Install build and test dependencies
+        run: |
+          npm --prefix pickpc ci --no-fund --no-audit
+          npm --prefix frontend ci --no-fund --no-audit
+          python -m pip install -r pickpc/requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Test both applications and check browser accessibility
+        run: |
+          python -m ruff check start.py scripts pickpc
+          python -B scripts/verify.py --standalone --browser --accessibility
+      - name: Check local Docker service and OCR
+        run: |
+          docker compose config -q
+          docker compose --profile sim-only config -q
+          docker compose up --build --wait --wait-timeout 150 radar
+          python -B scripts/verify-container.py --ocr
+      - if: always()
+        run: docker compose down
