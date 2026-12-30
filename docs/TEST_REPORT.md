@@ -1,5 +1,19 @@
 # 装机雷达验收记录
 
+## 全库批量核价 · 2026-12-30 至 12-31
+
+[实现版本 1de231d](https://github.com/fwxzql-76/computer-buying-guide/commit/1de231d83bd699ce563e8869a3cbe9abec3fe40a) 在 Windows x64 使用 `py -3 -B scripts/verify.py --standalone --browser --accessibility` 验收，[450 项检查通过](batch-verification.json)。后端 7、选配引擎 135、本机服务 62、采集 9、打包 6、浏览器 231。另测无障碍 72 个状态，自动判定违规 0，41 个需人工判断。测试中的拼多多正例为隔离的解析样例，未计入实际覆盖。
+
+| 检查 | 预期和实际结果 |
+| --- | --- |
+| 多型号共用同一页 | 同一轮只读取一次，保留原时间，测试通过 |
+| 平台、店铺、商品标识、标题或新鲜度不符 | 丢弃。相同价格只计一条，冲突价格均拒收。验证通过 |
+| 离线、停止或切换渠道批次 | 禁止离线批量请求，中断不覆盖上轮完整结果，变更批次清空旧结果。通过 |
+| 小屏平台切换和下载 | 320、390、768 和 1320 像素无页面横向溢出。JSON 仅包含 report 与 offers。通过 |
+| 实际批量读取 | 12 月 30 日 [23:56 命令行](../pickpc/data/merchant_audit.json) 与 [23:58 网站导出汇总](batch-repeat.json) 的型号与来源映射一致。后一轮包含 270 个商家或供货型号、459 条报价。原始商品页和整份导出留在本机，仓库保留复测方法和汇总。 |
+
+三平台去重、缺店名样本和授权限制见[完整说明](LIVE_PRICES.md)。同一批次的多个来源数不能简单相加，未验证实际结算、地区优惠和库存。
+
 ## 商家商品核对 · 2026-12-30
 
 在 Windows x64 的 [功能提交 0acd565](https://github.com/fwxzql-76/computer-buying-guide/commit/0acd565a88bf0fb825b036c4316b1e3dae3f4102) 上运行 `py -3 -B scripts/verify.py --standalone --browser --accessibility`。共 [442 项通过](merchant-verification.json)，含后端 7、选配引擎 135、本机服务 57、采集 9、打包 6、浏览器 228。另查 72 个无障碍状态，自动违规 0，41 项仍需人工判断。真实联网与以下专项复测独立记录，不重复累加。
