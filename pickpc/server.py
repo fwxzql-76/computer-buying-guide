@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
 import gzip
 import hashlib
 import io
@@ -12,10 +13,12 @@ import mimetypes
 import os
 import re
 import secrets
+import socket
 import sqlite3
 import threading
 import webbrowser
 from datetime import date
+from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -589,6 +592,79 @@ class Page(BaseHTTPRequestHandler):
             self.send_data({"error": message}, code=400)
 
 
+class LocalServer(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR can make two live listeners share one port.
+    allow_reuse_address = os.name != "nt"
+    allow_reuse_port = False
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def bind_local(port):
+    try:
+        return LocalServer(("127.0.0.1", port), Page)
+    except OSError as exc:
+        if not port or exc.errno not in (errno.EADDRINUSE, errno.EACCES, 10048, 10013):
+            raise
+        # Bind directly to port zero. The OS allocates and reserves it atomically.
+        return LocalServer(("127.0.0.1", 0), Page)
+
+
+def still_running(port):
+    # Only probe a previously recorded loopback port. Never follow redirects.
+    try:
+        with contextlib.closing(HTTPConnection("127.0.0.1", port, timeout=1)) as client:
+            client.request("GET", "/api/health")
+            response = client.getresponse()
+            return response.status == 200 and response.getheader("X-PickPC") == INSTANCE
+    except (OSError, HTTPException):
+        return False
+
+
+@contextlib.contextmanager
+def launch_record(requested):
+    """Serialize concurrent clicks. Closing the file releases the OS lock, even on exit."""
+    if not requested:
+        yield None
+        return
+    folder = USER / "ports"
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / f"{INSTANCE}-{requested}.port").open("a+b") as record:
+        record.seek(0)
+        if os.name == "nt":
+            import msvcrt
+
+            msvcrt.locking(record.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(record, fcntl.LOCK_EX)
+        yield record
+
+
+def start_local(requested):
+    with launch_record(requested) as record:
+        if record is not None:
+            raw = record.read(6)
+            if raw.isdigit() and 0 < int(raw) <= 65535 and still_running(int(raw)):
+                return None, int(raw)
+        initialize()
+        http = bind_local(requested)
+        try:
+            if record is not None:
+                record.seek(0)
+                record.truncate()
+                record.write(str(http.server_port).encode("ascii"))
+                record.flush()
+            return http, http.server_port
+        except BaseException:
+            http.server_close()
+            raise
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-browser", action="store_true")
@@ -596,29 +672,20 @@ if __name__ == "__main__":
     a = parser.parse_args()
     if not (DIST / "index.html").is_file():
         raise SystemExit("请先运行 npm run build。")
-    if a.port and not CONTAINER:
-        # Reuse the matching local service, never send personal data to another process.
-        from urllib.request import ProxyHandler, build_opener
-
-        old = f"http://127.0.0.1:{a.port}/"
-        try:
-            with build_opener(ProxyHandler({})).open(old, timeout=1) as reply:
-                if reply.headers.get("X-PickPC") == INSTANCE:
-                    print("已在运行 " + old, flush=True)
-                    if not a.no_browser:
-                        webbrowser.open(old)
-                    raise SystemExit(0)
-        except OSError:
-            pass
-    initialize()
-    # 0.0.0.0 is only for the private container network. Compose publishes to loopback.
+    if not 0 <= a.port <= 65535:
+        parser.error("端口应在 0 到 65535 之间")
     if CONTAINER:
+        # The container must always listen on its fixed internal port.
+        initialize()
         instance = ThreadingHTTPServer(("0.0.0.0", a.port), Page)
     else:
-        try:
-            instance = ThreadingHTTPServer(("127.0.0.1", a.port), Page)
-        except OSError:
-            instance = ThreadingHTTPServer(("127.0.0.1", 0), Page)
+        instance, port = start_local(a.port)
+        if instance is None:
+            site = f"http://127.0.0.1:{port}/"
+            print("已在运行 " + site, flush=True)
+            if not a.no_browser:
+                webbrowser.open(site)
+            raise SystemExit(0)
     with instance as http:
         http.host = "127.0.0.1:" + (
             str(int(os.getenv("PICKPC_SITE_PORT", str(http.server_port))))
@@ -626,7 +693,12 @@ if __name__ == "__main__":
             else str(http.server_port)
         )
         site = "http://" + http.host + "/"
-        print("装机雷达   " + site, flush=True)
+        label = (
+            f"端口 {a.port} 已被占用或不可用，装机雷达已切换到"
+            if not CONTAINER and a.port and a.port != http.server_port
+            else "装机雷达"
+        )
+        print(label + "   " + site, flush=True)
         print("关闭时按 Ctrl+C，个人清单位于 " + str(USER), flush=True)
         if not a.no_browser and not CONTAINER:
             threading.Thread(target=webbrowser.open, args=(site,), daemon=True).start()

@@ -151,6 +151,95 @@ class Tests(unittest.TestCase):
             self.assertEqual(mock.call_count, 1)
             self.assertTrue(all(s["state"] == "busy" for s in states))
 
+    def test_exclusive_listener_and_fallback(self):
+        # The old Windows listener permitted a second bind with SO_REUSEADDR.
+        with server.ThreadingHTTPServer(("127.0.0.1", 0), server.Page) as old:
+            with server.bind_local(old.server_port) as new:
+                self.assertNotEqual(new.server_port, old.server_port)
+                self.assertEqual(new.server_address[0], "127.0.0.1")
+                with self.assertRaises(OSError):
+                    with server.ThreadingHTTPServer(new.server_address, server.Page):
+                        pass
+
+    def test_ephemeral_ports_are_independent(self):
+        one, p1 = server.start_local(0)
+        with one:
+            two, p2 = server.start_local(0)
+            with two:
+                self.assertNotEqual(p1, p2)
+                self.assertFalse((server.USER / "ports").exists())
+
+    def test_fallback_reused_only_by_matching_version(self):
+        with server.bind_local(0) as occupied:
+            preferred = occupied.server_port
+            http, port = server.start_local(preferred)
+            with http:
+                http.host = f"127.0.0.1:{port}"
+                thread = Thread(target=http.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    self.assertNotEqual(preferred, port)
+                    self.assertEqual(server.start_local(preferred), (None, port))
+                    with patch.object(server, "INSTANCE", "another-copy"):
+                        other, p2 = server.start_local(preferred)
+                        with other:
+                            self.assertNotIn(p2, (preferred, port))
+                finally:
+                    http.shutdown()
+                    thread.join(2)
+        # Stale port cache must not prevent returning to the preferred port.
+        restarted, actual = server.start_local(preferred)
+        with restarted:
+            self.assertEqual(actual, preferred)
+
+    def test_stale_or_invalid_port_record(self):
+        with server.bind_local(0) as occupied:
+            preferred = occupied.server_port
+            with server.launch_record(preferred) as record:
+                record.write(b"999999")
+            with patch.object(server, "still_running") as probe:
+                http, actual = server.start_local(preferred)
+                with http:
+                    self.assertNotEqual(actual, preferred)
+                    probe.assert_not_called()
+
+    def test_foreign_http_service_does_not_redirect_startup(self):
+        from http.server import BaseHTTPRequestHandler
+
+        calls = []
+
+        class Other(BaseHTTPRequestHandler):
+            def do_GET(self):
+                calls.append((self.path, self.headers.get("X-Desk")))
+                self.send_response(302)
+                self.send_header("Location", "/elsewhere")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        with server.LocalServer(("127.0.0.1", 0), Other) as other:
+            thread = Thread(target=other.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with server.launch_record(other.server_port) as record:
+                    record.write(str(other.server_port).encode("ascii"))
+                http, actual = server.start_local(other.server_port)
+                with http:
+                    self.assertNotEqual(actual, other.server_port)
+                    self.assertEqual(calls, [("/api/health", None)])
+            finally:
+                other.shutdown()
+                thread.join(2)
+
+    def test_bind_unrelated_errors_propagate(self):
+        import errno
+
+        with patch.object(server, "LocalServer", side_effect=OSError(errno.EMFILE, "resources")) as bind:
+            with self.assertRaises(OSError):
+                server.bind_local(8456)
+            bind.assert_called_once()
+
     def test_public_hosts_only(self):
         from email.message import Message
         from types import SimpleNamespace

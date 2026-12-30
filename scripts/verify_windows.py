@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,15 @@ with zip_path.open("rb") as f:
     sha = hashlib.file_digest(f, "sha256").hexdigest()
 if sha != sys.argv[2].lower():
     raise SystemExit("Digest mismatch. Do not run untrusted packages.")
-with tempfile.TemporaryDirectory(prefix="课程验收 离线 ") as tmp:
+with (
+    tempfile.TemporaryDirectory(prefix="课程验收 离线 ") as tmp,
+    socket.socket() as reserved,
+):
+    # Reproduce the old Windows listener, which allowed other sockets to share its port.
+    reserved.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    reserved.bind(("127.0.0.1", 0))
+    reserved.listen()
+    preferred = str(reserved.getsockname()[1])
     t = Path(tmp).resolve()
     assert t.parent == Path(tempfile.gettempdir()).resolve()
     with zipfile.ZipFile(zip_path) as z:
@@ -66,7 +75,7 @@ with tempfile.TemporaryDirectory(prefix="课程验收 离线 ") as tmp:
             str(app / "pickpc/server.py"),
             "--no-browser",
             "--port",
-            "0",
+            preferred,
         ],
         cwd=app,
         env=env,
@@ -81,6 +90,18 @@ with tempfile.TemporaryDirectory(prefix="课程验收 离线 ") as tmp:
             raise RuntimeError("portable failed")
         url = output.split()[-1]
         print(output)
+        assert url != f"http://127.0.0.1:{preferred}/"
+        repeat = subprocess.run(
+            process.args,
+            cwd=app,
+            env=env,
+            capture_output=True,
+            timeout=15,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+            check=True,
+        )
+        assert repeat.stdout.decode().strip() == "已在运行 " + url
+        print("Occupied port fallback and reuse OK")
         with sync_playwright() as p:
             b = p.chromium.launch(
                 executable_path=os.environ.get("CHROME")

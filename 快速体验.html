@@ -107,13 +107,13 @@
       <div class="kicker">电脑选购与升级指南</div>
       <h1>装一台电脑，<br>先把钱算清楚。</h1>
       <p>输入预算和用途，看看这台主机怎么配。有商家报价？传张截图，逐件核对型号和差价。</p>
-      <div class="buttons"><a class="btn" target="_blank" rel="noreferrer" href="http://127.0.0.1:8456/">打开本机网站 <span aria-hidden="true">↗</span></a><a href="#start">还没启动？</a></div>
+      <div class="buttons"><a class="btn" target="_blank" rel="noreferrer" href="http://127.0.0.1:8456/">打开默认地址 8456 <span aria-hidden="true">↗</span></a><a href="#start">还没启动？</a></div>
     </div>
     <img src="pickpc/public/studio.png" alt="木格栅面板与浅色配件的台式主机示意图">
   </section>
   <section class="setup" aria-label="首次启动步骤" id="start">
     <article><i aria-hidden="true">01</i><div><h3>完整解压</h3><p>课程包要解压两次。先解压外层，再解压「离线体验」里的 Windows 包。</p></div></article>
-    <article><i aria-hidden="true">02</i><div><h3>双击启动装机雷达.cmd</h3><p>选有 runtime 文件夹的那一层。保留弹出的窗口，网页会自动打开。窗口里显示的地址优先。</p></div></article>
+    <article><i aria-hidden="true">02</i><div><h3>双击启动装机雷达.cmd</h3><p>选有 runtime 文件夹的那一层。保留窗口。若提示端口已切换，使用自动打开的网页或窗口中的新网址。</p></div></article>
     <article><i aria-hidden="true">03</i><div><h3>试一条真实需求</h3><p>填「预算七千，玩游戏」，点「生成配置」。将旧零件标为已有，查看新合计。</p></div></article>
   </section>
   <section class="examples" id="practice">
@@ -155,7 +155,7 @@
   <section class="faq" id="help">
     <h2>遇到问题时</h2>
     <div>
-      <details><summary>为什么打不开网站？</summary><p>这个指南可以单独打开，网站需要先启动。默认地址是 127.0.0.1:8456，端口占用时请用启动窗口里的新地址。源码版请先安装 Node.js 24 和 Python 3.14，在仓库最外层双击启动脚本，首次需要联网。</p></details>
+      <details><summary>为什么打不开网站？</summary><p>这个指南可以单独打开，网站需要先启动。默认地址是 127.0.0.1:8456，端口被占用时网站会自动切换，请使用启动窗口里的新地址。重复启动同一份程序即可重新打开它。源码版请先安装 Node.js 24 和 Python 3.14，在仓库最外层双击启动脚本，首次需要联网。</p></details>
       <details><summary>怎么看一份商家的报价？</summary><p>进入「配置体检」，先试<a href="docs/examples/故意冲突的报价.txt" target="_blank" rel="noreferrer">有冲突的报价文本</a>或<a href="docs/examples/export.png" target="_blank" rel="noreferrer">网站导出的长图</a>。只有瓦数的电源不能确定型号。总价与分项相差时，先查漏项、运费和优惠。</p></details>
       <details><summary>这些价格能直接拿去下单吗？</summary><p>点「逐件核价」查看日期、包装和来源。实际购买前还要确认税费、运费、库存和保修。模拟区的多平台与二手样例只适合试操作。你的个人价格会留在本机。</p></details>
       <details><summary>不装模型也能用吗？</summary><p>可以。选配、核价和兼容检查由本机规则计算。Windows 体验包自带识图所需的环境。想看电脑配置，打开「我的电脑」，同意后再检测，也可以先看演示样机。</p></details>
