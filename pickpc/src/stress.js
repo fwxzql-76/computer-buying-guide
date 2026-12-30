@@ -65,6 +65,41 @@ export function budgetHistory({ parts, own = {}, history, asOf, budget, reserve 
     totals,
   }
 }
+// Keep the actual intersection immutable. Estimates never enter recommendations.
+export function sampleWindow(a, history) {
+  if (!a?.maps) return null
+  const end = Date.parse(a.asOf)
+  const dates = new Set(
+    Object.values(history)
+      .flatMap((rows) => rows.map(([day]) => day))
+      .filter((d) => validDate(d) && d <= a.asOf && end - Date.parse(d) < 90 * dayMs)
+  )
+  const span = dates.size
+  const limits = a.maps.map((m, i) => ({ item: a.rows[i], count: m.size })).sort((x, y) => x.count - y.count)
+  return {
+    span,
+    dates: [...dates].sort(),
+    limits,
+    percent: span ? Math.round((100 * a.days.length) / span) : 0,
+  }
+}
+export function nearbyDays(a, dates) {
+  if (!a?.maps) return []
+  const rows = []
+  for (const day of dates) {
+    const time = Date.parse(day)
+    const key = (d) => new Date(time + d * dayMs).toISOString().slice(0, 10)
+    if (a.days.includes(key(0))) continue
+    const entries = a.maps.map((m, j) => {
+      const offset = [0, -1, 1, -2, 2, -3, 3].find((d) => m.has(key(d)))
+      if (offset == null) return null
+      return { item: a.rows[j], date: key(offset), fen: m.get(key(offset)), offset }
+    })
+    if (entries.every(Boolean))
+      rows.push({ date: key(0), total: fromCents(entries.reduce((n, v) => n + v.fen, 0)), entries })
+  }
+  return rows
+}
 function protectedSpecs(a, b, o) {
   switch (a.cat) {
     case 'cpu':

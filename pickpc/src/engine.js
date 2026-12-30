@@ -1,3 +1,4 @@
+import { brandFor } from './segments.js'
 import { processorCode, identityKey, stripCategory, matchesPrint } from './identity.js'
 import { findMoney, intent, profiles, budgetChanges } from './needs.js'
 export const names = {
@@ -159,7 +160,8 @@ export function inventory(data, custom = {}) {
       ...row,
       ...(verified ? r : {}),
       verified,
-      brand: row.brand.replace(/^Intel .*/, 'Intel').replace(/^AMD .*/, 'AMD') || '未标品牌',
+      brand: brandFor(row),
+      inferredBrand: !row.brand && brandFor(row) !== '未标品牌',
       channel: row.price,
       matchName: identityKey(row.name),
       custom: !!custom[row.id],
@@ -371,6 +373,7 @@ export function conflicts(c, o = {}) {
     if (!c[k] && !(k === 'gpu' && a?.igpu)) missing.push(names[k])
   }
   for (const x of Object.values(c).filter(Boolean)) {
+    if (x.derived) warnings.push(names[x.cat] + '按渠道原文提取，需复核厂商规格与实际兼容。')
     if (!x.verified) warnings.push(names[x.cat] + '仅有报价，需人工核对 ' + x.name)
     if (x.priceHold) warnings.push(x.priceHold)
     if (x.bulk) warnings.push(names[x.cat] + '为工包，请单独确认配件、保修与成色。')

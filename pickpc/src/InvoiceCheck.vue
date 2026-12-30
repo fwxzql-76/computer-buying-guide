@@ -119,13 +119,13 @@ function gap(l) {
 <style scoped>
 .invoiceCheck {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   padding: 14px 18px;
   margin: 18px 0;
   background: var(--bg);
 }
 .invoiceCheck summary {
-  font-size: 16px;
+  font-size: var(--t-base);
   color: var(--ink);
   cursor: pointer;
   font-weight: 650;
@@ -138,7 +138,7 @@ function gap(l) {
 }
 .invoiceCheck p,
 .invoiceCheck small {
-  font-size: 13px;
+  font-size: var(--t-sm);
   line-height: 1.65;
   color: var(--mute);
   margin: 5px 0;
@@ -161,14 +161,14 @@ function gap(l) {
   overflow-wrap: anywhere;
 }
 .invoiceLine b {
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .invoiceLine label {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 14px;
   gap: 7px;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .invoiceLine input {
   padding: 8px;
@@ -176,7 +176,7 @@ function gap(l) {
   width: 100%;
   min-width: 0;
   text-align: right;
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .invoiceLine input[aria-invalid='true'] {
   border-color: var(--warn);
@@ -187,8 +187,8 @@ function gap(l) {
   padding: 14px;
   background: var(--tint);
   color: var(--accent);
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: var(--r-md);
+  font-size: var(--t-base);
 }
 .billMath.alert {
   background: var(--sand);
@@ -203,7 +203,7 @@ function gap(l) {
   flex-wrap: wrap;
 }
 .mathTotal strong {
-  font-size: 23px;
+  font-size: var(--t-lg);
   letter-spacing: -0.035em;
   line-height: 1.2;
 }
@@ -226,29 +226,29 @@ function gap(l) {
     padding: 12px;
   }
   .invoiceCheck summary {
-    font-size: 15px;
+    font-size: var(--t-base);
   }
   .invoiceLine {
     grid-template-columns: minmax(0, 1fr) 96px;
     gap: 6px;
   }
   .invoiceLine input {
-    font-size: 14px;
+    font-size: var(--t-base);
     padding: 6px;
   }
   .invoiceCheck summary small,
   .invoiceCheck p,
   .invoiceLine small {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .invoiceLine b {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .invoiceCheck .row {
     gap: 9px;
   }
   .invoiceCheck button {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
 }
 </style>

@@ -1,4 +1,6 @@
 <script setup>
+import { mainstream } from './segments.js';
+const includeOther = ref(false);
 import { stableLabel, moved } from './market.js';
 import { useNarrow } from './screen.js';
 const narrow = useNarrow();
@@ -102,7 +104,15 @@ const brandScores = computed(() => {
   const rows = brandList.value
     .map((n) => {
       let items = category.value.filter(
-        (x) => x.brand === n && !x.used && !x.bulk && !x.jump && !x.priceHold && x.channel > 0 && !x.ask
+        (x) =>
+          x.brand === n &&
+          (includeOther.value || mainstream(x)) &&
+          !x.used &&
+          !x.bulk &&
+          !x.jump &&
+          !x.priceHold &&
+          x.channel > 0 &&
+          !x.ask
       );
       const prices = items.map((x) => x.channel);
       return {
@@ -116,12 +126,19 @@ const brandScores = computed(() => {
       };
     })
     .filter((x) => x.n > 0 && x.name !== '未标品牌')
-    .sort((a, b) => b.n - a.n);
-  const max = rows[0]?.n || 1;
+    .sort((a, b) => b.n + b.checked - (a.n + a.checked) || b.eligible - a.eligible);
+  const max = rows.length ? rows[0].n + rows[0].checked : 1;
   return rows.map((x) => ({
     ...x,
-    ratio: x.n / max,
-    tier: x.n < 3 ? '样本少' : x.n / max >= 0.65 ? '第一梯队' : x.n / max >= 0.25 ? '第二梯队' : '第三梯队',
+    ratio: (x.n + x.checked) / max,
+    tier:
+      x.n < 3
+        ? '样本少'
+        : (x.n + x.checked) / max >= 0.65
+          ? '第一梯队'
+          : (x.n + x.checked) / max >= 0.25
+            ? '第二梯队'
+            : '第三梯队',
   }));
 });
 const chosenBrand = ref('');
@@ -244,8 +261,10 @@ const family = computed(() =>
       <div class="grid2 alignStart">
         <div class="surface">
           <h2>样本覆盖梯队</h2>
+          <label class="row"><input type="checkbox" v-model="includeOther" />包含老平台和专业型号</label>
+          <p v-if="!brandScores.length">本品类没有符合筛选条件的报价。</p>
           <p class="guide">
-            以本品类各品牌有效记录数除以最多记录数。≥65% 为第一梯队，25% 至 65%
+            按有价样本数与已核规则数之和相对本类最高分排序。≥65% 为第一梯队，25% 至 65%
             为第二梯队，其余为第三梯队。少于三条不分级。仅说明本渠道的覆盖，不能推断质量、销量或售后好坏。
           </p>
           <button
@@ -266,6 +285,9 @@ const family = computed(() =>
         <div class="surface" v-if="currentBrand">
           <div class="row">
             <h2>{{ currentBrand.name }} · {{ names[s.cat] }}</h2>
+            <small v-if="currentBrand.items.some((x) => x.inferredBrand)"
+              >部分品牌按 AG 系列型号推定，原始品牌字段为空，购买前请核对。</small
+            >
             <button class="text push" @click="catalogFor(currentBrand.name)">查型号 <ArrowRight /></button>
           </div>
           <p class="gapTop">
@@ -472,7 +494,8 @@ const family = computed(() =>
             <div>
               <b>{{ x.name }}</b>
               <p>
-                {{ x.brand }} · {{ x.verified ? '可查适配' : '报价条目' }}
+                {{ x.brand }} ·
+                {{ x.derived && !x.auto ? '部分规格 · 仅手选' : x.verified ? '可查适配' : '报价条目' }}
                 {{
                   x.used ? '· 拆封或成色待核' : x.bulk ? '· 工包，需核保修' : x.jump ? '· 大幅变价待核' : ''
                 }}
@@ -553,7 +576,7 @@ const family = computed(() =>
 .brandChoice[aria-pressed='true'],
 .brandChoice:hover {
   background: var(--tint);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   color: var(--accent);
 }
 .brandLines {
@@ -568,7 +591,7 @@ const family = computed(() =>
   padding: 6px 2px;
   border-bottom: 1px solid var(--line);
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .brandLines b {
   color: var(--ink);

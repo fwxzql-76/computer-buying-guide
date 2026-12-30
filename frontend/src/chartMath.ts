@@ -72,3 +72,9 @@ export function pricePlot(history:Point[], forecast:Point[] = []) {
   if(points.length>1)labels.push(points.length-1)
   return {all,today,bottom,step,points,line,observed:runs.join(' '),gapLine:skipped.join(' '),endX,endY,labels,nearest}
 }
+
+/** Dash coding for the same-day component chart. Hue is supplied by the active theme. */
+export function lineCode(kind: string) {
+  const dash: Record<string, string> = { cpu: '', gpu: '12 3', mb: '6 3', ram: '2 3', ssd: '9 3 2 3', psu: '2 5', cooler: '5 2 1 2', case: '10 5', monitor: '4 4', hdd: '8 2 2 4' }
+  return dash[kind] ?? ''
+}

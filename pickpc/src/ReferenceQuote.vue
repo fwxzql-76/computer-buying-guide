@@ -68,11 +68,11 @@ const product = computed(() =>
   min-width: 0;
 }
 .quotePair span.pack {
-  font-size: 12px;
+  font-size: var(--t-sm);
   display: inline-block;
   background: var(--tint);
   color: var(--accent);
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   padding: 1px 6px;
   margin-left: 7px;
   white-space: nowrap;
@@ -89,7 +89,7 @@ const product = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 17px;
+  font-size: var(--t-md);
 }
 .quotePair a:hover {
   text-decoration: underline;
@@ -101,7 +101,7 @@ const product = computed(() =>
 }
 .quotePair p,
 .quotePair small {
-  font-size: 13px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--mute);
   margin: 3px 0 0;
@@ -109,7 +109,7 @@ const product = computed(() =>
 .quotePair.compact {
   grid-template-columns: minmax(0, 1fr) auto;
   padding: 11px 0;
-  font-size: 14px;
+  font-size: var(--t-base);
   gap: 12px;
 }
 .quotePair.compact .other {
@@ -128,10 +128,10 @@ const product = computed(() =>
   }
   .quotePair small,
   .quotePair p {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .quotePair .open .text {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
 }
 @media (max-width: 440px) {

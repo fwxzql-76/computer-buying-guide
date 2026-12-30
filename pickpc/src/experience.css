@@ -1,9 +1,3 @@
-/* Workspace: keep the primary task and estimate in reach on compact screens. */
-:root {
-  --s: 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
-  --pine: #195340;
-  font-variant-numeric: tabular-nums;
-}
 html {
   scroll-padding-top: 96px;
   scroll-padding-bottom: calc(95px + env(safe-area-inset-bottom));
@@ -28,13 +22,13 @@ summary:focus-visible {
 .logo b {
   letter-spacing: -0.055em;
   font-weight: 750;
-  font-size: 24px;
+  font-size: var(--t-xl);
 }
 header nav .navMode {
   display: none;
 }
 nav .navMode button {
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 header .tools {
   gap: 10px;
@@ -45,7 +39,7 @@ header .tools button {
 }
 header .tools button:hover {
   background: var(--tint);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
 }
 header .tools .savedbtn {
   padding-inline: 9px;
@@ -56,7 +50,7 @@ header .tools .savedbtn {
 }
 .intro .links > button {
   min-height: 42px;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .intro .links > button:hover {
   text-decoration: underline;
@@ -64,24 +58,24 @@ header .tools .savedbtn {
 }
 .intro .expertPeek {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .intro .budget label {
   min-height: 36px;
 }
 .intro .wish {
   margin-bottom: 13px;
-  box-shadow: 0 5px 20px #2341320a;
+  box-shadow: 0 5px 20px var(--shade);
 }
 .intro .wish input:not([type]) {
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .intro .goals button.active {
   background: var(--pine);
   color: white;
 }
 .intro .goals button {
-  border-color: #174d3929;
+  border-color: var(--shade);
 }
 .taskRail {
   display: grid;
@@ -90,7 +84,7 @@ header .tools .savedbtn {
   padding: 22px 0;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: var(--r-lg);
 }
 .taskRail button {
   text-align: left;
@@ -108,12 +102,12 @@ header .tools .savedbtn {
   gap: 3px;
 }
 .taskRail b {
-  font-size: 17px;
+  font-size: var(--t-md);
   font-weight: 650;
   letter-spacing: -0.02em;
 }
 .taskRail small {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
 }
 .taskRail svg:first-child {
@@ -142,7 +136,7 @@ header .tools .savedbtn {
   flex: 1;
   min-height: 38px;
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .secondaryLinks button:hover {
   color: var(--accent);
@@ -156,11 +150,11 @@ header .tools .savedbtn {
   margin-top: 5px;
 }
 .novice .guide {
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .bubble > p:first-child {
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .bubble .soft {
   white-space: normal;
@@ -182,10 +176,10 @@ header .tools .savedbtn {
     padding-inline: 15px;
   }
   .taskRail small {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .taskRail b {
-    font-size: 16px;
+    font-size: var(--t-base);
   }
   .taskRail svg:first-child {
     width: 24px;
@@ -219,7 +213,7 @@ header .tools .savedbtn {
     gap: 10px;
   }
   .secondaryLinks button {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
 }
 @media (max-width: 880px) {
@@ -260,7 +254,7 @@ header .tools .savedbtn {
     padding: 7px 0;
     min-height: 42px;
     background: transparent;
-    font-size: 13px;
+    font-size: var(--t-sm);
     white-space: normal;
   }
   .builder .work {
@@ -274,13 +268,13 @@ header .tools .savedbtn {
     gap: 3px;
     padding: 4px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-md);
     background: var(--paper);
     margin-bottom: 13px;
   }
   .mobileTabs button {
     flex: 1;
-    border-radius: 8px;
+    border-radius: var(--r-sm);
     min-height: 42px;
     font-weight: 550;
   }
@@ -310,20 +304,20 @@ header .tools .savedbtn {
     flex-wrap: nowrap;
   }
   .jumpList b {
-    font-size: 20px;
+    font-size: var(--t-lg);
     color: var(--accent);
     margin-left: 5px;
   }
   .builder .work .billFoot button {
     min-height: 43px;
-    font-size: 14px;
+    font-size: var(--t-base);
     padding-inline: 7px;
   }
   .builder .work .billFoot .text {
     display: none;
   }
   .builder .bill .guide {
-    font-size: 13px;
+    font-size: var(--t-sm);
     line-height: 1.7;
   }
   .builder .bill .desc button {
@@ -350,7 +344,7 @@ header .tools .savedbtn {
     flex-basis: 100%;
   }
   .filters .foldToggle {
-    font-size: 14px;
+    font-size: var(--t-base);
     min-height: 42px;
   }
   .category button,
@@ -392,7 +386,7 @@ header .tools .savedbtn {
     flex: 1;
   }
   .builder .bill .costbar strong {
-    font-size: 26px;
+    font-size: var(--t-xl);
   }
   .builder .bill .costbar {
     margin: 10px 0;
@@ -422,7 +416,7 @@ header .tools .savedbtn {
     min-height: 42px;
   }
   .top .logo b {
-    font-size: 21px;
+    font-size: var(--t-lg);
   }
   .top .logo {
     gap: 8px;
@@ -436,15 +430,15 @@ header .tools .savedbtn {
     margin-left: 0;
   }
   .intro .links > button {
-    font-size: 13px;
+    font-size: var(--t-sm);
     gap: 4px;
   }
   .intro .wish input:not([type]) {
-    font-size: 14px;
+    font-size: var(--t-base);
     padding-inline: 8px;
   }
   .intro .goals button {
-    font-size: 13px;
+    font-size: var(--t-sm);
     padding-top: 9px;
     padding-bottom: 9px;
   }
@@ -460,7 +454,7 @@ header .tools .savedbtn {
     text-wrap: balance;
   }
   .intro > p {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .hero .photo {
     height: clamp(210px, 60vw, 310px);
@@ -485,10 +479,10 @@ header .tools .savedbtn {
     height: 21px;
   }
   .taskRail b {
-    font-size: 15px;
+    font-size: var(--t-base);
   }
   .taskRail small {
-    font-size: 12px;
+    font-size: var(--t-sm);
     line-height: 1.35;
   }
   .taskRail svg:last-child {
@@ -502,13 +496,13 @@ header .tools .savedbtn {
   }
   .secondaryLinks button {
     border: 0;
-    font-size: 13px;
+    font-size: var(--t-sm);
     padding: 0 3px;
   }
   .lineTitle .fine {
     flex-basis: 100%;
     order: 3;
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .lineTitle {
     margin-top: 26px;
@@ -526,14 +520,14 @@ header .tools .savedbtn {
   .builder .billrow .ops button {
     min-width: 40px;
     min-height: 40px;
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .builder .billrow .val button {
     min-height: 38px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .builder .billrow small {
-    font-size: 12px;
+    font-size: var(--t-sm);
     line-height: 1.65;
   }
   .builder .billrow .part {
@@ -542,7 +536,7 @@ header .tools .savedbtn {
   .buildHead .buildMenu button {
     display: flex;
     flex-direction: column;
-    font-size: 12px;
+    font-size: var(--t-sm);
     gap: 2px;
   }
   .buildHead .buildMenu button svg {
@@ -556,10 +550,10 @@ header .tools .savedbtn {
     margin-bottom: 9px;
   }
   .buildHead h1 {
-    font-size: 25px;
+    font-size: var(--t-xl);
   }
   .billHead .pills button {
-    font-size: 12px;
+    font-size: var(--t-sm);
     padding-inline: 7px;
   }
   .builder .bill .pills {
@@ -567,7 +561,7 @@ header .tools .savedbtn {
   }
   .builder .bill .pills button {
     padding-inline: 6px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .builder .rigCtl {
     gap: 6px;
@@ -576,10 +570,10 @@ header .tools .savedbtn {
     padding-inline: 8px;
   }
   .builder .work .billFoot button {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .jumpList b {
-    font-size: 17px;
+    font-size: var(--t-md);
   }
   .jumpList button {
     padding-inline: 13px;
@@ -613,11 +607,11 @@ header .tools .savedbtn {
     padding: 9px 0;
   }
   .taskRail b {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .builder .work .billFoot button {
     padding-inline: 3px;
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .builder .pills button {
     padding-inline: 5px;
@@ -628,16 +622,16 @@ header .tools .savedbtn {
     min-width: 34px;
   }
   .intro h1 {
-    font-size: 27px;
+    font-size: var(--t-xl);
   }
   .intro .links > button {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .intro .goals button {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .builder .bill .pills button {
-    font-size: 12px;
+    font-size: var(--t-sm);
     padding-inline: 4px;
   }
   .builder .billFoot svg {
@@ -686,7 +680,7 @@ header .tools .savedbtn {
     display: block;
   }
   .intro h1 {
-    font-size: 29px;
+    font-size: var(--t-xl);
     line-height: 1.28;
   }
   .intro .links .readerMode {
@@ -696,10 +690,10 @@ header .tools .savedbtn {
     padding: 3px 7px;
   }
   .taskRail b {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .top .logo b {
-    font-size: 19px;
+    font-size: var(--t-md);
   }
   .top .tools button {
     min-width: 32px;
@@ -719,7 +713,7 @@ header .tools .savedbtn {
     max-width: 100%;
   }
   .watchprice strong {
-    font-size: 18px;
+    font-size: var(--t-md);
   }
   .watch .mini {
     min-width: 0;
@@ -729,31 +723,31 @@ header .tools .savedbtn {
   .intro .links > button + button {
     padding-left: 11px;
     margin-left: 6px;
-    border-left: 1px solid #83978d40;
+    border-left: 1px solid var(--shade-strong);
   }
   .watch .watchprice strong {
-    font-size: 16px;
+    font-size: var(--t-base);
   }
   .watchprice span {
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
 }
 .slotCompare {
   background: var(--bg);
   padding: 20px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
 }
 .slotCompare h2 {
   margin: 15px 0 6px;
 }
 .slotCompare small {
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 /* An always reachable header action leaves charts and purchase controls unobstructed. */
 header .tools .helper {
   background: var(--tint);
   color: var(--accent);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   font-weight: 650;
   padding: 0 12px;
   gap: 6px;
@@ -773,9 +767,9 @@ header .tools .helper svg {
 }
 .lineTitle .priceEntrance {
   background: var(--tint);
-  font-size: 14px;
+  font-size: var(--t-base);
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   font-weight: 600;
 }
 .lineTitle .priceEntrance:hover {
@@ -786,7 +780,7 @@ header .tools .helper svg {
   background: var(--bg);
   padding: 12px 16px;
   margin-block: 14px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
 }
 .externalQuote summary {
   font-weight: 650;
@@ -823,13 +817,13 @@ header .tools .helper svg {
   }
   .lineTitle .priceEntrance {
     padding: 5px 8px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .lineTitle .priceEntrance svg {
     display: none;
   }
   .lineTitle:has(.priceEntrance) .more {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   header .top {
     gap: 5px;
@@ -837,13 +831,13 @@ header .tools .helper svg {
 }
 @media (max-width: 400px) {
   .lineTitle:has(.priceEntrance) .more {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .lineTitle:has(.priceEntrance) .more svg {
     display: none;
   }
   .lineTitle:has(.priceEntrance) h2 {
-    font-size: 17px;
+    font-size: var(--t-md);
   }
 }
 .trialNote {
@@ -854,9 +848,9 @@ header .tools .helper svg {
   gap: 8px;
   padding: 8px 13px;
   margin: 10px 0;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--t-base);
   color: var(--accent);
   background: var(--tint);
 }
@@ -865,7 +859,7 @@ header .tools .helper svg {
 }
 .watch .dateLine {
   display: block;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--mute);
   margin-top: 4px;
 }
@@ -874,7 +868,7 @@ header .tools .helper svg {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 10px;
-  font-size: 14px;
+  font-size: var(--t-base);
   color: var(--ink);
   border-block: 1px solid var(--line);
   margin: 10px 0 17px;
@@ -891,19 +885,19 @@ header .tools .helper svg {
   flex-basis: 100%;
   line-height: 1.65;
   padding: 8px 11px;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   background: var(--sand);
   color: var(--warn);
 }
 @media (max-width: 480px) {
   .basisNotice {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .basisNotice b {
     margin-left: 0;
   }
   .watch .dateLine {
-    font-size: 11.5px;
+    font-size: var(--t-xs);
   }
 }
 .detailhead strong + small {
@@ -923,14 +917,14 @@ header .tools .helper svg {
     margin-top: 0;
   }
   .watch .dateLine {
-    font-size: 12px;
+    font-size: var(--t-sm);
     line-height: 1.5;
   }
   .watchstrip .watch b {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .watch .row.watchprice span {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .detailhead.product {
     display: grid;
@@ -947,14 +941,14 @@ header .tools .helper svg {
     margin: 5px 0;
   }
   .detailhead strong + small {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
 }
 @media (max-width: 360px) {
   .watch .dateLine {
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
   .watchstrip .watch b {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
 }

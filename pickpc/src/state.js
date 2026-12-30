@@ -58,6 +58,8 @@ export const data = shallowRef(null),
   })
 export const s = reactive({
   page: 'home',
+  navDir: 'push',
+  previewIds: null,
   detectedIds: null,
   mobileTarget: '',
   guide: false,
@@ -137,10 +139,18 @@ let timer,
   noticeTimer,
   loaded = false,
   lastData = ''
-export function note(t) {
+export const revertAction = shallowRef(null)
+export function note(t, action = null) {
+  revertAction.value = action
   s.tip = t
   clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => (s.tip = ''), 4100)
+  noticeTimer = setTimeout(
+    () => {
+      s.tip = ''
+      revertAction.value = null
+    },
+    action ? 5000 : 4100
+  )
 }
 export async function boot() {
   try {
@@ -249,37 +259,40 @@ window.addEventListener('beforeunload', (e) => {
     e.returnValue = true
   }
 })
-const pages = [
-  'prices',
-  'device',
-  'radar',
-  'lab',
-  'extra',
-  'upgrade',
-  'home',
-  'auto',
-  'build',
-  'parts',
-  'market',
-  'rank',
-  'brands',
-  'check',
-  'sim',
-  'saved',
-  'setup',
-  'learn',
-]
-function route() {
+import { keys, direction } from './navigation.js'
+const offsets = new Map()
+const pages = keys
+if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
+function route(restorePosition = false) {
   const hash = location.hash.slice(1)
-  s.page = pages.includes(hash) ? hash : 'home'
+  const next = hash === 'stress' ? 'sim' : pages.includes(hash) ? hash : 'home'
+  s.stressLink = hash === 'stress'
+  if (s.stressLink) s.simTab = '预算压力测试'
+  if (hash === 'sim' && s.page === 'sim' && s.simTab === '预算压力测试' && restorePosition)
+    s.simTab = '预算变化'
+  if (next !== s.page) {
+    offsets.set(s.page, window.scrollY)
+    s.navDir = direction(s.page, next)
+    s.page = next
+  }
   s.panel = ''
+  s.previewIds = null
   s.open = false
   s.showAI = false
+  const top = restorePosition ? offsets.get(next) || 0 : 0
   window.scrollTo(0, 0)
+  if (top)
+    requestAnimationFrame(() => {
+      if (s.page === next) window.scrollTo(0, top)
+    })
 }
 window.addEventListener('hashchange', () => {
-  // go() already applied this hash synchronously. Don't close a dialog it just opened.
-  if (location.hash.slice(1) !== s.page) route()
+  const hash = location.hash.slice(1)
+  if (hash !== s.page && !(hash === 'stress' && s.page === 'sim' && s.simTab === '预算压力测试')) route(true)
+  else if (hash === 'sim' && s.stressLink) {
+    s.simTab = '预算变化'
+    s.stressLink = false
+  }
 })
 export function openBudget(change = 2000) {
   s.simTab = '预算变化'
@@ -287,6 +300,7 @@ export function openBudget(change = 2000) {
   go('sim')
 }
 export function go(page) {
+  if (page === 'sim' && s.stressLink) s.simTab = '预算变化'
   if (location.hash === '#' + page) route()
   else {
     location.hash = page
@@ -374,6 +388,7 @@ export function lock(k, mine = false) {
     else {
       own.value[k] = x.id
       locks.value[k] = x.id
+      note(names[k] + (x.price ? '已沿用，少付 ' + money(x.price) : '已沿用'))
     }
   } else if (locks.value[k]) {
     delete locks.value[k]

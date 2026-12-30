@@ -20,25 +20,25 @@
   gap: 8px;
   min-height: 44px;
   padding: 9px 16px;
-  font-size: 14px;
+  font-size: var(--t-base);
   font-weight: 650;
-  border-radius: 30px;
+  border-radius: var(--r-full);
   white-space: nowrap;
 }
 .photoMode button {
-  color: #193f32;
-  background: #fffef7ec;
-  box-shadow: 0 3px 15px #17261616;
-  border: 1px solid #ffffffb0;
+  color: var(--ink);
+  background: var(--overlay);
+  box-shadow: 0 3px 15px var(--shade);
+  border: 1px solid var(--highlight-wash);
 }
 .dark .photoMode button {
-  background: #142b39e6;
-  color: #d0fff2;
-  border-color: #86dfc866;
+  background: var(--overlay);
+  color: var(--blue-ice);
+  border-color: var(--shade-strong);
 }
 .photoMode button:hover,
 .estimate button:hover {
-  background: #1d5747;
+  background: var(--midnight);
   color: white;
 }
 .photoMode button[aria-pressed='true'] {
@@ -60,27 +60,27 @@
   max-width: 78%;
   width: fit-content;
   min-width: min(76%, 515px);
-  border: 1px solid #ffffffbb;
-  border-radius: 17px;
-  background: #fffef6e8;
-  color: #102d22;
+  border: 1px solid var(--highlight-wash);
+  border-radius: var(--r-lg);
+  background: var(--overlay);
+  color: var(--ink);
   padding: 15px 19px;
-  box-shadow: 0 10px 28px #1a251315;
+  box-shadow: 0 10px 28px var(--shade);
   backdrop-filter: blur(15px);
 }
 .dark .estimate {
-  background: #0d222fe8;
-  border-color: #5c8294a1;
-  color: #dcfff4;
-  box-shadow: 0 10px 35px #07111f38;
+  background: var(--overlay);
+  border-color: var(--shade-strong);
+  color: var(--blue-ice);
+  box-shadow: 0 10px 35px var(--shade-strong);
 }
 .estimate button {
-  background: #164e3c;
+  background: var(--midnight);
   color: white;
 }
 .dark .estimate button {
-  background: #a2e5cf;
-  color: #142f27;
+  background: var(--highlight);
+  color: var(--midnight);
 }
 .dark .estimate button:hover {
   background: white;
@@ -94,24 +94,24 @@
 }
 .estimateInfo strong {
   order: -1;
-  font-size: clamp(22px, 2vw, 31px);
+  font-size: var(--t-2xl);
   letter-spacing: -0.045em;
   font-weight: 740;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 .estimateInfo span {
-  font-size: 12px;
-  color: #47574d;
+  font-size: var(--t-sm);
+  color: var(--mute);
 }
 .dark .estimateInfo span {
-  color: #b6cbd6;
+  color: var(--blue-ice);
 }
 .estimateInfo small {
   flex: 1 1 100%;
   font-weight: 550;
   color: inherit;
-  font-size: 13px;
+  font-size: var(--t-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -135,7 +135,7 @@
   letter-spacing: -0.045em;
 }
 .hero .intro .wish {
-  box-shadow: 0 6px 20px #1c44240a;
+  box-shadow: 0 6px 20px var(--shade);
 }
 .hero .intro .wish:focus-within {
   outline: 2px solid var(--accent);
@@ -165,13 +165,13 @@
   background: var(--paper);
   padding: 4px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
 }
 .workMode button {
   padding: 7px 14px;
   min-height: 37px;
-  font-size: 14px;
-  border-radius: 10px;
+  font-size: var(--t-base);
+  border-radius: var(--r-md);
 }
 .workMode button[aria-pressed='true'] {
   background: var(--tint);
@@ -187,14 +187,14 @@
   gap: 17px;
 }
 .tourSteps li {
-  font-size: 13px;
+  font-size: var(--t-sm);
   gap: 6px;
   color: var(--mute);
 }
 .tourSteps li b {
   border: 1px solid var(--line);
   background: var(--paper);
-  border-radius: 50%;
+  border-radius: var(--r-full);
   width: 24px;
   text-align: center;
   line-height: 22px;
@@ -227,10 +227,10 @@
   flex-wrap: wrap;
 }
 .tapeTabs button {
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   flex: auto;
   background: var(--bg);
-  font-size: 14px;
+  font-size: var(--t-base);
   padding: 5px 8px;
   min-height: 36px;
   border: 1px solid var(--line);
@@ -253,7 +253,7 @@
   text-align: right;
 }
 .tapeLine .briefItem small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--mute);
   display: block;
   font-weight: 400;
@@ -267,11 +267,11 @@
 .tapeLine > span {
   display: block;
   padding: 10px 0;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .briefGrid table .categoryToggle {
   min-height: 32px;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   padding: 2px 7px;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -323,13 +323,13 @@
   }
   .estimate button {
     padding-inline: 10px;
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .estimateInfo span {
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
   .estimateInfo strong {
-    font-size: 21px;
+    font-size: var(--t-lg);
   }
 }
 @media (max-width: 990px) {
@@ -356,13 +356,13 @@
     width: 92%;
     padding: 8px 12px;
     gap: 7px;
-    border-radius: 12px;
+    border-radius: var(--r-md);
   }
   .estimateInfo {
     display: block;
     overflow: hidden;
   }
-  .estimateInfo span {
+  .estimateInfo span:not(.moneyValue) {
     display: none;
   }
   .estimateInfo small {
@@ -372,7 +372,7 @@
   }
   .estimateInfo .estimateBasis {
     display: block;
-    font-size: 11px;
+    font-size: var(--t-xs);
     order: 0;
   }
   .estimateInfo {
@@ -384,18 +384,18 @@
     text-wrap: balance;
   }
   .estimateInfo strong {
-    font-size: 18px;
+    font-size: var(--t-md);
     display: block;
   }
   .estimateInfo small {
     display: block;
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .estimate button,
   .photoMode button {
     min-height: 44px;
     padding: 6px 10px;
-    font-size: 12px;
+    font-size: var(--t-sm);
     gap: 4px;
   }
   .hero .photo {
@@ -424,10 +424,10 @@
     margin-bottom: 6px;
   }
   .tourSteps li {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .tourSteps strong {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .tapeTabs {
     display: grid;
@@ -435,7 +435,7 @@
   }
   .tapeTabs button {
     min-height: 42px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .briefGrid table .categoryToggle {
     padding: 0 2px;
@@ -446,7 +446,7 @@
   }
   .tapeLine .briefItem span {
     white-space: normal;
-    font-size: 12px;
+    font-size: var(--t-sm);
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
@@ -457,7 +457,7 @@
   }
   .marketBrief .briefTail small {
     display: block;
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
   .marketBrief .briefTail svg {
     display: none;
@@ -474,7 +474,7 @@
     display: none;
   }
   .briefGrid table {
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
 }
 
@@ -492,9 +492,9 @@
 .syncLog article {
   margin-top: 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--bg);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .syncLog article p {
   margin: 4px 0;
@@ -519,16 +519,16 @@
   }
   .estimateInfo .estimateBasis {
     display: block;
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
-  .estimateInfo span {
+  .estimateInfo span:not(.moneyValue) {
     display: none;
   }
   .estimateInfo strong {
-    font-size: 18px;
+    font-size: var(--t-md);
   }
   .estimate button {
-    font-size: 12px;
+    font-size: var(--t-sm);
     gap: 2px;
     padding-inline: 8px;
   }
@@ -541,7 +541,7 @@
     gap: 0 12px;
   }
   .tape > .row .text {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .tape > .row h3 {
     flex: 0 0 100%;
@@ -556,7 +556,7 @@
   align-items: stretch;
   gap: 18px 24px;
   background: var(--tint);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   padding: 18px 22px;
   margin: 16px 0;
 }
@@ -567,12 +567,12 @@
   flex: 1;
 }
 .healthPanel strong {
-  font-size: 24px;
+  font-size: var(--t-xl);
   letter-spacing: -0.035em;
   color: var(--accent);
 }
 .healthPanel span {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
 }
 @media (max-width: 720px) {
@@ -586,10 +586,10 @@
     gap: 8px;
   }
   .healthPanel strong {
-    font-size: 18px;
+    font-size: var(--t-md);
   }
   .healthPanel span {
-    font-size: 12px;
+    font-size: var(--t-sm);
     line-height: 1.4;
   }
   .home .intro .links button {

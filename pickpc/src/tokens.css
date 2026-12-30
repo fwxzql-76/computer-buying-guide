@@ -1,0 +1,147 @@
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --overlay: #fffffff2;
+  --scrim: #090d16a8;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #566579;
+
+  --cta-bg: #11151c;
+  --cta-ink: #ffffff;
+  --signal: #164cc0;
+  --signal-soft: #eff6ff;
+
+  --up: #bc252e;
+  --up-soft: #fef2f2;
+  --down: #046651;
+  --down-soft: #f0fdfa;
+  --warn: #924208;
+  --warn-soft: #fffbeb;
+  --danger: #bd173b;
+  --danger-soft: #fff1f2;
+  --flat: #566579;
+
+  --font-display:
+    'HarmonyOS Sans SC', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui,
+    sans-serif;
+  --font-body:
+    'Inter', 'HarmonyOS Sans SC', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  --font-num: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SF Mono', 'Consolas', monospace;
+
+  --t-xs: 12px;
+  --t-sm: 13px;
+  --t-base: 15px;
+  --t-md: 17px;
+  --t-lg: 21px;
+  --t-xl: 26px;
+  --t-2xl: 33px;
+  --t-3xl: 42px;
+
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-full: 999px;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  --e1: 0 1px 2px #0f172a10, 0 1px 3px #0f172a08;
+  --e2: 0 6px 16px -4px #0f172a18, 0 2px 6px -2px #0f172a0c;
+  --e3: 0 20px 36px -8px #0f172a24, 0 8px 16px -6px #0f172a12;
+  --glow: 0 0 0 3px #164cc02e;
+
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 320ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --collision: #9f3717;
+  --s: var(--font-body);
+  --paper: var(--surface);
+  --mute: var(--ink-2);
+  --head: var(--overlay);
+  --accent: var(--signal);
+  --pine: #11151c;
+  --tint: var(--signal-soft);
+  --sand: var(--warn-soft);
+  --glass: var(--overlay);
+  --white: #fff;
+  --midnight: #0d1828;
+  --silver: #e2e8f0;
+  --blue-ice: #cde6ff;
+  --highlight: #80c4ff;
+  --shade: #0d1b351c;
+  --shade-strong: #08142d45;
+  --highlight-wash: #ecf5ff29;
+  --hero-surface: #f3f2f0;
+  --stage: radial-gradient(ellipse at 50% 75%, #cbd8e7, #eef3f9 70%);
+  --chart-cpu: #1d4ed8;
+  --chart-gpu: #be123c;
+  --chart-mb: #087666;
+  --chart-ram: #984008;
+  --chart-ssd: #7132c3;
+  --chart-psu: #086581;
+  --chart-cooler: #b64612;
+  --chart-case: #466806;
+  color-scheme: light;
+  font: var(--t-base)/1.6 var(--font-body);
+  background: var(--bg);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+:root.dark {
+  --bg: #090c12;
+  --surface: #111621;
+  --surface-2: #182030;
+  --overlay: #111621f2;
+  --scrim: #03050ac2;
+  --line: #232f46;
+  --line-strong: #354768;
+  --ink: #f1f5f9;
+  --ink-2: #b4c2d5;
+  --ink-3: #566579;
+  --cta-bg: #f1f5f9;
+  --cta-ink: #090c12;
+  --signal: #38bdf8;
+  --signal-soft: #0c2338;
+  --up: #fb7185;
+  --up-soft: #2c1219;
+  --down: #34d399;
+  --down-soft: #0d2922;
+  --warn: #fbbf24;
+  --warn-soft: #2d210b;
+  --danger: #ff4d79;
+  --danger-soft: #33101b;
+  --e1: inset 0 1px 0 #ffffff0f, 0 1px 2px #00000050;
+  --e2: inset 0 1px 0 #ffffff14, 0 8px 20px -4px #00000070;
+  --e3: inset 0 1px 0 #ffffff18, 0 20px 40px -8px #00000090;
+  --glow: 0 0 0 3px #38bdf833;
+
+  --ink-3: #b4c2d5;
+  --flat: #b4c2d5;
+  --hero-surface: #0c1321;
+  --stage: radial-gradient(ellipse at 48% 60%, #243a59, #101b2b 72%);
+  --chart-cpu: #60a5fa;
+  --chart-gpu: #fb7185;
+  --chart-mb: #2dd4bf;
+  --chart-ram: #fbbf24;
+  --chart-ssd: #bd9bff;
+  --chart-psu: #22d3ee;
+  --chart-cooler: #ff983d;
+  --chart-case: #b2e855;
+  color-scheme: dark;
+}

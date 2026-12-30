@@ -92,6 +92,7 @@ function key(e) {
           vector-effect="non-scaling-stroke"
         />
       </svg>
+      <div v-if="hover != null" class="hGuide" :style="{ top: point[1] / 2 + '%' }" />
       <div v-if="hover != null" class="cursor" :style="{ left: point[0] / 10 + '%' }">
         <div
           class="tooltip"
@@ -131,7 +132,7 @@ function key(e) {
   cursor: crosshair;
   touch-action: pan-y;
   color: var(--mute);
-  font: 12px Arial;
+  font: var(--t-sm) Arial;
 }
 .radarGraph .plot > * {
   pointer-events: none;
@@ -155,10 +156,10 @@ function key(e) {
 .radarGraph .price-point {
   width: 11px;
   height: 11px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   background: var(--blue);
   border: 2px solid white;
-  box-shadow: 0 0 0 4px #40907827;
+  box-shadow: 0 0 0 4px var(--shade);
   transform: translate(-50%, -50%);
 }
 .radarGraph .date-label {
@@ -173,12 +174,12 @@ function key(e) {
 .radarGraph .tooltip {
   position: absolute;
   margin-left: 10px;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   white-space: nowrap;
   background: var(--ink);
   color: var(--paper);
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 @media (max-width: 650px) {
   .radarGraph {

@@ -138,17 +138,17 @@ const buttonName = (x) =>
 <style scoped>
 .repair {
   padding: 17px 18px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   border: 1px solid color-mix(in srgb, var(--accent) 27%, var(--line));
   margin: 14px 0;
   background: color-mix(in srgb, var(--tint) 50%, var(--paper));
 }
 .repair h3 {
-  font-size: 17px;
+  font-size: var(--t-md);
 }
 .repair label {
   margin: 10px 0;
-  font-size: 13px;
+  font-size: var(--t-sm);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -162,7 +162,7 @@ const buttonName = (x) =>
   text-overflow: ellipsis;
 }
 .repair p {
-  font-size: 14px;
+  font-size: var(--t-base);
   color: var(--warn);
 }
 .selectors {
@@ -172,11 +172,11 @@ const buttonName = (x) =>
   margin: 12px 0;
 }
 .selectors button {
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--line);
   background: var(--paper);
   padding: 8px 13px;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .selectors button[aria-pressed='true'] {
   border-color: var(--accent);
@@ -186,7 +186,7 @@ const buttonName = (x) =>
 }
 .sum,
 .action {
-  font-size: 14px;
+  font-size: var(--t-base);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -197,7 +197,7 @@ const buttonName = (x) =>
   flex-wrap: wrap;
 }
 .sum b {
-  font-size: 20px;
+  font-size: var(--t-lg);
   line-height: 1;
 }
 .change {
@@ -212,7 +212,7 @@ const buttonName = (x) =>
   border-top: 0;
 }
 .change .target {
-  font-size: 15px;
+  font-size: var(--t-base);
   text-align: left;
   font-weight: 650;
   color: var(--ink);
@@ -231,11 +231,11 @@ const buttonName = (x) =>
   height: 37px;
 }
 .change b {
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .change small {
   display: block;
-  font-size: 13px;
+  font-size: var(--t-sm);
   overflow-wrap: anywhere;
 }
 .repair .action .primary {

@@ -24,6 +24,33 @@ class Tests(unittest.TestCase):
         server.initialize()
         server.chat_cache.clear()
 
+    def test_feed_retention_and_projection(self):
+        from datetime import date, timedelta
+
+        from scripts.backfill_history import project
+
+        doc = server.catalog
+        first = doc["items"][0]
+        day = date.fromisoformat(doc["date"])
+        with server.db() as conn:
+            for age in [399, 400]:
+                key = str(day - timedelta(days=age))
+                conn.execute("INSERT INTO feed VALUES (?,?)", (key, b"bad"))
+                conn.execute("INSERT INTO prices VALUES (?,?,?)", (first["id"], key, 1))
+            server.trim_feed(conn, doc["date"])
+            self.assertEqual(conn.execute("SELECT count(*) FROM feed").fetchone()[0], 1)
+            self.assertEqual(conn.execute("SELECT count(*) FROM prices").fetchone()[0], 2)
+            conn.execute("INSERT INTO feed VALUES (?,?)", (doc["date"], server.encode(doc)))
+            conn.execute("INSERT INTO prices VALUES (?,?,?)", (first["id"], doc["date"], 1))
+            self.assertEqual(project(conn, doc), (1, 1, sum(not x["ask"] for x in doc["items"]) - 1))
+            self.assertEqual(project(conn, doc), (1, 1, 0))
+            self.assertEqual(
+                conn.execute(
+                    "SELECT price FROM prices WHERE day=? AND id=?", (doc["date"], first["id"])
+                ).fetchone()[0],
+                1,
+            )
+
     def test_price_incomplete_rollback(self):
         original = server.catalog
         with server.db() as conn:

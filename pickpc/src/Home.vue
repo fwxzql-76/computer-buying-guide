@@ -1,7 +1,7 @@
 <script setup>
 import { defineAsyncComponent, nextTick } from 'vue';
 import MarketBrief from './MarketBrief.vue';
-import StarField from './StarField.vue';
+import Money from './Money.vue';
 import { percent } from './input.js';
 import GuideMode from './GuideMode.vue';
 import NeedsPreview from './NeedsPreview.vue';
@@ -138,7 +138,7 @@ const hotspots = [
             @fallback="noWebGL"
             @pick="(k) => preview[k] && see(preview[k])"
           />
-          <StarField v-else />
+
           <template v-if="preview && !live"
             ><button
               v-for="([k, x, y], i) in hotspots"
@@ -167,7 +167,7 @@ const hotspots = [
               <span class="estimateBasis">{{
                 Object.values(preview).some((p) => p?.custom) ? '试算含个人价' : '未税渠道试算'
               }}</span>
-              <strong :key="result.cost">{{ money(result.cost) }}</strong>
+              <strong><Money :value="result.cost" /></strong>
               <small
                 >{{ preview.cpu.code }} · {{ preview.gpu?.code || '核显'
                 }}<span class="estimateRam"> · {{ preview.ram.capacity }}&nbsp;GB</span></small

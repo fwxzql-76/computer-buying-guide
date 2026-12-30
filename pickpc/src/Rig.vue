@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { desk } from './state';
 import { names } from './engine';
-const p = defineProps({ pc: Object, trial: Boolean, compact: Boolean }),
+const p = defineProps({ pc: Object, trial: Boolean, compact: Boolean, focusKey: String }),
   emit = defineEmits(['pick', 'fallback']);
 const airflow = ref(false);
 const gaps = computed(() =>
@@ -156,7 +156,50 @@ function moveDots(t) {
   });
 }
 
+let focusMark, flight;
+function emphasize(name, move = false) {
+  if (!group || !camera || !control) return;
+  const part = objects.find((x) => x.name === name);
+  if (focusMark) {
+    group.remove(focusMark);
+    release(focusMark);
+    focusMark = null;
+    dirty = 2;
+  }
+  if (!part) return;
+  group.updateMatrixWorld(true);
+  const bounds = new T.Box3().setFromObject(part);
+  if (bounds.isEmpty()) return;
+  const target = bounds.getCenter(new T.Vector3());
+  const size = bounds.getSize(new T.Vector3()).divideScalar(group.scale.x).addScalar(0.08);
+  const shape = new T.BoxGeometry(size.x, size.y, size.z);
+  focusMark = new T.LineSegments(
+    new T.EdgesGeometry(shape),
+    new T.LineBasicMaterial({ color: desk.dark ? 0x66dfff : 0x1559e2, transparent: true, depthTest: false })
+  );
+  shape.dispose();
+  focusMark.position.copy(group.worldToLocal(target.clone()));
+  focusMark.renderOrder = 10;
+  group.add(focusMark);
+  dirty = 2;
+  if (move) {
+    const delta = target.multiplyScalar(0.65).sub(control.target);
+    flight = {
+      at: performance.now(),
+      start: control.target.clone(),
+      camera: camera.position.clone(),
+      zoom: camera.zoom,
+      delta,
+    };
+  }
+}
+watch(
+  () => p.focusKey,
+  (k) => emphasize(k)
+);
 function build() {
+  focusMark = null;
+  flight = null;
   wind = [];
   signals = [];
   if (!scene) return;
@@ -187,8 +230,8 @@ function build() {
         c,
         new T.MeshStandardMaterial({
           color: c,
-          roughness: 0.48,
-          metalness: 0.23,
+          roughness: 0.36,
+          metalness: 0.35,
           ...(c === led ? { emissive: c, emissiveIntensity: 0.35 } : {}),
         })
       );
@@ -443,11 +486,36 @@ function build() {
     let a = assembly('hdd', [1, -1, 0.72]);
     box(a, D / 2 - 0.83, -H / 2 + 0.55, 0.36, 1.27, 0.32, 1.31, core, 0.045);
   }
+  if (cfg.case && !p.compact) {
+    const shell = new T.BoxGeometry(D, H, W);
+    const lines = new T.LineSegments(
+      new T.EdgesGeometry(shell),
+      new T.LineBasicMaterial({ color: 0x477ec4, transparent: true, opacity: 0.76, depthTest: false })
+    );
+    lines.renderOrder = 5;
+    tower.add(lines);
+    shell.dispose();
+    if (cfg.gpu && cfg.case.limit && cfg.gpu.length) {
+      const width = cfg.case.limit / 100;
+      const bar = new T.MeshBasicMaterial({
+        color: cfg.case.limit < cfg.gpu.length ? 0xe95119 : 0x2367de,
+        depthTest: false,
+        transparent: true,
+      });
+      const start = mx - 0.1;
+      box(tower, start + width / 2, my - 2.36, 1.12, width, 0.014, 0.01, bar).renderOrder = 6;
+      for (let x = 0; x <= width; x += 0.5)
+        box(tower, start + x, my - 2.36, 1.12, 0.013, x % 1 === 0 ? 0.12 : 0.065, 0.01, bar).renderOrder = 6;
+      box(tower, start + width, my - 2.36, 1.12, 0.016, 0.14, 0.01, bar).renderOrder = 6;
+    }
+  }
   if (cfg.monitor) {
     const a = assembly('monitor', [0.3, 0.3, -1]);
     box(a, 1, 1, -1.6, 5.2, 3, 0.15, edge, 0.05);
     box(a, 1, 1, -1.51, 5, 2.8, 0.04, 0x8fa9a6);
     box(a, 1, -1, -1.65, 0.24, 1.5, 0.17, core);
+    box(a, 1, -1.77, -1.65, 1.85, 0.1, 1.2, metal, 0.05);
+    for (const child of a.children) child.position.x += 1.35;
   }
   const marker = new T.MeshBasicMaterial({
     color: 0xdd4d22,
@@ -470,7 +538,7 @@ function build() {
   if (radClash.value) highlight('cooler', 0, H / 2 - 0.24, 0, cfg.cooler.radiator / 100, 0.18, 1.2);
   if (airflow.value && cfg.case) {
     function arrow(x, y, z, dir, color) {
-      const arrow = new T.ArrowHelper(new T.Vector3(...dir), new T.Vector3(x, y, z), 0.83, color, 0.22, 0.16);
+      const arrow = new T.ArrowHelper(new T.Vector3(...dir), new T.Vector3(x, y, z), 0.8, color, 0.12, 0.08);
       arrow.children.forEach((c) => {
         c.material.depthTest = false;
         c.material.transparent = true;
@@ -505,6 +573,8 @@ function release(obj) {
   });
 }
 function home() {
+  flight = null;
+  emphasize(null);
   camera.position.set(5.4, 2.85, 9.8);
   control.target.set(0, 0, 0);
   camera.zoom = 1;
@@ -537,7 +607,10 @@ function pick(e) {
   let v = hits.find((r) => !r.object.material?.transparent)?.object;
   if (!v) return;
   while (v.parent && v.parent !== group) v = v.parent;
-  if (v.name && names[v.name]) emit('pick', v.name);
+  if (v.name && names[v.name]) {
+    emphasize(v.name, true);
+    emit('pick', v.name);
+  }
 }
 function draw(t) {
   if (!active || !inView || document.hidden) return;
@@ -559,6 +632,16 @@ function draw(t) {
   for (const x of objects) x.position.set(...x.userData.move.map((n) => n * dist));
   const scale = (1 - 0.31 * dist) * (p.pc.monitor ? 0.83 : 1);
   group.scale.setScalar(scale);
+  if (flight) {
+    const f = flight,
+      q = stationary() ? 1 : 1 - (1 - Math.min(1, Math.max(0, t - f.at) / 260)) ** 3;
+    control.target.copy(f.start).addScaledVector(f.delta, q);
+    camera.position.copy(f.camera).addScaledVector(f.delta, q);
+    camera.zoom = f.zoom + (1.28 - f.zoom) * q;
+    camera.updateProjectionMatrix();
+    dirty = 2;
+    if (q === 1) flight = null;
+  }
   control.update();
   if (dirty > 0) {
     try {
@@ -582,6 +665,8 @@ onMounted(() => {
     renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     if (!renderer.getContext() || renderer.getContext().isContextLost()) return fallback();
     renderer.domElement.addEventListener('webglcontextlost', fallback);
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
     renderer.setPixelRatio(reduced());
     motion.addEventListener('change', switchMotion);
     root.value.appendChild(renderer.domElement);
@@ -679,7 +764,7 @@ onBeforeUnmount(() => {
           ? '建议风道 · 绿色进风，橙色排风'
           : coarse.matches && !rotate
             ? '参数化示意 · 上下滑动页面'
-            : '参数化示意 · 拖动旋转，滚轮缩放'
+            : '结构示意 · 拖动旋转，点击聚焦'
       }}
     </div>
   </div>
@@ -730,19 +815,19 @@ onBeforeUnmount(() => {
 }
 .fitLegend button {
   pointer-events: auto;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   padding: 6px 10px;
   min-height: 34px;
   background: var(--paper);
   color: var(--accent);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--t-sm);
   border: 1px solid var(--line);
 }
 .fitLegend .collision {
-  background: #9f3717;
+  background: var(--collision);
   color: white;
-  border-color: #9f3717;
+  border-color: var(--collision);
 }
 .rigCtl button[aria-pressed='true'] {
   background: var(--tint);

@@ -282,13 +282,13 @@ function pasteColumn(e, v, index) {
   padding: 24px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .orderDesk p,
 .orderDesk small {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
   line-height: 1.7;
   margin: 3px 0;
@@ -309,19 +309,19 @@ function pasteColumn(e, v, index) {
   margin: 0;
 }
 .orderResult h3 {
-  font-size: 21px;
+  font-size: var(--t-lg);
 }
 .modes {
   display: flex;
   padding: 4px;
   gap: 4px;
   background: var(--bg);
-  border-radius: 10px;
+  border-radius: var(--r-md);
 }
 .modes button {
-  font-size: 14px;
+  font-size: var(--t-base);
   padding: 8px 13px;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
 }
 .modes button[aria-pressed='true'] {
   background: var(--tint);
@@ -332,7 +332,7 @@ function pasteColumn(e, v, index) {
   margin: 16px 0 8px;
   padding: 12px 16px;
   background: var(--bg);
-  border-radius: 12px;
+  border-radius: var(--r-md);
 }
 .manualHeader p {
   flex: 1 1 200px;
@@ -344,7 +344,7 @@ function pasteColumn(e, v, index) {
   background: var(--sand);
   color: var(--warn);
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   margin-top: 12px;
 }
 .orderTable {
@@ -363,7 +363,7 @@ function pasteColumn(e, v, index) {
   padding: 10px 0;
 }
 .orderHead {
-  font-size: 14px;
+  font-size: var(--t-base);
   color: var(--mute);
   min-height: 52px;
 }
@@ -371,7 +371,7 @@ function pasteColumn(e, v, index) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  font-size: 14px;
+  font-size: var(--t-base);
   line-height: 1.45;
   text-align: left;
   overflow-wrap: anywhere;
@@ -392,7 +392,7 @@ function pasteColumn(e, v, index) {
   min-width: 0;
   padding: 9px 12px;
   min-height: 43px;
-  font-size: 15px;
+  font-size: var(--t-base);
   font-weight: 550;
   text-align: right;
 }
@@ -419,7 +419,7 @@ function pasteColumn(e, v, index) {
   background: var(--bg);
   border: 1px solid transparent;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .orderResult {
   position: sticky;
@@ -429,7 +429,7 @@ function pasteColumn(e, v, index) {
 .sameBoard {
   display: flex;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--t-base);
   align-items: flex-start;
   cursor: pointer;
 }
@@ -450,7 +450,7 @@ function pasteColumn(e, v, index) {
 }
 .splitControls label,
 .filtersRegion label {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
   min-width: 0;
 }
@@ -470,22 +470,22 @@ function pasteColumn(e, v, index) {
 .winner {
   margin-top: 18px;
   background: var(--bg);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   padding: 20px;
 }
 .orderPending strong {
-  font-size: 16px;
+  font-size: var(--t-base);
 }
 .orderPending p {
   margin-top: 8px;
 }
 .winner {
-  background: #1b5141;
-  color: #fff;
+  background: var(--midnight);
+  color: var(--white);
   margin-bottom: 12px;
 }
 .winner strong {
-  font-size: clamp(31px, 2.8vw, 40px);
+  font-size: var(--t-3xl);
   line-height: 1.2;
   letter-spacing: -0.03em;
   display: block;
@@ -494,7 +494,7 @@ function pasteColumn(e, v, index) {
 }
 .winner p,
 .winner small {
-  color: #d9ebe3;
+  color: var(--blue-ice);
   line-height: 1.55;
 }
 .winner div {
@@ -505,7 +505,7 @@ function pasteColumn(e, v, index) {
   padding: 4px 0 15px;
 }
 .orderLevels > div {
-  font-size: 14px;
+  font-size: var(--t-base);
   padding: 5px 0;
 }
 .orderLevels .winning {
@@ -515,7 +515,7 @@ function pasteColumn(e, v, index) {
 .orderLines {
   border-top: 1px solid var(--line);
   padding: 11px 0;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .orderLines span {
   font-weight: 650;
@@ -574,32 +574,32 @@ function pasteColumn(e, v, index) {
   .orderPart {
     grid-column: 1/-1;
     display: block;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .orderPart small {
-    font-size: 12px;
+    font-size: var(--t-sm);
     margin-right: 7px;
   }
   .orderPart small:last-child {
     display: block;
   }
   .orderDesk h2 {
-    font-size: 20px;
+    font-size: var(--t-lg);
   }
   .orderDesk label input {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .orderDesk .orderHead input {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .splitControls {
     gap: 11px;
   }
   .manualFoot small {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .orderDesk p {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
 }
 .orderResult .splitControls label:not(.sameBoard),
@@ -609,7 +609,7 @@ function pasteColumn(e, v, index) {
 .orderResult .splitControls select,
 .orderResult .splitControls input,
 .filtersRegion select {
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .orderResult small {
   display: block;
@@ -619,7 +619,7 @@ function pasteColumn(e, v, index) {
 }
 .orderLines summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--accent);
 }
 .orderDesk .quoteLine b {
@@ -635,7 +635,7 @@ function pasteColumn(e, v, index) {
     padding: 10px;
     gap: 8px;
     margin-top: 13px;
-    border-radius: 10px;
+    border-radius: var(--r-md);
     justify-content: center;
     align-items: center;
     color: var(--accent);

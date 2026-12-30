@@ -593,11 +593,11 @@ const missing = computed(() =>
 }
 .matchRow span {
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--accent);
   background: var(--tint);
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   flex: none;
 }
 .matchRow span.hold {
@@ -606,7 +606,7 @@ const missing = computed(() =>
 }
 .checkGrid .sampleFlag {
   margin: 0 0 17px;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .checkGrid .priceModel select {
   max-width: 100%;

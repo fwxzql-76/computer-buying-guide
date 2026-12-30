@@ -79,7 +79,16 @@ const waiting = computed(() =>
 );
 function forget(b) {
   if (!confirm('删除这个版本？其他清单和当前工作台都不会改动。')) return;
+  const at = desk.builds.findIndex((x) => x.id === b.id),
+    wasSelected = selected.value.includes(b.id);
+  if (at < 0) return;
   desk.builds = desk.builds.filter((x) => x.id !== b.id);
+  note('已删除此版本', () => {
+    if (desk.builds.some((x) => x.id === b.id)) return note('清单已存在');
+    desk.builds.splice(at, 0, b);
+    if (wasSelected && selected.value.length < 3) selected.value.push(b.id);
+    note('已恢复清单');
+  });
   selected.value = selected.value.filter((id) => id !== b.id);
 }
 async function loadFile(e, pricing = false) {
@@ -441,7 +450,7 @@ function saveCopy(b) {
   border-collapse: collapse;
   min-width: 560px;
   width: 100%;
-  font-size: 14px;
+  font-size: var(--t-base);
   table-layout: fixed;
 }
 .versions tr {

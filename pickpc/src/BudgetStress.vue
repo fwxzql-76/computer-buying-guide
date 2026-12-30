@@ -1,4 +1,5 @@
 <script setup>
+import SeriesPlot from './SeriesPlot.vue';
 import { computed, ref, watch } from 'vue';
 import {
   data,
@@ -40,6 +41,12 @@ const analysis = computed(() =>
     budget: o.budget,
     reserve: reserve.value,
   })
+);
+import { sampleWindow, nearbyDays } from './stress.js';
+const sample = computed(() => sampleWindow(analysis.value, history)),
+  approx = ref(false);
+const estimated = computed(() =>
+  approx.value && sample.value ? nearbyDays(analysis.value, sample.value.dates) : []
 );
 const pool = computed(() => [...picks.value, ...pairs.value]);
 const swap = computed(() => {
@@ -133,6 +140,47 @@ watch(
           :max="o.budget - 0.01"
           v-model.number="reserve"
         />元</label
+      >
+    </section>
+    <section class="surface coverageNote" v-if="sample">
+      <div class="row">
+        <b>同日报价 {{ analysis.days.length }} / {{ sample.span }} 天</b>
+        <progress :max="sample.span" :value="analysis.days.length" aria-label="共同报价日覆盖"></progress>
+        <span>占全库有记录日期的 {{ sample.percent }}%</span>
+      </div>
+      <div class="row">
+        记录最少
+        <button
+          v-for="l in sample.limits.filter((x) => x.count === sample.limits[0].count)"
+          @click="see(l.item)"
+          class="text"
+        >
+          {{ names[l.item.cat] }} · {{ l.item.short }}（{{ l.count }} 天）
+        </button>
+      </div>
+      <SeriesPlot v-if="analysis.enough" :sample="analysis" /><label
+        ><input type="checkbox" v-model="approx" /> 另看前后 3 天的估算</label
+      >
+      <template v-if="approx">
+        <p>
+          另有
+          {{
+            estimated.length
+          }}
+          天可估算。同距离优先用较早报价，可能引用之后的记录。以下金额不参与上限、超支统计或换件建议。
+        </p>
+        <details v-if="estimated.length">
+          <summary>逐日估算与替代来源</summary>
+          <p v-for="x in estimated">
+            {{ x.date }} 估算 {{ money(x.total) }} ·
+            {{
+              x.entries
+                .filter((v) => v.offset)
+                .map((v) => names[v.item.cat] + ' 取 ' + v.date + ' ' + money(v.fen / 100))
+                .join('，')
+            }}
+          </p>
+        </details></template
       >
     </section>
     <section v-if="analysis.problem" class="surface">
@@ -322,28 +370,28 @@ watch(
   padding: 2px 0 6px;
 }
 .allowance h2 {
-  font-size: 20px;
+  font-size: var(--t-lg);
   letter-spacing: -0.03em;
 }
 .pressure p {
   color: var(--mute);
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: var(--t-base);
   line-height: 1.72;
 }
 .presets {
   display: flex;
   gap: 5px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--paper);
   border: 1px solid var(--line);
   margin-left: auto;
 }
 .presets button {
   padding: 8px 14px;
-  font-size: 14px;
-  border-radius: 8px;
+  font-size: var(--t-base);
+  border-radius: var(--r-sm);
 }
 .presets button:hover {
   color: var(--accent);
@@ -352,14 +400,14 @@ watch(
 .presets .chosen,
 .presets .chosen:hover {
   background: var(--pine);
-  color: #fff;
+  color: var(--white);
   font-weight: 650;
 }
 .extraMoney {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--t-base);
   color: var(--mute);
 }
 .extraMoney input {
@@ -380,14 +428,14 @@ watch(
   padding: 24px 28px;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: var(--paper);
 }
 .storyHead {
   margin: 0 0 19px;
 }
 .storyHead h2 {
-  font-size: clamp(21px, 2vw, 29px);
+  font-size: var(--t-xl);
   letter-spacing: -0.035em;
   line-height: 1.4;
   margin: 3px 0 0;
@@ -402,15 +450,15 @@ watch(
   color: var(--accent);
 }
 .subhead {
-  font-size: 14px;
+  font-size: var(--t-base);
   color: var(--mute);
 }
 .sumNote {
-  background: linear-gradient(160deg, #153d32, #235744 72%, #2c604a);
+  background: linear-gradient(160deg, var(--midnight), var(--midnight) 72%, var(--midnight));
   border: 0;
   display: flex;
   flex-direction: column;
-  color: #fcfff9;
+  color: var(--white);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -422,14 +470,14 @@ watch(
   inset: -76px -82px auto auto;
   width: 210px;
   height: 210px;
-  border-radius: 50%;
-  background: repeating-radial-gradient(circle, #e5eed400 0 10px, #e5eed417 11px 12px);
+  border-radius: var(--r-full);
+  background: repeating-radial-gradient(circle, transparent 0 10px, var(--highlight-wash) 11px 12px);
 }
 .sumNote p {
-  color: #dae9de;
+  color: var(--blue-ice);
 }
 .budgetFigures strong {
-  font-size: clamp(32px, 3vw, 44px);
+  font-size: var(--t-3xl);
   letter-spacing: -0.045em;
   display: block;
   margin: 4px 0;
@@ -439,7 +487,7 @@ watch(
 .sumNote dl {
   margin: 18px 0 12px;
   padding: 14px 0;
-  border-block: 1px solid #ffffff38;
+  border-block: 1px solid var(--highlight-wash);
 }
 .sumNote dl div {
   display: flex;
@@ -452,33 +500,33 @@ watch(
   margin: 0;
 }
 .sumNote small {
-  font-size: 12px;
-  color: #d4e7db;
+  font-size: var(--t-sm);
+  color: var(--blue-ice);
   margin-left: 3px;
 }
 .sumNote b {
-  color: #fff;
+  color: var(--white);
 }
 .sumNote > p {
   margin: 4px 0 20px;
 }
 .sumNote button {
   margin-top: auto;
-  background: #f3f6ef;
-  color: #195340;
+  background: var(--silver);
+  color: var(--midnight);
   min-height: 44px;
 }
 .sumNote button:hover {
   background: white;
 }
 .pressure .sampleInfo {
-  font-size: 13px;
+  font-size: var(--t-sm);
   margin-top: 10px;
 }
 .pressure .noteBox {
-  font-size: 14px;
+  font-size: var(--t-base);
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--sand);
   color: var(--warn);
 }
@@ -486,13 +534,13 @@ watch(
   grid-template-columns: 1fr 1fr;
 }
 .moreGrid h3 {
-  font-size: 20px;
+  font-size: var(--t-lg);
   letter-spacing: -0.03em;
 }
 .moreGrid label {
   display: grid;
   gap: 7px;
-  font-size: 14px;
+  font-size: var(--t-base);
   margin: 10px 0;
 }
 .moreGrid select {
@@ -506,7 +554,7 @@ watch(
 }
 .watchAction span {
   font-weight: 650;
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .drivers {
   margin: 14px 0;
@@ -516,7 +564,7 @@ watch(
   grid-template-columns: 76px minmax(0, 1fr) 74px 16px;
   align-items: center;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--t-base);
   min-height: 40px;
   text-align: left;
   width: 100%;
@@ -531,13 +579,13 @@ watch(
 .drivers i {
   height: 8px;
   background: var(--bg);
-  border-radius: 10px;
+  border-radius: var(--r-md);
 }
 .drivers i b {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #c87a4a;
+  background: var(--warn);
 }
 .drivers i b.lower {
   background: var(--accent);
@@ -561,7 +609,7 @@ watch(
 .swapRow button {
   text-align: left;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--t-base);
   overflow-wrap: anywhere;
 }
 .swapRow button:hover {
@@ -631,7 +679,7 @@ watch(
   .presets button {
     flex-grow: 1;
     padding-inline: 4px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .extraMoney input {
     width: 113px;
@@ -640,7 +688,7 @@ watch(
   .stressSheet,
   .sumNote {
     padding: 16px;
-    border-radius: 14px;
+    border-radius: var(--r-md);
   }
   .sumNote {
     display: flex;
@@ -660,7 +708,7 @@ watch(
   .pressure .subhead,
   .pressure p,
   .pressure .sampleInfo {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .drivers button {
     grid-template-columns: 62px minmax(0, 1fr) 68px 14px;
@@ -671,14 +719,14 @@ watch(
     justify-content: flex-end;
   }
   .budgetFigures strong {
-    font-size: 28px;
+    font-size: var(--t-xl);
   }
   .sumNote dl {
     padding-block: 9px;
   }
   .sumNote dl div {
     padding-block: 3px;
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .option {
     display: flex;
@@ -703,7 +751,7 @@ watch(
     grid-row: 1;
   }
   .allowance h2 {
-    font-size: 16px;
+    font-size: var(--t-base);
     line-height: 1.45;
   }
   .allowance > div:first-child p {
@@ -716,7 +764,7 @@ watch(
     gap: 2px;
   }
   .allowance .extraMoney input {
-    font-size: 15px;
+    font-size: var(--t-base);
     width: 96px;
   }
   .presets {
@@ -730,7 +778,7 @@ watch(
     margin-right: 82px;
   }
   .storyHead h2 {
-    font-size: 20px;
+    font-size: var(--t-lg);
     line-height: 1.5;
     margin-top: 7px;
   }
@@ -738,7 +786,7 @@ watch(
     position: absolute;
     top: -7px;
     right: 0;
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .option .subhead {
     margin-right: 0;

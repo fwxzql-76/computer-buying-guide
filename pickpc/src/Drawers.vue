@@ -62,6 +62,8 @@ import {
   parseWish,
   cost,
   benefit,
+  frontier,
+  choose,
 } from './engine';
 const context = computed(() =>
   x.value?.jump ? priceContext(x.value, catalog.value, x.value.dated?.day) : null
@@ -187,8 +189,53 @@ async function loadPanel() {
   field.value?.focus();
 }
 watch(() => [s.panel, s.selected], loadPanel);
+const side = computed(() => ['assistant', 'pick', 'search'].includes(s.panel));
+function syncPanel() {
+  const el = panel.value;
+  if (!el) return;
+  if (el.open) el.close();
+  if (side.value) el.show();
+  else el.showModal();
+}
+watch(side, syncPanel, { flush: 'post' });
+
+const previewAnswer = ref(null);
+function propose(m) {
+  if (m.stamp !== signature()) return note('清单或报价已变，请重新询问');
+  if (!m.replaceId && !m.changes) return;
+  let next;
+  if (m.replaceId) {
+    const r = byId.value[m.replaceId];
+    if (!r) return;
+    next = { ...parts.value, [r.cat]: r };
+  } else {
+    const prefs = { ...o, ...m.changes };
+    next = choose(
+      frontier(
+        prefs.ram > 32 || locks.value.ram?.endsWith('-x2') ? [...picks.value, ...pairs.value] : picks.value,
+        prefs,
+        locks.value,
+        own.value
+      ),
+      prefs.budget,
+      prefs.style
+    )?.parts;
+  }
+  if (!next) return note('当前条件没有可预览的组合');
+  if (s.page !== 'build') {
+    go('build');
+    s.panel = 'assistant';
+  }
+  previewAnswer.value = m;
+  s.previewIds = setIds(next);
+}
+function comparePreview() {
+  return [...new Set([...Object.keys(parts.value), ...Object.keys(s.previewIds || {})])].filter(
+    (k) => parts.value[k]?.id !== s.previewIds?.[k]
+  );
+}
 onMounted(() => {
-  panel.value.showModal();
+  syncPanel();
   loadPanel();
 });
 const quick = ['为什么这样配？', '多花 2000 元值吗？', '电源够用吗？', '显卡现在贵吗？', '帮我改成 32G 内存'];
@@ -199,6 +246,7 @@ const examples = [
 ];
 const pending = ref('');
 function resetChat() {
+  s.previewIds = null;
   pending.value = '';
   s.chat = [];
   query.value = '';
@@ -488,7 +536,7 @@ function apply(m) {
     ref="panel"
     @cancel.prevent="close"
     @click.self="close"
-    :class="{ wide: ['compare', 'pick', 'detail', 'source'].includes(s.panel) }"
+    :class="{ sidePanel: side, wide: ['compare', 'pick', 'detail', 'source'].includes(s.panel) }"
   >
     <div v-if="s.tip" class="toast">{{ s.tip }}</div>
     <div class="modalhead">
@@ -517,12 +565,18 @@ function apply(m) {
         <div class="disclaimer">
           {{ candidates.length }} 条 · {{ data.date }} 渠道参考价，未税、非最终售价。个人价优先。
         </div>
-        <div v-for="v in candidates.slice(0, showNum)" class="row rankrow">
+        <div
+          v-for="v in candidates.slice(0, showNum)"
+          class="row rankrow"
+          :class="{ selectedTrial: s.previewIds?.[v.cat] === v.id }"
+        >
           <button class="product grow" @click="see(v)">
             <Part :kind="v.cat" />
             <div>
               {{ v.name }}
-              <p class="fine">{{ v.spec }} {{ !v.verified ? '· 需手动核对' : '' }}</p>
+              <p class="fine">
+                {{ v.spec }} {{ v.derived ? '· 渠道规格，需复核' : !v.verified ? '· 需手动核对' : '' }}
+              </p>
               <p class="negative" v-if="s.panel === 'pick'">{{ conflictText(v) }}</p>
             </div>
           </button>
@@ -531,6 +585,27 @@ function apply(m) {
               >{{ previous(v) > 0 ? '+' : '' }}{{ money(previous(v)) }}</small
             >
           </div>
+          <small
+            v-if="
+              s.panel === 'pick' &&
+              (v.cat === 'case'
+                ? v.limit && parts.gpu?.length
+                : v.cat === 'gpu' && v.length && parts.case?.limit)
+            "
+            >卡长余量
+            {{
+              (v.cat === 'case' ? v.limit : parts.case?.limit) -
+              (v.cat === 'gpu' ? v.length : parts.gpu?.length)
+            }}
+            mm</small
+          >
+          <button
+            class="text"
+            v-if="s.panel === 'pick' && s.page === 'build' && v.verified"
+            @click="s.previewIds = { ...setIds(parts), [v.cat]: v.id }"
+          >
+            试装
+          </button>
           <button class="soft" @click="s.panel === 'pick' ? manualPick(v) : see(v)">
             {{ s.panel === 'pick' ? '换成这款' : '查看' }}
           </button>
@@ -922,6 +997,17 @@ function apply(m) {
             </div>
           </details>
           <p class="fine" v-if="m.via">{{ m.via }}</p>
+          <button v-if="m.changes || m.replaceId" class="text" :disabled="busy" @click="propose(m)">
+            试装对比
+          </button>
+          <div v-if="s.previewIds && (m.changes || m.replaceId) && m === previewAnswer" class="guide">
+            <b>仅预览，原清单未改</b>
+            <p v-if="!comparePreview().length">当前型号已满足条件，配件不变。</p>
+            <p v-for="k of comparePreview()">
+              {{ names[k] }}　{{ parts[k]?.short || '未选' }} → {{ byId[s.previewIds[k]]?.short || '取消' }}
+            </p>
+            <button class="text" @click="s.previewIds = null">退出预览</button>
+          </div>
           <button v-if="m.changes || m.replaceId" class="soft gapTop" :disabled="busy" @click="apply(m)">
             {{ m.replaceId ? '确认换件' : '确认修改并重新搭配' }}
           </button>
@@ -947,7 +1033,7 @@ function apply(m) {
 </template>
 <style scoped>
 .stepReadout {
-  font-size: 13px;
+  font-size: var(--t-sm);
   border-block: 1px solid var(--line);
   padding: 10px 0;
   margin-top: 13px;
@@ -972,7 +1058,7 @@ function apply(m) {
 .agentStep button {
   display: flex;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--t-sm);
   min-height: 32px;
 }
 </style>

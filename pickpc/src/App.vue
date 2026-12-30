@@ -1,4 +1,7 @@
 <script setup>
+import SubNav from './SubNav.vue';
+import { sections, groupFor } from './navigation';
+import { revertAction } from './state';
 import { feed, pulse, monitorFeed, clockLabel, refresh, busy, sync } from './priceSync';
 import GuideMode from './GuideMode.vue';
 import { watch, computed, onMounted, defineAsyncComponent } from 'vue';
@@ -14,13 +17,7 @@ import Checkup from './Checkup.vue';
 import Drawers from './Drawers.vue';
 import Saved from './Saved.vue';
 import Learn from './Learn.vue';
-const nav = computed(() => [
-  ['build', '装机工作台'],
-  ['check', '配置体检'],
-  ['radar', '行情雷达'],
-  ['sim', '决策模拟'],
-  ['parts', '硬件库'],
-]);
+const nav = sections.slice(0, 3).map((g) => [Object.keys(g.links)[0], g.label]);
 const tasks = {
   home: '输入预算和用途',
   auto: '按需求推荐整套主机',
@@ -30,15 +27,7 @@ const tasks = {
   radar: '比较渠道价和个人到手价',
   sim: '看看加钱或等待是否值得',
 };
-const active = computed(() =>
-  ['auto', 'upgrade'].includes(s.page)
-    ? 'build'
-    : ['rank', 'brands', 'lab', 'extra'].includes(s.page)
-      ? 'parts'
-      : ['market', 'prices'].includes(s.page)
-        ? 'radar'
-        : s.page
-);
+const active = computed(() => Object.keys(groupFor(s.page)?.links || {})[0]);
 const step = computed(() => (s.page === 'home' ? 0 : s.page === 'prices' ? 2 : 1));
 function finishGuide() {
   s.guide = false;
@@ -46,6 +35,7 @@ function finishGuide() {
   if (s.page === 'build' && !s.panel) s.panel = 'save';
 }
 const panelPages = {
+  coverage: defineAsyncComponent(() => import('./Coverage.vue')),
   prices: defineAsyncComponent(() => import('./PriceCheck.vue')),
   device: defineAsyncComponent(() => import('./Device.vue')),
   radar: defineAsyncComponent(() => import('./Radar.vue')),
@@ -70,8 +60,23 @@ watch(
   () => {
     document.documentElement.classList.toggle('dark', desk.dark);
     document.documentElement.classList.toggle('still', desk.reduced);
-    document.body.style.overflow = s.panel ? 'hidden' : '';
+    document.body.style.overflow =
+      s.panel && !['assistant', 'pick', 'search'].includes(s.panel) ? 'hidden' : '';
   }
+);
+watch(
+  () => s.panel,
+  () => {
+    s.previewIds = null;
+  },
+  { flush: 'sync' }
+);
+watch(
+  () => [data.value?.updated, parts.value],
+  () => {
+    s.previewIds = null;
+  },
+  { flush: 'sync' }
 );
 onMounted(() => {
   boot().then(monitorFeed);
@@ -111,7 +116,8 @@ onMounted(() => {
           >{{ title }}</a><a class="smallNav" href="#learn" @click.prevent="go('learn')">选购指南</a>
         <a class="smallNav" href="#device" @click.prevent="go('device')">我的电脑</a>
         <a class="smallNav" href="#upgrade" @click.prevent="go('upgrade')">旧机升级</a>
-        <button class="smallNav" @click="go('setup')">设置和数据</button>
+        <a class="smallNav" href="#parts" @click.prevent="go('parts')">硬件库</a
+        ><a class="smallNav" href="#check" @click.prevent="go('check')">配置体检</a>
         <GuideMode v-if="s.open" class="smallNav navMode" />
       </nav>
       <div class="tools">
@@ -158,6 +164,7 @@ onMounted(() => {
         </button>
       </div>
     </div>
+    <SubNav v-if="data && s.page !== 'home'" />
   </header>
   <main v-if="data" :class="[{ expert: desk.expert, novice: !desk.expert }, 'page-' + s.page]">
     <div
@@ -180,8 +187,7 @@ onMounted(() => {
           :aria-current="step === i ? 'step' : undefined"
           :class="{ done: step > i }"
         >
-          <b>{{ step > i ? '✓' : i + 1 }}</b
-          >{{ title }}
+          <b>{{ step > i ? '✓' : i + 1 }}</b>{{ title }}
         </li>
       </ol>
       <strong v-if="step === 0">1 / 3　选用途和预算，点「生成配置」</strong>
@@ -195,9 +201,13 @@ onMounted(() => {
       >
       <button class="text push" @click="s.guide = false">结束引导</button>
     </div>
-    <component :is="panelPages[s.page]" :key="s.page" />
+    <Transition :name="'nav-' + s.navDir"
+      ><KeepAlive :include="['Checkup', 'Learn']" :max="2"
+        ><component :is="panelPages[s.page]" :key="s.page" /></KeepAlive
+    ></Transition>
   </main>
   <div v-else class="max page">
+    <div class="skeleton" v-if="!s.error" aria-hidden="true"></div>
     <h2>{{ s.error || '正在打开本机硬件库…' }}</h2>
     <button v-if="!s.error.includes('停止')" class="primary" @click="boot">重新连接</button>
   </div>
@@ -208,18 +218,15 @@ onMounted(() => {
       >　{{ data.date }} 渠道参考价 · 未税 · 非最终售价
       <p>效果图仅作示意。下单前请确认完整型号、到手价和保修。仅供课程与个人评估。</p>
     </div>
-    <div class="row">
-      <button @click="go('device')">我的电脑</button><button @click="go('upgrade')">旧机升级</button
-      ><button @click="go('prices')">报价核对</button><button @click="go('lab')">游戏实测</button
-      ><button @click="s.panel = 'source'">数据说明</button><button @click="go('learn')">选购指南</button
-      ><button @click="go('setup')">数据管理</button>
-    </div>
+    <button class="text" @click="s.panel = 'source'">数据与许可说明</button>
   </footer>
   <div v-if="s.compare.length && ['parts', 'rank', 'market', 'brands'].includes(s.page)" class="floatcompare">
     <button @click="s.panel = 'compare'"><Scale />对比 {{ s.compare.length }} / 4</button
     ><button aria-label="清空对比" @click="s.compare = []"><X /></button>
   </div>
   <Drawers v-if="data && s.panel" />
-  <div role="status" class="toast" v-if="s.tip">{{ s.tip }}</div>
+  <div role="status" class="toast" v-if="s.tip">
+    {{ s.tip }} <button class="toastUndo" v-if="revertAction" @click="revertAction()">撤销删除</button>
+  </div>
   <p role="alert" v-if="status.startsWith('未保存')" class="statusbad">{{ status }}</p>
 </template>

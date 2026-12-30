@@ -163,14 +163,14 @@ async function add() {
 <style scoped>
 .storeBook {
   background: var(--bg);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   padding: 14px 16px;
   margin: 14px 0;
   overflow-wrap: anywhere;
 }
 .storeBook summary {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--t-base);
   color: var(--accent);
 }
 .storeBook summary small {
@@ -186,7 +186,7 @@ async function add() {
   margin: 10px 0;
 }
 .storeBook button {
-  font-size: 13px;
+  font-size: var(--t-sm);
   padding: 9px 10px;
   min-height: 40px;
 }
@@ -195,7 +195,7 @@ async function add() {
   padding: 14px 0;
 }
 .storeDetails strong {
-  font-size: 20px;
+  font-size: var(--t-lg);
   color: var(--accent);
 }
 .quoteList {

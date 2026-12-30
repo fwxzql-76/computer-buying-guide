@@ -4,7 +4,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect
 
-ROUTES = "home auto build check parts radar prices sim saved setup extra device upgrade market rank brands lab learn".split()
+ROUTES = "home auto build check parts radar prices sim saved setup extra device upgrade market rank brands lab learn coverage".split()
 STATES = [
     "home:装机顾问",
     "home:搜索配件",

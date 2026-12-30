@@ -12,15 +12,15 @@ import { desk } from './state';
   display: inline-flex;
   align-items: center;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--bg);
   border: 1px solid var(--line);
   gap: 2px;
 }
 .readerMode button {
-  font-size: 13px;
+  font-size: var(--t-sm);
   padding: 6px 12px;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   color: var(--mute);
   min-height: 32px;
   font-weight: 550;
@@ -29,7 +29,7 @@ import { desk } from './state';
 .readerMode button[aria-pressed='true'] {
   background: var(--paper);
   color: var(--accent);
-  box-shadow: 0 1px 4px #1b39281c;
+  box-shadow: 0 1px 4px var(--shade);
 }
 @media (max-width: 720px) {
   .readerMode button {

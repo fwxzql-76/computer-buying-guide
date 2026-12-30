@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import PriceTrail from './PriceTrail.vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import {
   data,
   desk,
@@ -65,10 +66,16 @@ function browse(cat) {
   s.filter = '';
   go('parts');
 }
+const copied = ref(false);
+let copyTimer;
+onUnmounted(() => clearTimeout(copyTimer));
 async function copyList() {
   const txt = quoteRequest(ledger.value);
   try {
     await navigator.clipboard.writeText(txt);
+    copied.value = true;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => (copied.value = false), 1800);
     note('已复制待买型号与询价要求，未包含预算和个人信息。');
   } catch {
     download(txt, '发给商家的询价单.txt');
@@ -157,7 +164,7 @@ const archiveCount = computed(() =>
           </button>
         </div>
         <div class="moneyLine head" aria-hidden="true">
-          <span>品类与型号</span><span>采用口径</span><span>计入金额</span><i />
+          <span>品类与型号 · 默认渠道未税</span><span>近 30 日 / 最近涨跌</span><span>计入金额</span><i />
         </div>
         <div class="entry" v-for="r in ledger.lines" :key="r.x.id">
           <button
@@ -168,12 +175,15 @@ const archiveCount = computed(() =>
             <span class="partName"
               ><Part :kind="r.x.cat" /><span
                 ><small>{{ names[r.x.cat] }}</small
-                ><b>{{ r.x.title }}</b></span
+                ><b>{{ r.x.title }}</b
+                ><small
+                  v-if="r.warning || r.selected == null || r.personal || r.held || r.x.used || r.x.bulk"
+                  class="flag"
+                  >{{ r.label }} {{ r.warning ? '· 请核实' : '' }}</small
+                ></span
               ></span
             >
-            <span class="basis" :class="{ review: r.warning || r.selected == null, local: r.personal }">{{
-              r.label
-            }}</span>
+            <span class="basis"><PriceTrail :item="r.x" /></span>
             <strong>{{ r.selected == null ? '待询' : r.held ? '—' : money(r.selected) }}</strong><ChevronDown
               class="down"
             />
@@ -268,7 +278,7 @@ const archiveCount = computed(() =>
         </button>
         <small>报价日期、包装或起订量可能不同。请向商家确认含税到手价。</small>
         <button class="primary full" :disabled="!ledger.purchases.length" @click="copyList">
-          <Copy />复制询价单
+          <Copy />{{ copied ? '已复制 ' + ledger.purchases.length + ' 件型号' : '复制询价单' }}
         </button>
         <p class="centered">只复制待买型号和询价要求，保留你的预算隐私。</p>
       </aside>
@@ -331,8 +341,7 @@ const archiveCount = computed(() =>
           ><span>自动候选有至少 14 个实际报价日</span>
         </div>
         <div v-if="checks.archive">
-          <strong>{{ checks.archive.points.toLocaleString() }}</strong
-          ><span>随包历史观测点</span>
+          <strong>{{ checks.archive.points.toLocaleString() }}</strong><span>随包历史观测点</span>
         </div>
         <div v-if="checks.spotCheck">
           <strong>{{ checks.spotCheck.count }} 款</strong><span>本批目录与同源详情抽查</span>
@@ -422,11 +431,11 @@ const archiveCount = computed(() =>
 .priceDesk p {
   color: var(--mute);
   margin: 4px 0;
-  font-size: 14px;
+  font-size: var(--t-base);
   line-height: 1.7;
 }
 .priceDesk .pagehead p {
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .dateline,
 .sheetHead,
@@ -440,7 +449,7 @@ const archiveCount = computed(() =>
 .dateline {
   margin: 13px 0 20px;
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .dateline > div {
   display: flex;
@@ -462,7 +471,7 @@ const archiveCount = computed(() =>
   height: 7px;
   display: inline-block;
   background: var(--accent);
-  border-radius: 50%;
+  border-radius: var(--r-full);
 }
 .priceGrid {
   display: grid;
@@ -474,7 +483,7 @@ const archiveCount = computed(() =>
 .invoice {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: var(--paper);
   padding: 22px 26px;
 }
@@ -496,11 +505,11 @@ const archiveCount = computed(() =>
   font-weight: 600;
 }
 .invoice .budgetLine {
-  font-size: 14px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 .ledgerTotal {
-  font-size: clamp(32px, 3.1vw, 45px);
+  font-size: var(--t-3xl);
   font-weight: 750;
   line-height: 1.32;
   letter-spacing: -0.045em;
@@ -512,7 +521,7 @@ const archiveCount = computed(() =>
 .sourceLine i {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   height: 5px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   overflow: hidden;
 }
 .meter {
@@ -536,7 +545,7 @@ const archiveCount = computed(() =>
   justify-content: space-between;
   padding: 4px 0;
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .invoice li span {
   color: var(--ink);
@@ -547,7 +556,7 @@ const archiveCount = computed(() =>
   min-height: 47px;
 }
 .invoice .centered {
-  font-size: 12px;
+  font-size: var(--t-sm);
   text-align: center;
 }
 .compareLink {
@@ -566,14 +575,14 @@ const archiveCount = computed(() =>
 }
 .moneyLine {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 98px 16px;
+  grid-template-columns: minmax(0, 1fr) 155px 98px 16px;
   gap: 12px;
   width: 100%;
   align-items: center;
   text-align: left;
   min-height: 75px;
   padding: 12px 4px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 .entry {
   border-top: 1px solid var(--line);
@@ -582,7 +591,7 @@ const archiveCount = computed(() =>
 .sourceLine.head {
   min-height: unset;
   color: var(--mute);
-  font-size: 13px;
+  font-size: var(--t-sm);
   padding-block: 9px;
 }
 .moneyLine > strong,
@@ -591,7 +600,7 @@ const archiveCount = computed(() =>
   overflow-wrap: anywhere;
 }
 .moneyLine .basis {
-  font-size: 14px;
+  font-size: var(--t-base);
   color: var(--mute);
 }
 .moneyLine .basis.local {
@@ -612,7 +621,7 @@ const archiveCount = computed(() =>
   display: block;
   line-height: 1.5;
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .partName :deep(.part) {
   flex: 0 0 46px;
@@ -635,21 +644,21 @@ button.sourceLine:hover {
   margin: 0 0 16px;
   padding: 13px 17px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--bg);
-  font-size: 14px;
+  font-size: var(--t-base);
   overflow-wrap: anywhere;
 }
 .lineMore .row {
   gap: 8px;
 }
 .lineMore .row span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
 .lineMore .refHint {
-  font-size: 13px;
+  font-size: var(--t-sm);
   margin: 12px 0 8px;
 }
 .priceFilters {
@@ -664,8 +673,8 @@ button.sourceLine:hover {
   width: 132px;
 }
 .citation {
-  font-size: 14px;
-  border-radius: 10px;
+  font-size: var(--t-base);
+  border-radius: var(--r-md);
   background: var(--tint);
   margin-bottom: 15px;
   padding: 12px 16px;
@@ -776,12 +785,12 @@ button.sourceLine:hover {
 }
 @media (max-width: 600px) {
   .priceDesk .pagehead p {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .dateline,
   .priceDesk p,
   .citation {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .dateline {
     gap: 4px;
@@ -794,10 +803,10 @@ button.sourceLine:hover {
     display: none;
   }
   .dateline .since {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .dateline small {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .dateline button {
     min-height: 44px;
@@ -807,7 +816,7 @@ button.sourceLine:hover {
   }
   .sheet {
     padding: 15px;
-    border-radius: 14px;
+    border-radius: var(--r-md);
   }
   .priceDesk .sheetHead {
     gap: 8px;
@@ -832,20 +841,20 @@ button.sourceLine:hover {
     height: 35px;
   }
   .moneyLine .partName b {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .moneyLine .basis {
     grid-row: 2;
     grid-column: 2;
     text-align: right;
-    font-size: 12px;
+    font-size: var(--t-sm);
     align-self: start;
   }
   .moneyLine strong {
     grid-row: 1;
     grid-column: 2;
     align-self: end;
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .down {
     grid-column: 3;
@@ -870,7 +879,7 @@ button.sourceLine:hover {
   }
   .sourceLine,
   .sourceLine.head {
-    font-size: 12px;
+    font-size: var(--t-sm);
     grid-template-columns: 1.05fr 1.14fr 1fr 0.85fr;
   }
   .sourceLine span:first-child {
@@ -896,7 +905,7 @@ button.sourceLine:hover {
   }
   .priceDesk .tabs button {
     padding: 7px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
 }
 .receiptCompact {
@@ -909,16 +918,16 @@ button.sourceLine:hover {
     justify-content: space-between;
     gap: 7px;
     padding: 11px 15px;
-    border-radius: 12px;
+    border-radius: var(--r-md);
     background: var(--tint);
     color: var(--accent);
     width: 100%;
-    font-size: 13px;
+    font-size: var(--t-sm);
     margin: 0 0 13px;
     text-align: left;
   }
   .receiptCompact strong {
-    font-size: 18px;
+    font-size: var(--t-md);
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
@@ -945,7 +954,7 @@ button.sourceLine:hover {
     right: 0;
     min-height: 37px;
     padding-inline: 12px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .priceDesk .pagehead p {
     margin-top: 8px;
@@ -955,7 +964,7 @@ button.sourceLine:hover {
     min-width: 105px;
   }
   .priceDesk .priceFilters input {
-    font-size: 14px;
+    font-size: var(--t-base);
     padding-inline: 9px;
   }
   .priceDesk .dateline {
@@ -979,11 +988,11 @@ button.sourceLine:hover {
 .compareAudit {
   background: var(--tint);
   padding: 12px 17px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   margin: 10px 0 16px;
 }
 .compareAudit summary {
-  font-size: 15px;
+  font-size: var(--t-base);
   color: var(--accent);
   font-weight: 650;
   cursor: pointer;
@@ -992,16 +1001,16 @@ button.sourceLine:hover {
 .compareAudit summary span {
   display: inline-block;
   margin-left: 12px;
-  font-size: 13px;
+  font-size: var(--t-sm);
   font-weight: 500;
 }
 .compareAudit p {
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .auditChanges {
   background: var(--paper);
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   padding-inline: 14px;
   margin-top: 10px;
   max-height: 385px;
@@ -1018,7 +1027,7 @@ button.sourceLine:hover {
   padding: 10px 1px;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .auditProduct span:first-child {
   text-align: left;
@@ -1029,7 +1038,7 @@ button.sourceLine:hover {
   vertical-align: middle;
 }
 .auditProduct.header {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
   position: sticky;
   top: 0;
@@ -1055,7 +1064,7 @@ button.auditProduct:hover {
   }
   .auditProduct {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    font-size: 13px;
+    font-size: var(--t-sm);
     gap: 5px;
   }
   .auditProduct span:first-child {
@@ -1067,7 +1076,7 @@ button.auditProduct:hover {
   }
   .auditProduct.header,
   .auditProduct small {
-    font-size: 11.5px;
+    font-size: var(--t-xs);
   }
 }
 </style>

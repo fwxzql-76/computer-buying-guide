@@ -1,4 +1,5 @@
 <script setup>
+import QuickQuote from './QuickQuote.vue';
 import { computed, ref } from 'vue';
 import {
   desk,
@@ -127,6 +128,15 @@ function exportLocal() {
       /></a>
       <small>打开外站，仅带品牌和型号</small>
     </div>
+    <QuickQuote
+      :item="item"
+      @fill="
+        (r) => {
+          form = { ...newOffer(), base: r.price ?? '', channel: r.channel, link: r.link };
+          error = '';
+        }
+      "
+    />
     <form @submit.prevent="add">
       <div class="row priceEntry">
         <select v-model="form.channel" aria-label="报价平台">
@@ -279,7 +289,7 @@ function exportLocal() {
   gap: 12px;
   margin: 16px 0;
   flex-wrap: wrap;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .myOffers a {
   color: var(--accent);
@@ -292,7 +302,7 @@ function exportLocal() {
 .myOffers details {
   margin: 12px 0;
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .offerDetail {
   display: grid;

@@ -35,7 +35,7 @@ const labels = computed(() => describeNeeds(read.value));
 </template>
 <style scoped>
 .needPreview {
-  font-size: 14px;
+  font-size: var(--t-base);
   color: var(--accent);
   margin: 10px 0 0;
   line-height: 1.7;
@@ -51,6 +51,6 @@ const labels = computed(() => describeNeeds(read.value));
 }
 .budgetChoice button {
   min-height: 38px;
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 </style>

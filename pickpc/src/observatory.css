@@ -1,87 +1,14 @@
-/* Daylight keeps the material palette. Night uses cooler light on both the case and the stage. */
-:root {
-  --stage:
-    radial-gradient(ellipse at 54% 86%, #83897747, transparent 46%), linear-gradient(145deg, #f4f5f0, #e5e7de);
-  --glass: rgba(255, 255, 251, 0.94);
-}
-:root.dark {
-  --bg: #10171e;
-  --ink: #ecf2f5;
-  --paper: #18222b;
-  --head: #101921f7;
-  --mute: #adc0c8;
-  --line: #30434c;
-  --accent: #93dfca;
-  --tint: #203e3e;
-  --warn: #ffbe85;
-  --sand: #46352b;
-  --stage: radial-gradient(ellipse at 55% 52%, #22424e 0%, #132631 48%, #0c1823 90%);
-  --glass: #11232ef2;
-}
-.dark .hero {
-  background: #111d27;
-}
-.dark .hero .casepic {
-  filter: brightness(0.77) saturate(0.68) hue-rotate(155deg);
-}
-.dark .hero .photo:before {
-  background:
-    linear-gradient(90deg, #111d27 1%, #111d27cb 10%, #10213118 42%),
-    linear-gradient(0deg, #0b182795, transparent 43%, #10274262);
-}
-.dark .hero .photo .casepic {
-  mask-image: radial-gradient(ellipse at 52% 47%, black 36%, #000b 55%, #0001 87%);
-}
-.dark .hero .photo {
-  background: radial-gradient(circle at 54% 53%, #2a5266 20%, #111d27 80%);
-}
-.dark .hero .photo:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: #07375569;
-  mix-blend-mode: color;
-}
-.dark .hero .caption button {
-  background: var(--glass);
-  color: #e2fff6;
-  border: 1px solid #66968e88;
-}
-.dark .hero .caption button:hover {
-  background: #1a363b;
-}
-.dark .hero .pin > i {
-  box-shadow:
-    0 0 0 8px #97ffdf33,
-    0 0 22px #95ffe2;
-}
-.dark .intro .goals button {
-  border-color: var(--line);
-}
-.dark .primary,
-.dark .pills .active,
-.dark .intro .goals button.active {
-  background: #215c50;
-  color: #f4fffc;
-}
-.starfield {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 1;
-}
+.dark .hero .casepic {mask-image:radial-gradient(ellipse at 55% 50%,black 37%,transparent 76%)}
+.dark .hero .photo:before {background:linear-gradient(90deg,var(--hero-surface),transparent 36%)}
 .photo .caption {
   gap: 10px;
 }
 .caption .switchPreview {
-  background: #17392ee6;
+  background: var(--pine);
   color: white;
 }
 .caption .switchPreview:hover {
-  background: #163328;
+  background: var(--midnight);
 }
 .home .photo .rig.compact {
   margin: 0;
@@ -104,7 +31,7 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 28%, #fff3, transparent 60%);
+  background: linear-gradient(115deg, transparent 28%, var(--highlight-wash), transparent 60%);
   transform: translateX(-110%);
 }
 html:not(.still) .intro .wish button:hover:before {
@@ -113,7 +40,7 @@ html:not(.still) .intro .wish button:hover:before {
 }
 .firstSteps {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .firstSteps button {
   min-height: 32px;
@@ -130,14 +57,14 @@ html:not(.still) .intro .wish button:hover:before {
   padding: 10px 16px;
   border-left: 3px solid var(--accent);
   background: var(--tint);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .expandTools {
   display: flex;
   min-height: 42px;
   margin: 7px auto;
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--t-base);
   font-weight: 600;
   gap: 8px;
 }
@@ -155,7 +82,7 @@ details[open] > .briefTail svg,
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   background: currentColor;
   margin-right: 7px;
 }
@@ -171,10 +98,10 @@ details[open] > .briefTail svg,
   color: var(--warn);
 }
 header .tools .feedBeacon {
-  font-size: 12px;
+  font-size: var(--t-sm);
   min-height: 32px;
   padding: 4px 9px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--tint);
 }
 header .tools .feedBeacon:is(.error, .stale) {
@@ -192,7 +119,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
   margin-bottom: 8px;
 }
 .feedPreference span {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
 }
 .feedPreference label {
@@ -251,13 +178,13 @@ header .tools .feedBeacon:is(.offline, .pending) {
 .briefHead span,
 .totals span,
 .briefTail small {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
   font-weight: 400;
 }
 .totals {
   font-variant-numeric: tabular-nums;
-  font-size: 16px;
+  font-size: var(--t-base);
   gap: 20px;
 }
 .briefBody {
@@ -267,7 +194,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
 .briefBody p,
 .briefBody small {
   color: var(--mute);
-  font-size: 13px;
+  font-size: var(--t-sm);
   line-height: 1.75;
 }
 .briefGrid {
@@ -283,7 +210,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
 .briefGrid h3,
 .briefGrid caption {
   text-align: left;
-  font-size: 17px;
+  font-size: var(--t-md);
   font-weight: 700;
   margin: 0 0 10px;
 }
@@ -295,7 +222,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
   align-items: center;
   min-height: 40px;
   text-align: right;
-  font-size: 14px;
+  font-size: var(--t-base);
   border-top: 1px solid var(--line);
 }
 .briefItem span {
@@ -310,7 +237,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
 .briefGrid table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 14px;
+  font-size: var(--t-base);
   white-space: nowrap;
 }
 .briefGrid th,
@@ -327,8 +254,8 @@ header .tools .feedBeacon:is(.offline, .pending) {
 .briefError {
   background: var(--sand);
   color: var(--warn);
-  font-size: 14px;
-  border-radius: 8px;
+  font-size: var(--t-base);
+  border-radius: var(--r-sm);
   padding: 10px 15px;
   margin-block: 10px;
 }
@@ -340,7 +267,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
   height: 5px;
   background: var(--line);
   margin: 0 0 13px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   overflow: hidden;
 }
 .budgetMeter i {
@@ -364,7 +291,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
   max-width: 95%;
   margin: auto;
   padding: 4px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
 }
 .rig .fitLegend button:not(.collision) {
   background: var(--glass);
@@ -378,10 +305,10 @@ header .tools .feedBeacon:is(.offline, .pending) {
   z-index: 4;
   min-height: 40px;
   padding: 6px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: var(--glass);
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .gestureToggle[aria-pressed='true'] {
   background: var(--pine);
@@ -421,7 +348,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
     animation-fill-mode: forwards;
   }
   html:not(.still) .drop.scanning:before {
-    background: linear-gradient(110deg, transparent 36%, #5dceaa40, transparent 62%);
+    background: linear-gradient(110deg, transparent 36%, var(--shade-strong), transparent 62%);
     animation: examine 1.35s linear infinite;
     z-index: 3;
   }
@@ -486,7 +413,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
     gap: 9px;
   }
   .briefTail {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
 }
 @media (max-width: 720px) {
@@ -501,7 +428,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
   }
   .briefHead {
     display: block;
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .briefHead .feedDot {
     display: inline-block;
@@ -511,7 +438,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
   .briefHead span:not(.feedDot),
   .briefTail small {
     display: block;
-    font-size: 12px;
+    font-size: var(--t-sm);
     line-height: 1.65;
   }
   .briefTail small {
@@ -519,36 +446,36 @@ header .tools .feedBeacon:is(.offline, .pending) {
   }
   .briefTail {
     gap: 2px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .totals {
     grid-row: 2;
     grid-column: 1/-1;
     justify-content: space-between;
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .totals span {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .briefGrid table {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .briefGrid th,
   .briefGrid td {
     padding: 6px 1px;
   }
   .briefItem {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .caption button {
     padding: 8px 12px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .photo .caption {
     gap: 6px;
   }
   .dark .hero .photo:before {
-    background: linear-gradient(#111d27, transparent 26%, #101d2c55);
+    background: linear-gradient(var(--hero-surface), transparent 26%, var(--shade-strong));
   }
   .signalRing {
     display: none;
@@ -557,7 +484,7 @@ header .tools .feedBeacon:is(.offline, .pending) {
     margin-top: 1px;
   }
   .intro .firstSteps .text {
-    font-size: 13px;
+    font-size: var(--t-sm);
     min-height: 31px;
   }
 }

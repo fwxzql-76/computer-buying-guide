@@ -432,6 +432,12 @@ def finish_sync(error=None, **fields):
         sync.update(result)
 
 
+def trim_feed(conn, batch):
+    # Retain 400 calendar days including the latest validated provider day.
+    cutoff = (date.fromisoformat(batch) - timedelta(days=399)).isoformat()
+    conn.execute("DELETE FROM feed WHERE day < ?", (cutoff,))
+
+
 def update():
     global catalog, ids, audit
 
@@ -472,6 +478,7 @@ def update():
                 conn.execute("INSERT OR REPLACE INTO feed VALUES (?,?)", (new["date"], encode(new)))
                 conn.execute("DELETE FROM prices WHERE day=?", (new["date"],))
                 conn.executemany("INSERT OR REPLACE INTO prices VALUES (?,?,?)", rows)
+                trim_feed(conn, new["date"])
                 if new["updated"] != catalog["updated"]:
                     conn.execute("DELETE FROM looked WHERE day=?", (new["date"],))
             with book_lock:

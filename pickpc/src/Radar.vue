@@ -68,6 +68,8 @@ const matches = computed(() => {
   let a = scope.value === '关注' ? watchItems.value : scope.value === '清单' ? current.value : catalog.value;
   return a.filter((x) => !query.value.trim() || x.key.includes(clean(query.value))).slice(0, 80);
 });
+import { mainstream } from './segments.js';
+const allMovement = ref(false);
 const brief = computed(() =>
   Object.entries(history)
     .flatMap(([id, arr]) => {
@@ -75,6 +77,7 @@ const brief = computed(() =>
       if (
         !x ||
         !x.channel ||
+        (!allMovement.value && !mainstream(x)) ||
         x.priceHold ||
         x.used ||
         x.bulk ||
@@ -407,7 +410,13 @@ onMounted(() => {
             <p class="guide" v-if="!matches.length">没有匹配配件。可以切到全部，或在硬件库点心形图标。</p>
           </div>
           <div class="rule" />
-          <h3>报价异动</h3>
+          <div class="row">
+            <h3>报价异动</h3>
+            <button class="text push" @click="allMovement = !allMovement">
+              {{ allMovement ? '切换主流新品' : '含老平台' }}
+            </button>
+          </div>
+          <small>{{ allMovement ? '含老平台' : '主流新品' }} · </small>
           <small>对比各自最近两次有记录的报价</small>
           <button v-for="r in brief" class="raditem" @click="inspect(r.x)">
             <span
@@ -493,7 +502,7 @@ onMounted(() => {
   gap: 12px;
   border-bottom: 1px solid var(--line);
   width: 100%;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .raditem span {
   overflow-wrap: anywhere;
@@ -525,7 +534,7 @@ onMounted(() => {
 .radar .offers button {
   flex-direction: column;
   background: var(--bg);
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   padding: 10px 4px;
 }
 .radar form input {
@@ -547,7 +556,7 @@ onMounted(() => {
 .priceEvidence {
   padding: 13px 15px;
   background: var(--tint);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   margin-top: 12px;
 }
 .priceEvidence summary {

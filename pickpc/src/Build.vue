@@ -1,4 +1,7 @@
 <script setup>
+import { onUnmounted } from 'vue';
+import { decode } from './state';
+import Money from './Money.vue';
 import { percent } from './input.js';
 import { useNarrow } from './screen.js';
 import ModelBudget from './ModelBudget.vue';
@@ -117,7 +120,47 @@ function onUse(i) {
 }
 const repairVisible = ref(false);
 const trial = shallowRef(null);
-const viewParts = computed(() => trial.value || parts.value);
+const viewParts = computed(() => trial.value || (s.previewIds ? decode(s.previewIds) : parts.value));
+const budgetOpen = ref(false),
+  hovered = ref(''),
+  recent = ref([]),
+  savedNow = ref(false);
+let pulseTimer, saveTimer;
+watch(
+  () => desk.builds[0]?.id,
+  (id) => {
+    if (!id) return;
+    savedNow.value = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => (savedNow.value = false), 1800);
+  }
+);
+watch(
+  () => setIds(parts.value),
+  (now, old) => {
+    recent.value = list.value.filter((k) => now[k] !== old[k]);
+    clearTimeout(pulseTimer);
+    pulseTimer = setTimeout(() => (recent.value = []), 700);
+  }
+);
+onUnmounted(() => {
+  clearTimeout(pulseTimer);
+  clearTimeout(saveTimer);
+});
+function invest(key, value) {
+  const old = o[key];
+  if (locks.value[key] || own.value[key]) return note('先解锁该配件再调整');
+  o[key] = value;
+  if (!result.value) {
+    o[key] = old;
+    return note('余款不足或与当前条件冲突，保留原清单');
+  }
+  const cost = result.value.cost;
+  o[key] = old;
+  remember();
+  o[key] = value;
+  note('已重新搭配，参考合计 ' + money(cost) + '，可撤销');
+}
 function showTrial(value) {
   trial.value = value;
   if (!value) return;
@@ -129,6 +172,8 @@ function previewPick(k) {
     if (trial.value[k]) see(trial.value[k]);
     return;
   }
+  hovered.value = k;
+  document.querySelector('.billrow[data-kind="' + k + '"]')?.scrollIntoView({ block: 'nearest' });
   pick(k);
 }
 function finishTrial() {
@@ -279,21 +324,28 @@ const reasons = computed(() => {
           }}
         </p>
       </div>
-      <GuideMode v-if="narrow" class="push" />
       <div class="row push buildMenu">
-        <GuideMode v-if="!narrow" />
         <button
-          class="text"
+          class="outline"
           @click="
             s.radarId = parts.gpu?.id || parts.cpu?.id || '';
             s.sandbox = false;
             go('radar');
           "
         >
-          <Activity />清单比价</button
-        ><button class="text" @click="go('upgrade')"><Wrench />旧机升级</button
-        ><button class="outline" @click="blank"><Plus />{{ narrow ? '新建清单' : '从空清单开始' }}</button
-        ><button class="soft" @click="go('check')"><ScanLine />导入报价</button>
+          <Activity />清单比价
+        </button>
+        <button v-if="!narrow" class="primary" @click="s.panel = 'save'" :disabled="!parts.cpu && !s.edit">
+          <Bookmark />{{ savedNow ? '已保存' : '保存配置' }}
+        </button>
+        <details class="buildMore">
+          <summary>更多 <ChevronDown /></summary>
+          <div>
+            <GuideMode /><button @click="go('upgrade')">旧机升级</button>
+            <button @click="blank">{{ narrow ? '新建清单' : '从空清单开始' }}</button>
+            <button @click="go('check')">导入报价</button>
+          </div>
+        </details>
       </div>
     </div>
     <div class="mobileTabs" v-if="narrow">
@@ -540,13 +592,17 @@ const reasons = computed(() => {
           </div>
           <button class="more" @click="go('auto')"><SlidersHorizontal />详细需求</button>
         </div>
+        <div class="trialNote" v-if="s.previewIds">
+          <span>仅试装，尚未应用</span><button @click="s.previewIds = null">退出预览</button>
+        </div>
         <div class="trialNote" v-if="trial" role="status">
           <span>试装预览 · 清单尚未修改</span
           ><button class="text" @click="finishTrial">返回原方案 <RotateCcw /></button>
         </div>
         <Rig
           v-if="mode === '3D'"
-          :trial="!!trial"
+          :trial="!!trial || !!s.previewIds"
+          :focus-key="hovered"
           :pc="viewParts"
           @pick="previewPick"
           @fallback="
@@ -561,7 +617,7 @@ const reasons = computed(() => {
         </div>
       </section>
       <section class="bill" v-show="!narrow || mobileTab === 'list'">
-        <div class="row">
+        <div class="row" v-show="!narrow || budgetOpen || (!s.edit && !result)">
           <h2>{{ s.edit ? '我的搭配' : '推荐清单' }}</h2>
           <div class="row push" v-if="!s.edit">
             <small v-if="desk.expert && front.combos">{{ front.list.length }} 个预算节点</small
@@ -569,7 +625,7 @@ const reasons = computed(() => {
           </div>
           <div v-else class="row push"><button class="text" @click="solve">按锁定项重新配</button></div>
         </div>
-        <div class="billBudget">
+        <div class="billBudget" v-show="!narrow || budgetOpen || (!s.edit && !result)">
           <div class="row">
             <label
               >{{ budgetFloor ? '预算' : '新增预算' }} ¥
@@ -622,7 +678,7 @@ const reasons = computed(() => {
             </button>
           </div>
         </div>
-        <div class="row">
+        <div class="row billActions">
           <button @click="back()" :disabled="!s.undo.length" class="text"><RotateCcw />撤销</button
           ><button @click="back(true)" :disabled="!s.redo.length" class="text"><RotateCw />重做</button
           ><button v-if="Object.keys(locks).length" class="text push" @click="unlockAll">解除全部锁定</button
@@ -663,11 +719,36 @@ const reasons = computed(() => {
         <template v-if="s.edit || result">
           <div class="costbar">
             <div>
-              <span>采购参考合计</span><strong :key="amount">{{ money(amount) }}</strong>
+              <span>{{ narrow ? '预算 ' + money(o.budget) : '采购参考合计' }}</span><strong
+                ><Money :value="amount"
+              /></strong>
             </div>
             <b :class="{ negative: amount > o.budget }"
               >{{ amount <= o.budget ? '剩余 ' : '超出 ' }}{{ money(Math.abs(o.budget - amount)) }}</b
             >
+            <button v-if="narrow" class="text" :aria-expanded="budgetOpen" @click="budgetOpen = !budgetOpen">
+              {{ budgetOpen ? '收起' : '调策略' }}<ChevronDown />
+            </button>
+          </div>
+          <div v-if="!s.edit && result && o.budget - amount > o.budget * 0.08" class="surplus">
+            <b>还可用 {{ money(o.budget - amount) }}</b>
+            <p>
+              {{
+                o.style === 0
+                  ? '均衡档允许比最高效用低 1.5 分，优先省钱。'
+                  : '当前策略已满足约束，不必花完预算。'
+              }}
+            </p>
+            <div class="row">
+              <button v-if="o.style !== 2 && fastest?.cost > amount" @click="fast(2)">
+                优先性能 · {{ money(fastest.cost) }} {{ fastest.parts.gpu?.code }}
+              </button>
+              <button v-if="!o.monitor" @click="invest('monitor', true)">含显示器</button>
+              <button v-if="parts.ssd?.gb < 4000" @click="invest('ssd', parts.ssd.gb < 2000 ? 2000 : 4000)">
+                升至 {{ parts.ssd.gb < 2000 ? 2 : 4 }} TB
+              </button>
+              <button @click="go('extra')">预留外设费用</button>
+            </div>
           </div>
           <div
             class="budgetMeter"
@@ -690,7 +771,7 @@ const reasons = computed(() => {
               查看少换件方案 <ArrowRight />
             </button>
           </div>
-          <div v-else class="guide">
+          <div v-else class="guide buildSummary" v-show="!narrow || budgetOpen || (!s.edit && !result)">
             <template v-if="!desk.expert && parts.cpu && !report.missing.length">
               <b>{{ gpuShare }}</b>
               <span v-if="parts.gpu">　{{ parts.gpu.code }}</span>
@@ -743,7 +824,11 @@ const reasons = computed(() => {
             class="billrow"
             :data-sku="parts[k]?.id"
             :data-kind="k"
-            :class="{ bad: bad(k) }"
+            :class="{ bad: bad(k), changed: recent.includes(k), linked: hovered === k, owned: own[k] }"
+            @mouseenter="hovered = k"
+            @mouseleave="hovered = ''"
+            @focusin="hovered = k"
+            @focusout="hovered = ''"
           >
             <button @click="pick(k)" class="productThumb" :title="'替换' + names[k]">
               <Part :kind="k" />
@@ -761,7 +846,7 @@ const reasons = computed(() => {
                         : explainer[k]
                   }}</span
                 ></small
-              ><button @click="parts[k] ? see(parts[k]) : pick(k)">
+              ><button :title="parts[k]?.title" @click="parts[k] ? see(parts[k]) : pick(k)">
                 {{
                   parts[k]?.title || (k === 'gpu' && parts.cpu?.igpu ? '使用处理器核显' : '选择' + names[k])
                 }}</button
@@ -838,7 +923,8 @@ const reasons = computed(() => {
             {{ performance.fps }} FPS，非本机实测。<button @click="go('rank')" class="text">看天梯</button>
           </div>
           <div class="billFoot">
-            <button class="primary" @click="s.panel = 'save'"><Bookmark />保存配置</button
+            <button v-if="narrow" class="primary" @click="s.panel = 'save'">
+              <Bookmark />{{ savedNow ? '已保存' : '保存配置' }}</button
             ><button class="outline" @click="openBudget()">模拟加预算</button
             ><button class="outline" @click="s.panel = 'export'"><Download />导出</button
             ><button class="text" @click="go('check')">体检 {{ report.score }}</button>

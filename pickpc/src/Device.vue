@@ -292,14 +292,14 @@ const manual = [
   overflow: hidden;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r-lg);
 }
 .probeText {
   padding: clamp(24px, 4vw, 72px);
   align-self: center;
 }
 .probeText h2 {
-  font-size: clamp(22px, 2.5vw, 36px);
+  font-size: var(--t-3xl);
   letter-spacing: -0.035em;
   margin: 28px 0 14px;
 }
@@ -320,7 +320,7 @@ const manual = [
 .probeImage {
   position: relative;
   min-height: 420px;
-  background: #f5f4ef;
+  background: var(--hero-surface);
   overflow: hidden;
 }
 .probeImage img {
@@ -334,11 +334,11 @@ const manual = [
   position: absolute;
   bottom: 12px;
   left: 20px;
-  color: #f8faf7;
+  color: var(--white);
   padding: 4px 8px;
-  background: #2c382f;
-  border-radius: 6px;
-  font-size: 12px;
+  background: var(--midnight);
+  border-radius: var(--r-sm);
+  font-size: var(--t-sm);
 }
 .scanning:after {
   content: '';
@@ -347,8 +347,8 @@ const manual = [
   width: 86%;
   height: 2px;
   top: 50%;
-  background: #22775d;
-  box-shadow: 0 0 28px 6px #49977165;
+  background: var(--down);
+  box-shadow: 0 0 28px 6px var(--shade-strong);
 }
 @media (prefers-reduced-motion: no-preference) {
   :global(html:not(.still)) .scanning:after {
@@ -383,7 +383,7 @@ const manual = [
 }
 .deviceLine label {
   display: block;
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
   margin-top: 8px;
 }
@@ -395,7 +395,7 @@ const manual = [
 .deviceSummary {
   background: var(--tint);
   padding: 24px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -405,7 +405,7 @@ const manual = [
   flex-wrap: wrap;
 }
 .deviceSummary h2 {
-  font-size: 24px;
+  font-size: var(--t-xl);
   line-height: 1.5;
   margin-top: 6px;
 }

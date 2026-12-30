@@ -261,7 +261,7 @@ function track(e) {
           r="6.5"
           stroke="var(--paper)"
           stroke-width="2"
-          :fill="['#78948a', '#237a59', '#c56b39'][i]"
+          :fill="['var(--mute)', 'var(--signal)', 'var(--warn)'][i]"
         />
         <line
           :x1="pos(mark)[0]"
@@ -300,11 +300,11 @@ function track(e) {
   pointer-events: none;
 }
 .graph.smallPlot text {
-  font-size: 12px;
+  font-size: var(--t-sm);
   fill: var(--ink);
 }
 .graph.smallPlot .graphlabel {
-  font-size: 12px;
+  font-size: var(--t-sm);
   white-space: normal;
   line-height: 1.4;
 }

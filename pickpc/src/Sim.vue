@@ -42,11 +42,30 @@ import {
 } from './engine';
 import { profileLabels, metric, landmarks, verdict, opportunity, explainTrade } from './decision.js';
 const tabs = ['预算变化', '预算压力测试', '历史回放', '持有成本', '现在买还是等'];
-const exact = ref(false);
+import { gameUpgrade } from './selection.js';
+function selectTab(t) {
+  if (t === '预算压力测试') go('stress');
+  else if (s.stressLink) go('sim');
+  s.simTab = t;
+}
+const exact = ref(false),
+  balanced = ref(false);
+const gaming = computed(() => gameUpgrade(front.value.list, parts.value, cap.value, o));
+watch(
+  () => [o.use, o.budget],
+  () => {
+    balanced.value = false;
+    exact.value = false;
+  }
+);
 s.sim = Math.min(100000 - o.budget, Math.max(budgetFloor.value - o.budget, +s.sim || 0));
 const sliderMin = computed(() => Math.max(-6000, budgetFloor.value - o.budget));
 const sliderMax = computed(() => Math.min(8000, 100000 - o.budget));
-const changed = computed(() => choose(front.value, cap.value, exact.value ? 2 : o.style));
+const changed = computed(
+  () =>
+    (!balanced.value && !exact.value && gaming.value) ||
+    choose(front.value, cap.value, exact.value ? 2 : balanced.value ? 0 : o.style)
+);
 const point = computed(() => front.value.list.map((x) => [x.cost, round(x.u)]));
 const profile = computed(() => profileLabels[o.use]);
 const oldScore = computed(() => metric(parts.value, o));
@@ -157,7 +176,7 @@ const waitFields = {
         v-for="t in tabs"
         :aria-pressed="s.simTab === t"
         :class="{ active: s.simTab === t }"
-        @click="s.simTab = t"
+        @click="selectTab(t)"
       >
         {{ t }}
       </button>
@@ -216,6 +235,31 @@ const waitFields = {
             />
             元</label
           >
+          <div v-if="gaming" class="row pills gapTop" aria-label="预算比较方式">
+            <button
+              :aria-pressed="!exact && !balanced"
+              :class="{ active: !exact && !balanced }"
+              @click="
+                exact = false;
+                balanced = false;
+              "
+            >
+              游戏帧率优先
+            </button>
+            <button
+              :aria-pressed="!exact && balanced"
+              :class="{ active: !exact && balanced }"
+              @click="
+                exact = false;
+                balanced = true;
+              "
+            >
+              均衡对比
+            </button>
+          </div>
+          <p v-if="gaming && !exact && !balanced" class="fine">
+            比较预算曲线上的可行组合，先看显卡参考帧率，同帧率取低价。整机效果还受处理器和画质影响。
+          </p>
           <label class="gapTop" style="display: flex"
             ><input type="checkbox" v-model="exact" />用足性能预算，查看曲线上的最高分方案</label
           ><template v-if="changed">
@@ -463,14 +507,14 @@ const waitFields = {
   align-items: start;
   gap: 3px;
   padding: 9px;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   text-align: left;
 }
 .decisionSteps small {
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .decisionSteps strong {
-  font-size: 20px;
+  font-size: var(--t-lg);
   font-weight: 620;
   letter-spacing: -0.025em;
 }
@@ -478,15 +522,15 @@ const waitFields = {
   width: 8px;
   height: 8px;
   display: inline-block;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   margin-right: 6px;
-  background: #78948a;
+  background: var(--line);
 }
 .decisionSteps i.dot1 {
-  background: #237a59;
+  background: var(--down);
 }
 .decisionSteps i.dot2 {
-  background: #c56b39;
+  background: var(--warn);
 }
 .decisionSteps button:hover,
 .decisionSteps button.active {
@@ -504,7 +548,7 @@ const waitFields = {
   color: var(--warn);
   background: var(--sand);
   width: 100%;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--r-md) var(--r-md) 0;
 }
 .betterOption small {
   display: block;
@@ -516,10 +560,10 @@ const waitFields = {
     padding: 6px 3px;
   }
   .decisionSteps small {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .decisionSteps strong {
-    font-size: 16px;
+    font-size: var(--t-base);
   }
   .decisionSteps i {
     margin-right: 3px;
@@ -542,7 +586,7 @@ const waitFields = {
     top: 0;
     padding: 7px 11px;
     min-height: 37px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .simSections {
     display: grid;
@@ -553,13 +597,13 @@ const waitFields = {
     grid-column: span 2;
     padding: 6px 1px;
     min-height: 38px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .simSections button:nth-last-child(-n + 2) {
     grid-column: span 3;
   }
   .simTerms {
-    font-size: 12px;
+    font-size: var(--t-sm);
     line-height: 1.65;
     margin-block: 11px;
   }

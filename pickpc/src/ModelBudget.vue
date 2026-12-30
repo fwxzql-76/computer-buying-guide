@@ -60,7 +60,7 @@ function apply() {
 .memoryTool {
   margin-top: 10px;
   background: var(--bg);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   padding: 12px;
 }
 .memoryTool label {

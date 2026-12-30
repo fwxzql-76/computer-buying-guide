@@ -102,7 +102,7 @@ function select(item) {
 <style scoped>
 .retailBook p {
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--t-base);
   margin: 9px 0;
 }
 .retailBook article {
@@ -112,7 +112,7 @@ function select(item) {
 }
 .retailBook article strong {
   color: var(--accent);
-  font-size: 19px;
+  font-size: var(--t-md);
 }
 .retailBook small {
   display: block;

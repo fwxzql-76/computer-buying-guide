@@ -27,6 +27,10 @@ jobs:
           python-version: "3.13"
       - name: Validate the offline catalog before installing packages
         run: |
+          node scripts/check-tokens.mjs
+          python -B scripts/coverage_report.py --check
+          python -B scripts/market_ledger.py
+          python -B scripts/test_market_ledger.py
           node pickpc/snapshot.mjs --check
           python -B pickpc/scripts/verify_prices.py
       - name: Install build and test dependencies

@@ -141,23 +141,23 @@ function key(e) {
   gap: 12px 16px;
 }
 .readout {
-  font-size: 14px;
+  font-size: var(--t-base);
   background: var(--bg);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   min-height: 54px;
   padding: 9px 15px;
   color: var(--mute);
 }
 .readout b {
-  font-size: 20px;
+  font-size: var(--t-lg);
   color: var(--ink);
 }
 .readout small {
-  font-size: 11px;
+  font-size: var(--t-xs);
   padding: 3px 6px;
   margin-left: 8px;
   background: var(--paper);
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   color: var(--accent);
 }
 .readout span:last-child {
@@ -212,7 +212,7 @@ function key(e) {
 .dates {
   top: 100%;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--t-sm);
   color: var(--mute);
   transform: translate(-50%, 10px);
 }
@@ -248,7 +248,7 @@ function key(e) {
   box-shadow: 0 0 0 1px var(--paper);
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   transform: translate(-50%, -50%);
 }
 .point.broken {
@@ -268,7 +268,7 @@ function key(e) {
     0 0 0 6px color-mix(in srgb, var(--warn) 18%, transparent);
 }
 .legend {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
   gap: 6px 16px;
 }
@@ -277,7 +277,7 @@ function key(e) {
   background: var(--accent);
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   margin-right: 6px;
   vertical-align: 1px;
 }
@@ -294,7 +294,7 @@ function key(e) {
 }
 @media (max-width: 520px) {
   .readout {
-    font-size: 12px;
+    font-size: var(--t-sm);
     gap: 3px 8px;
     padding: 8px 10px;
     min-height: 48px;
@@ -303,10 +303,10 @@ function key(e) {
     display: none;
   }
   .readout b {
-    font-size: 16px;
+    font-size: var(--t-base);
   }
   .readout span:last-child {
-    font-size: 12px;
+    font-size: var(--t-sm);
   }
   .axis {
     margin: 26px 16px 37px 56px;
@@ -314,7 +314,7 @@ function key(e) {
   .tick span,
   .dates,
   .legend {
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
   .tick span {
     right: calc(100% + 8px);

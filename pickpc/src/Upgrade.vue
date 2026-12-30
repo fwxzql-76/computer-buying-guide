@@ -330,13 +330,13 @@ const active = computed(() => plan.value || null);
 }
 .upgrade p,
 .upgrade small {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--mute);
   margin: 5px 0 0;
   line-height: 1.65;
 }
 .upgrade .pagehead p {
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .upgrade summary {
   list-style: none;
@@ -357,13 +357,13 @@ const active = computed(() => plan.value || null);
   transform: rotate(0);
 }
 .oldBox summary b {
-  font-size: 22px;
+  font-size: var(--t-lg);
   letter-spacing: -0.035em;
 }
 .oldBox summary small {
   margin-top: 0;
   padding: 3px 9px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--tint);
   color: var(--accent);
 }
@@ -382,7 +382,7 @@ const active = computed(() => plan.value || null);
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--t-base);
   cursor: pointer;
 }
 .oldRow label:has(:checked) {
@@ -390,7 +390,7 @@ const active = computed(() => plan.value || null);
   font-weight: 600;
 }
 .oldRow select {
-  font-size: 14px;
+  font-size: var(--t-base);
   min-width: 0;
   width: 100%;
   text-overflow: ellipsis;
@@ -401,7 +401,7 @@ const active = computed(() => plan.value || null);
 .cash {
   display: flex;
   align-items: center;
-  font-size: 21px;
+  font-size: var(--t-lg);
   color: var(--accent);
   font-weight: 700;
   gap: 6px;
@@ -410,7 +410,7 @@ const active = computed(() => plan.value || null);
   max-width: 140px;
   font-weight: 700;
   color: var(--accent);
-  font-size: 22px;
+  font-size: var(--t-lg);
   line-height: 1.25;
   padding: 6px 11px;
   text-align: right;
@@ -424,7 +424,7 @@ const active = computed(() => plan.value || null);
 .prefRow button,
 .prefRow select {
   min-height: 39px;
-  font-size: 14px;
+  font-size: var(--t-base);
   padding: 6px 13px;
 }
 .upgrade .controlBox .fine {
@@ -432,10 +432,10 @@ const active = computed(() => plan.value || null);
 }
 .partialAdvice {
   padding: 15px 18px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: var(--sand);
   color: var(--warn);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .partialAdvice p {
   color: inherit;
@@ -452,14 +452,14 @@ const active = computed(() => plan.value || null);
   flex: 1;
   border: 1px solid var(--line);
   background: var(--bg);
-  font-size: 14px;
-  border-radius: 10px;
+  font-size: var(--t-base);
+  border-radius: var(--r-md);
   padding: 11px;
   flex-wrap: wrap;
   min-width: 112px;
 }
 .choiceTabs button span {
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .choiceTabs [aria-pressed='true'] {
   background: var(--tint);
@@ -481,14 +481,14 @@ const active = computed(() => plan.value || null);
   display: block;
 }
 .routeHead h2 {
-  font-size: 25px;
+  font-size: var(--t-xl);
   letter-spacing: -0.036em;
   margin: 0;
 }
 .routeHead strong {
   display: block;
   color: var(--accent);
-  font-size: 29px;
+  font-size: var(--t-xl);
   letter-spacing: -0.04em;
   line-height: 1.35;
 }
@@ -496,16 +496,16 @@ const active = computed(() => plan.value || null);
   margin: 15px 0;
   background: var(--tint);
   padding: 13px 16px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 .metricLine span {
   display: flex;
   align-items: center;
   gap: 11px;
   font-weight: 500;
-  font-size: 18px;
+  font-size: var(--t-md);
 }
 .metricLine b {
   font-weight: 650;
@@ -528,7 +528,7 @@ const active = computed(() => plan.value || null);
 }
 .replaceRow small {
   display: block;
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .replaceRow .gotoPart {
   font-weight: 650;
@@ -544,7 +544,7 @@ const active = computed(() => plan.value || null);
 }
 .upgrade .warnLine {
   padding: 10px 13px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   color: var(--warn);
   background: var(--sand);
 }
@@ -560,7 +560,7 @@ const active = computed(() => plan.value || null);
 }
 .paths summary {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 .paths p {
   margin-block: 8px 12px;
@@ -569,7 +569,7 @@ const active = computed(() => plan.value || null);
   display: grid;
   grid-template-columns: 1.25fr 1fr 0.78fr;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--t-sm);
   gap: 8px;
   padding: 12px 0;
 }
@@ -609,13 +609,13 @@ const active = computed(() => plan.value || null);
   }
   .upgrade .jump button {
     padding-inline: 11px;
-    font-size: 13px;
+    font-size: var(--t-sm);
     min-height: 41px;
   }
 }
 @media (max-width: 550px) {
   .upgrade .pagehead p {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .upgrade .jump {
     display: grid;
@@ -633,7 +633,7 @@ const active = computed(() => plan.value || null);
     padding: 15px;
   }
   .oldBox summary b {
-    font-size: 18px;
+    font-size: var(--t-md);
   }
   .upgrade summary {
     gap: 7px;
@@ -645,11 +645,11 @@ const active = computed(() => plan.value || null);
     padding-block: 7px;
   }
   .oldRow label {
-    font-size: 13px;
+    font-size: var(--t-sm);
     gap: 4px;
   }
   .oldRow select {
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .prefRow {
     display: grid;
@@ -659,41 +659,41 @@ const active = computed(() => plan.value || null);
   .prefRow button {
     min-width: 0;
     padding-inline: 2px;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .prefRow select {
     grid-column: 1/-1;
     width: 100%;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .controlBox h2 {
-    font-size: 18px;
+    font-size: var(--t-md);
   }
   .cash input {
     max-width: 120px;
-    font-size: 20px;
+    font-size: var(--t-lg);
   }
   .choiceTabs {
     margin-bottom: 12px;
     gap: 5px;
   }
   .choiceTabs button {
-    font-size: 13px;
+    font-size: var(--t-sm);
     min-width: 78px;
     padding: 9px;
   }
   .routeHead h2,
   .routeHead strong {
-    font-size: 20px;
+    font-size: var(--t-lg);
   }
   .metricLine {
     padding: 10px;
     gap: 4px;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: var(--t-sm);
   }
   .metricLine span {
-    font-size: 16px;
+    font-size: var(--t-base);
     gap: 5px;
   }
   .replaceRow {
@@ -704,10 +704,10 @@ const active = computed(() => plan.value || null);
     display: none;
   }
   .replaceRow .gotoPart {
-    font-size: 14px;
+    font-size: var(--t-base);
   }
   .accept button {
-    font-size: 14px;
+    font-size: var(--t-base);
     padding-inline: 10px;
   }
   .paths .model {
@@ -725,7 +725,7 @@ const active = computed(() => plan.value || null);
   padding: 0;
   min-height: 36px;
   justify-content: start;
-  font-size: 13px;
+  font-size: var(--t-sm);
   text-align: left;
   white-space: normal;
 }

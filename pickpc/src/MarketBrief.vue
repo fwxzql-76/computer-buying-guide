@@ -8,7 +8,10 @@ const report = computed(() => data.value.audit?.movement);
 const counts = computed(() => report.value?.total);
 const category = ref('');
 function onToggle(e) {
-  if (e.target.open && window.innerWidth < 991) e.target.scrollIntoView({ block: 'start' });
+  if (e.target.open && window.innerWidth < 991) {
+    const header = document.querySelector('header')?.getBoundingClientRect().height || 62;
+    window.scrollBy(0, e.target.getBoundingClientRect().top - header - 12);
+  }
 }
 </script>
 <template>
