@@ -36,7 +36,13 @@ Windows 直接双击根目录的[启动装机雷达.cmd](../启动装机雷达.c
 
 Linux 或 macOS 需 Python 3.12 及以上、venv 和 Node.js 24。根目录执行 `sh start.sh`。缺少识图依赖时可用 `sh pickpc/install-ocr.sh`。Linux 需要系统提供图形和 OpenMP 运行库，打包环境见 [Dockerfile](../pickpc/Dockerfile)。不同 CPU 架构能否安装 OCR 取决于对应的包。模型使用原生平台的 llama-server。
 
-共同入口为 [start.py](../start.py)。参数 `--no-browser` 禁止自动打开浏览器，`--check` 只准备环境并检查导入，`--port 18546` 指定端口。事先构建后可用 `--offline` 跳过安装和构建。此参数不会拦截用户主动选择的同步和外部链接。拉取新版本后，先关闭旧服务再正常启动一次，避免沿用旧页面。
+共同入口为 [start.py](../start.py)。参数 `--no-browser` 禁止自动打开浏览器，`--check` 只准备环境并检查导入，`--port 18546` 指定端口。事先构建后可用 `--offline` 跳过安装和构建。离线模式停用自动同步、手动联网核价和云端模型，仍可查本地已有历史。主动点击外部链接由浏览器处理。拉取新版本后，先关闭旧服务再正常启动一次，避免沿用旧页面。
+
+### 报价服务开关
+
+服务运行时自动核对公开的电脑报价网目录，设置页的「每日自动核价」偏好存在本机数据库。每个用户资料目录独立。以环境变量 `PICKPC_AUTO_SYNC=0` 启动时，停用自动核价，仍可手动同步。Compose 支持同名变量，修改后需重建服务。运行环境完全不访问报价源时，可用 `PICKPC_OFFLINE=1` 或启动参数 `--offline`。这些开关从运行进程读取，测试不用真实的门店、云端密钥或定时抓价。
+
+![本机核价时间和更新设置](daily-settings.png)
 
 ## 构建 Windows 离线体验包
 
@@ -157,6 +163,6 @@ Windows 宿主验证了启动脚本、浏览器、服务接口与隔离测试。
 
 也实测了独立模拟站。用 `docker compose --profile sim-only up -d --build --wait frontend backend` 在同一临时 Linux 环境启动后，8080 端口的 Caddy 首页能打开，反向代理的 `/api/health` 明确标示 demo，`/api/market` 返回 37 件模拟商品。两套服务都只对本机开放。首次独立站构建遇到 esbuild 安装脚本在 overlayfs 上覆盖可执行文件时返回 ETXTBSY。两个前端的构建阶段均已改为按锁文件安装、禁用安装期脚本，再单独执行一次真实的代码转换和编译。未使用外部零售价格服务。
 
-如需检查页面无障碍问题，在根目录执行 `python scripts/verify.py --standalone --browser --accessibility`。在新的临时配置中，对 18 页和 13 个展开状态分别检查桌面浅色与窄屏深色。静态比较、CSP、键盘行为和人工检查仍需分别评估。通过自动规则不等于获得无障碍认证。
+如需检查页面无障碍问题，在根目录执行 `python scripts/verify.py --standalone --browser --accessibility`。在新的临时配置中，对 18 页和 16 个展开状态分别检查桌面浅色与窄屏深色。静态比较、CSP、键盘行为和人工检查仍需分别评估。通过自动规则不等于获得无障碍认证。
 
 [测试配置模板](ci.example.yml)与[一键检查](../scripts/verify.py)使用相同顺序。模板存放在文档目录，本次没有启用远端工作流。

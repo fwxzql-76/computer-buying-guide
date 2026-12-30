@@ -12,55 +12,105 @@ except ImportError:
 BASE = "https://diannaobaojia.com/api.php?"
 
 
-def fetch(*, timeout=14, attempts=3, **params):
+class DownloadError(FeedError):
+    """Sanitized error suitable for the local progress screen."""
+
+
+def fetch(*, timeout=15, attempts=3, client=None, report=None, **params):
     if requests is None:
-        raise ValueError("未安装网络依赖，仍可使用本机报价。")
-    for i in range(attempts):
+        raise DownloadError("缺少网络依赖，请安装 requests")
+    for attempt in range(1, attempts + 1):
+        if report:
+            report(attempt=attempt)
+        retry = True
         try:
-            with requests.get(
+            with (client or requests).get(
                 BASE,
                 params=params,
-                timeout=timeout,
-                headers={"User-Agent": "PickPC/1.0 (educational local desktop price viewer)"},
-            ) as r:
-                r.raise_for_status()
-                reply = r.json()
-            if not reply.get("ok"):
-                raise ValueError("接口异常")
+                timeout=(6, timeout),
+                headers={"User-Agent": "PickPC/1.1 (educational local desktop price viewer)"},
+            ) as response:
+                response.raise_for_status()
+                reply = response.json()
+            if not isinstance(reply, dict) or not reply.get("ok") or not isinstance(reply.get("data"), dict):
+                raise DownloadError("来源没有返回有效数据，请稍后再试")
             return reply["data"]
-        except (OSError, ValueError):
-            if i == attempts - 1:
-                raise
-            time.sleep(2 + i)
+        except DownloadError:
+            raise
+        except requests.exceptions.ProxyError:
+            message = "代理连接失败，请检查系统代理"
+        except requests.exceptions.Timeout:
+            message = "连接或读取超时，请检查网络"
+        except requests.exceptions.SSLError:
+            message, retry = "证书验证失败，请检查系统时间和网络", False
+        except requests.exceptions.HTTPError as exc:
+            status = exc.response.status_code if exc.response is not None else 0
+            message, retry = f"来源返回 HTTP {status}，请稍后再试", status >= 500 or status == 408
+        except ValueError:
+            message = "响应格式异常，请稍后再试"
+        except OSError:
+            message = "连接中断，请检查网络"
+        if not retry or attempt == attempts:
+            raise DownloadError(message)
+        time.sleep(1 + attempt)
 
 
-def catalog(progress=lambda _cat, _n: None, *, capture=None):
-    before = fetch(action="meta")
-    pages = {}
+def catalog(progress=lambda _cat, _n: None, *, capture=None, cache=None, report=lambda **_kw: None):
+    """Reuse completed pages for a retry only while the provider batch remains unchanged."""
+    from contextlib import nullcontext
 
-    def page(cat, n):
-        time.sleep(0.8)
-        data = fetch(action="list", cat=cat, page=n, size=200)
+    from price_quality import digest
+
+    with requests.Session() if requests else nullcontext() as client:
+        report(cat="meta", page=0, attempt=1)
+        before = fetch(action="meta", client=client, report=report)
+        signature = digest([before["date"], before["updated_at"], before["cats"]])
+        if cache is None:
+            cache = {}
+        if cache.get("signature") != signature or time.monotonic() - cache.get("time", 0) > 3600:
+            cache.clear()
+            cache.update(signature=signature, time=time.monotonic(), pages={})
+        pages = cache["pages"]
+        resumed = 0
+        count = 0
+
+        def page(cat, n):
+            nonlocal count, resumed
+            key = f"{cat}-{n}"
+            report(cat=cat, page=n, count=count, resumed=resumed, attempt=1)
+            if key in pages:
+                resumed += 1
+            else:
+                time.sleep(0.8)
+                pages[key] = fetch(action="list", cat=cat, page=n, size=200, client=client, report=report)
+            count += len(pages[key]["list"])
+            report(count=count, resumed=resumed)
+            return pages[key]
+
+        try:
+            doc = assemble(before, page, progress)
+            report(cat="check", page=0, attempt=1)
+            time.sleep(0.8)
+            after = fetch(action="meta", client=client, report=report)
+            require(
+                before["updated_at"] == after["updated_at"]
+                and before["cats"] == after["cats"]
+                and before["date"] == after["date"],
+                "抓取期间来源发生更新，请稍后重试",
+            )
+        except DownloadError:
+            raise
+        except Exception:
+            cache.clear()
+            raise
+        observed = stamp()
         if capture is not None:
-            pages[f"{cat}-{n}"] = data
-        return data
-
-    doc = assemble(before, page, progress)
-    time.sleep(0.8)
-    after = fetch(action="meta")
-    require(
-        before["updated_at"] == after["updated_at"]
-        and before["cats"] == after["cats"]
-        and before["date"] == after["date"],
-        "抓取期间来源发生更新，请稍后重试",
-    )
-    observed = stamp()
-    if capture is not None:
-        capture("meta", before)
-        for name, data in pages.items():
-            capture(name, data)
-        capture("run", dict(captured=observed, provider=doc["updated"]))
-    return dict(**doc, checkedAt=observed)
+            capture("meta", before)
+            for name, data in pages.items():
+                capture(name, data)
+            capture("run", dict(captured=observed, provider=doc["updated"]))
+        cache.clear()
+        return dict(**doc, checkedAt=observed)
 
 
 def history(expected, day):

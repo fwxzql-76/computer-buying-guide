@@ -737,11 +737,15 @@ function apply(m) {
         </form></template
       >
       <template v-else-if="s.panel === 'export'"
-        ><p>选择导出格式。分享文件只含型号编号、用途、分辨率、预算和已有件标记。PDF 会打开系统打印窗口。</p>
+        ><p>
+          配置卡包含预算与采购合计。分享 JSON 只含型号编号、用途、分辨率、预算和已有件标记。PDF
+          会打开系统打印窗口。
+        </p>
         <div class="two gapTop">
           <button
             class="outline"
             v-for="[k, n] in [
+              ['card', '配置卡 PNG'],
               ['png', '长图 PNG'],
               ['json', '分享 JSON'],
               ['excel', 'Excel 表格'],

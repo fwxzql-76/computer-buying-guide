@@ -1,4 +1,5 @@
 <script setup>
+import { feed, pulse, monitorFeed, clockLabel, refresh, busy, sync } from './priceSync';
 import GuideMode from './GuideMode.vue';
 import { watch, computed, onMounted, defineAsyncComponent } from 'vue';
 import { s, desk, boot, go, data, byId, blank, compareAdd, note, see, parts, status } from './state';
@@ -22,6 +23,15 @@ const nav = computed(() => [
   ['radar', '行情雷达'],
   ['sim', '决策模拟'],
 ]);
+const tasks = {
+  home: '输入预算和用途',
+  auto: '按需求推荐整套主机',
+  build: '自己换件，检查尺寸与兼容',
+  check: '检查商家报价和漏项',
+  parts: '查型号、参数和品牌',
+  radar: '比较渠道价和个人到手价',
+  sim: '看看加钱或等待是否值得',
+};
 const active = computed(() =>
   ['rank', 'brands', 'lab', 'extra'].includes(s.page)
     ? 'parts'
@@ -58,7 +68,7 @@ watch(
   }
 );
 onMounted(() => {
-  boot();
+  boot().then(monitorFeed);
   window.addEventListener('keydown', (e) => {
     if (
       !s.panel &&
@@ -88,6 +98,7 @@ onMounted(() => {
         <a
           v-for="[id, title] in nav"
           :href="'#' + id"
+          :title="tasks[id]"
           :aria-current="active === id ? 'page' : undefined"
           :class="{ on: active === id }"
           @click.prevent="go(id)"
@@ -107,7 +118,17 @@ onMounted(() => {
           "
         >
           <Search /></button
-        ><button @click="desk.dark = !desk.dark" aria-label="切换明暗模式">
+        ><button
+          v-if="data"
+          class="feedBeacon"
+          :class="pulse[0]"
+          @click="go('setup')"
+          :title="'核对 ' + clockLabel(feed.checkedAt) + ' · 同步设置'"
+          :aria-label="pulse[1] + '，报价同步状态'"
+        >
+          <i class="feedDot" />{{ pulse[1] }}
+        </button>
+        <button @click="desk.dark = !desk.dark" aria-label="切换明暗模式">
           <Sun v-if="desk.dark" /><Moon v-else /></button
         ><button @click="go('saved')" class="savedbtn" title="我的清单" aria-label="我的清单">
           <Bookmark /><span>我的清单</span><em v-if="desk.builds.length">{{ desk.builds.length }}</em></button
@@ -133,6 +154,39 @@ onMounted(() => {
     </div>
   </header>
   <main v-if="data" :class="[{ expert: desk.expert, novice: !desk.expert }, 'page-' + s.page]">
+    <div
+      v-if="feed.state === 'error' && !['home', 'setup', 'radar', 'prices'].includes(s.page)"
+      class="max briefError"
+      role="status"
+    >
+      {{ sync }} 当前使用 {{ data.date }} 批次。<button
+        class="text"
+        @click="refresh"
+        :disabled="busy || feed.offline"
+      >
+        重试
+      </button>
+    </div>
+    <div class="max tourSteps" v-if="s.guide && ['home', 'build', 'auto', 'prices'].includes(s.page)">
+      <strong v-if="s.page === 'home'">1 / 3　选用途和预算，点「生成配置」</strong>
+      <template v-else-if="s.page === 'prices'"
+        ><strong>3 / 3　展开配件核实原价与日期</strong
+        ><button
+          class="text"
+          @click="
+            s.guide = false;
+            go('build');
+          "
+        >
+          完成，回去保存清单
+        </button></template
+      >
+      <template v-else
+        ><strong>2 / 3　看清单和机箱余量</strong
+        ><button class="text" @click="go('prices')">下一步，核对每件价格</button></template
+      >
+      <button class="text push" @click="s.guide = false">结束引导</button>
+    </div>
     <component :is="panelPages[s.page]" :key="s.page" />
   </main>
   <div v-else class="max page">

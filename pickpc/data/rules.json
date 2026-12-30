@@ -455,28 +455,6 @@
   "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-2X-OC-WHITE/Specification",
   "white": true
  },
- "gpu-c6b85386c4": {
-  "sourceName": "微星RTX 5060 8G VENTUS 3X OC 万图师三风扇 黑",
-  "code": "RTX 5060 8GB",
-  "chip": "RTX 5060",
-  "vram": 8,
-  "watts": 145,
-  "fps": [
-   88.5,
-   59.8,
-   21.8
-  ],
-  "rt": [
-   40.9,
-   24.6,
-   6.8
-  ],
-  "length": 303,
-  "power": 600,
-  "pins": "8-pin",
-  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-3X-OC/Specification",
-  "white": false
- },
  "gpu-4f1b684a5d": {
   "sourceName": "华硕DUAL-RTX5060TI-O8G雪豹双扇",
   "code": "RTX 5060 Ti 8GB",
@@ -651,28 +629,6 @@
   "power": 750,
   "pins": "3 × 8-pin",
   "ref": "https://www.asus.com/uk/motherboards-components/graphics-cards/prime/prime-rx9070xt-o16g/techspec/",
-  "white": false
- },
- "gpu-702dc0fe56": {
-  "sourceName": "微星RTX 5070 Ti 16G VENTUS 3X OC万图师三风扇 黑",
-  "code": "RTX 5070 Ti 16GB",
-  "chip": "RTX 5070 Ti",
-  "vram": 16,
-  "watts": 300,
-  "fps": [
-   155.4,
-   116.8,
-   68.6
-  ],
-  "rt": [
-   90.4,
-   66.2,
-   36.7
-  ],
-  "length": 303,
-  "power": 750,
-  "pins": "16-pin",
-  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5070-Ti-16G-VENTUS-3X-OC/Specification",
   "white": false
  },
  "gpu-7b98006a2f": {
@@ -1124,15 +1080,6 @@
   "kit": false,
   "white": false,
   "auto": true
- },
- "ram-04c2f0ee33": {
-  "sourceName": "海盗船复仇者 32G6000",
-  "capacity": 32,
-  "ddr": 5,
-  "kit": false,
-  "white": false,
-  "auto": true,
-  "pairable": true
  },
  "ram-caaff4485f": {
   "sourceName": "银爵16G 3200",
@@ -2991,5 +2938,49 @@
   ],
   "ref": "https://www.huntkey.cn/product/product_id%3D1149.html",
   "evidence": "航嘉 S980 龙卷风标准版。厂商仅明确顶置 360 mm，其他冷排尺寸请向商家确认。"
+ },
+ "gpu-018b5be04d": {
+  "sourceName": "微星RTX 5060 8G VENTUS 3X OC万图师三风扇 黑",
+  "code": "RTX 5060 8GB",
+  "chip": "RTX 5060",
+  "vram": 8,
+  "watts": 145,
+  "fps": [
+   88.5,
+   59.8,
+   21.8
+  ],
+  "rt": [
+   40.9,
+   24.6,
+   6.8
+  ],
+  "length": 303,
+  "power": 600,
+  "pins": "8-pin",
+  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-3X-OC/Specification",
+  "white": false
+ },
+ "gpu-4d92c38a19": {
+  "sourceName": "微星RTX 5070 Ti 16G VENTUS 3X OC 万图师三风扇 黑",
+  "code": "RTX 5070 Ti 16GB",
+  "chip": "RTX 5070 Ti",
+  "vram": 16,
+  "watts": 300,
+  "fps": [
+   155.4,
+   116.8,
+   68.6
+  ],
+  "rt": [
+   90.4,
+   66.2,
+   36.7
+  ],
+  "length": 303,
+  "power": 750,
+  "pins": "16-pin",
+  "ref": "https://www.msi.com/Graphics-Card/GeForce-RTX-5070-Ti-16G-VENTUS-3X-OC/Specification",
+  "white": false
  }
 }

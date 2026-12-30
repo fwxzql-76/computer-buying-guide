@@ -70,7 +70,9 @@ function gap(l) {
         <small>{{ index + 1 }} · {{ line.id ? names[byId[line.id]?.cat] : '型号待确认' }}</small>
         <b>{{ line.raw || line.t }}</b>
         <small v-if="line.issue && line.amount === ''" class="warn">{{ line.issue }}</small>
-        <small v-else-if="line.id && gap(line)">{{ gap(line) }}</small>
+        <small v-else-if="line.id && gap(line)"
+          >渠道 {{ money(byId[line.id].channel) }} · {{ gap(line) }}</small
+        >
       </div>
       <label>
         <input

@@ -10,6 +10,9 @@ STATES = [
     "home:搜索配件",
     "device:先看一台演示样机",
     "prices:第二份报价",
+    "prices:我的到手价",
+    "home:第一次装机？跟着做三步",
+    "home:主流涨跌榜",
     "prices:多店比价",
     "prices:来源与覆盖",
     "check:试一份完整报价",
@@ -60,7 +63,10 @@ def audit(page, root):
             expect(page.locator("main.page-" + route)).to_be_visible()
             expect(page.locator("main h1").first).to_be_visible()
             for name in buttons:
-                page.get_by_role("button", name=name, exact=True).first.click()
+                if name == "主流涨跌榜":
+                    page.locator(".marketBrief summary").click()
+                else:
+                    page.get_by_role("button", name=name, exact=True).first.click()
             if entry.endswith("模拟"):
                 expect(page.locator(".offers button")).to_have_count(4)
             page.mouse.move(1, 1)
@@ -69,6 +75,8 @@ def audit(page, root):
             total += 1
             version = result["version"]
             manual += result["manual"]
+            if entry.endswith("跟着做三步"):
+                page.get_by_role("button", name="结束引导", exact=True).click()
             for rule in result["violations"]:
                 print("A11Y_FAIL", width, entry, rule, flush=True)
                 failed += 1

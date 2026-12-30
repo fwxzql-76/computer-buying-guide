@@ -191,3 +191,32 @@ def parse_detail(row, expected, day):
     if not expected["ask"]:
         dates[day] = expected["price"]
     return sorted((d, p) for d, p in dates.items() if p is not None)
+
+
+def batch_changes(previous, current):
+    """Compare exact SKUs on two published dates, never the provider's undated prev."""
+    require(previous["date"] < current["date"], "对比需要两个不同报价日")
+    before = {r["id"]: r for r in previous["items"]}
+    after = {r["id"]: r for r in current["items"]}
+    groups = {k: dict(up=0, down=0, flat=0, unavailable=0, added=0, removed=0) for k in CATS}
+    for key, row in after.items():
+        counts = groups[row["cat"]]
+        prior = before.get(key)
+        if prior is None:
+            state = "added"
+        elif row["ask"] or prior["ask"]:
+            state = "unavailable"
+        else:
+            a, b = prior["price"], row["price"]
+            state = "up" if b > a else "down" if b < a else "flat"
+        counts[state] += 1
+    for key in before.keys() - after.keys():
+        groups[before[key]["cat"]]["removed"] += 1
+    return dict(
+        previous=previous["date"],
+        date=current["date"],
+        categories=groups,
+        added=sorted(after.keys() - before.keys()),
+        removed=sorted(before.keys() - after.keys()),
+        total={k: sum(c[k] for c in groups.values()) for k in groups["cpu"]},
+    )

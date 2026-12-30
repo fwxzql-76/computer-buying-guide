@@ -133,6 +133,63 @@ class CaptureTests(unittest.TestCase):
             capture.collect(self.folder)
         self.assertFalse((self.folder / "catalog").exists())
 
+    def test_partial_page_retry_reuses_only_same_batch(self):
+        seen = []
+        cache = {}
+
+        def network(action, **kw):
+            if action == "list":
+                seen.append(kw["cat"])
+                if len(seen) == 2:
+                    raise sources.DownloadError("连接中断")
+            return self.feed(action, **kw)
+
+        with patch("time.sleep"), patch.object(sources, "fetch", side_effect=network):
+            with self.assertRaises(sources.DownloadError):
+                sources.catalog(cache=cache)
+            self.assertIn("cpu-1", cache["pages"])
+            doc = sources.catalog(cache=cache)
+            self.assertEqual(doc["items"], self.doc["items"])
+            self.assertEqual(seen.count("cpu"), 1)
+            self.assertEqual(seen.count("gpu"), 2)
+            self.assertFalse(cache)
+            seen.clear()
+            with self.assertRaises(sources.DownloadError):
+                sources.catalog(cache=cache)
+            self.meta["updated_at"] = "2026-01-02 12:30:00"
+            sources.catalog(cache=cache)
+            self.assertEqual(seen.count("cpu"), 2)
+
+    def test_safe_failures_and_retry_limits(self):
+        from unittest.mock import Mock
+
+        from requests.exceptions import HTTPError, ProxyError, Timeout
+
+        for err, label, expected in [
+            (ProxyError("private"), "代理", 3),
+            (Timeout("private"), "超时", 3),
+            (HTTPError("private", response=Mock(status_code=404)), "404", 1),
+        ]:
+            session = Mock()
+            session.get.side_effect = err
+            with patch("time.sleep"), self.assertRaisesRegex(sources.DownloadError, label) as raised:
+                sources.fetch(action="meta", client=session)
+            self.assertNotIn("private", str(raised.exception))
+            self.assertEqual(session.get.call_count, expected)
+
+    def test_two_catalogs_classify_missing_and_new_separately(self):
+        prior = dict(self.doc, date="2026-01-01")
+        rows = [dict(x) for x in self.doc["items"]]
+        rows[0]["price"] += 1
+        rows[1]["price"] -= 1
+        rows[2].update(price=0, ask="缺货")
+        rows[3]["id"] += "v2"
+        stats = pq.batch_changes(prior, dict(self.doc, items=rows))
+        self.assertEqual(stats["total"], dict(up=1, down=1, flat=6, unavailable=1, added=1, removed=1))
+        self.assertEqual(stats["added"], [rows[3]["id"]])
+        with self.assertRaises(pq.FeedError):
+            pq.batch_changes(prior, prior)
+
     def test_failure_never_overwrites_source(self):
         previous = read(self.data / "quotes.json")
         changed = json.loads(json.dumps(previous))

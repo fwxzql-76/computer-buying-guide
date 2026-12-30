@@ -1,3 +1,4 @@
+import { makeCard } from './shareCard.js'
 import { validUnit } from './input.js'
 import { effectivePrices, localDate } from './offers.js'
 import { sheet } from './excel'
@@ -59,6 +60,7 @@ export const s = reactive({
   page: 'home',
   detectedIds: null,
   mobileTarget: '',
+  guide: false,
   labBus: '',
   radarId: '',
   sandbox: false,
@@ -488,6 +490,11 @@ export function share(items, pref, owned = {}) {
   return { version: 1, items, budget: +pref.budget, use: pref.use, res: pref.res, owned: existing }
 }
 export function exportParts(fmt) {
+  if (fmt === 'card') {
+    return makeCard(parts.value, { ...o }, { ...own.value }, amount.value, data.value.date, report.value)
+      .then((card) => download(card, '装机雷达配置卡.png', 'image/png'))
+      .catch(() => note('配置卡生成失败，可以改用长图或表格。'))
+  }
   const c = parts.value,
     rows = Object.entries(c).map(([k, v]) => [
       names[k],

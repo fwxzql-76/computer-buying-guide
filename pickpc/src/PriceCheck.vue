@@ -19,12 +19,13 @@ import {
 } from './state.js';
 import { names, money, cats, clean, baselineReview } from './engine.js';
 import { asOf, priceLedger, quoteRequest, ledgerText } from './evidence.js';
-import { busy, sync, refresh } from './priceSync.js';
+import { busy, sync, refresh, feed } from './priceSync.js';
 import second from '../data/crosscheck.json';
 import ReferenceQuote from './ReferenceQuote.vue';
 const summary = ref(null);
+import RetailBook from './RetailBook.vue';
 import StorePlanner from './StorePlanner.vue';
-const tabs = ['逐件核价', '第二份报价', '多店比价', '来源与覆盖'];
+const tabs = ['逐件核价', '第二份报价', '多店比价', '来源与覆盖', '我的到手价'];
 const tab = ref(s.priceTab || 0);
 const plannerOpened = ref(tab.value === 2);
 watch(tab, (v) => {
@@ -117,12 +118,12 @@ const archiveCount = computed(() =>
         {{ name }}
       </button>
     </div>
-    <div class="dateline" v-if="tab !== 2">
+    <div class="dateline" v-if="tab !== 2 && tab !== 4">
       <div>
         <span class="signal"></span>电脑报价网 · {{ data.updated.slice(0, 16) }} 更新
         <span class="since">{{ events }}</span> <small>未税渠道参考价，非最终售价</small>
       </div>
-      <button class="text" @click="refresh" :disabled="busy">
+      <button class="text" @click="refresh" :disabled="busy || feed.offline">
         <RefreshCw :class="{ spin: busy }" />{{ busy ? '同步中' : '同步报价' }}
       </button>
     </div>
@@ -131,7 +132,7 @@ const archiveCount = computed(() =>
         <span class="signal"></span>门店到手价 · 仅用你录入的金额 <small>不自动引用渠道价或历史低点</small>
       </div>
     </div>
-    <p class="guide" v-if="tab !== 2 && (checks.warning || sync)" role="status">
+    <p class="guide" v-if="tab !== 2 && tab !== 4 && (checks.warning || sync)" role="status">
       {{ checks.warning || sync }}
     </p>
     <button v-if="tab === 0" class="receiptCompact" @click="summary?.scrollIntoView({ block: 'center' })">
@@ -310,6 +311,7 @@ const archiveCount = computed(() =>
         显示更多 · 还有 {{ matched.length - pageSize }} 条
       </button>
     </section>
+    <RetailBook v-if="tab === 4" />
     <StorePlanner v-if="plannerOpened" v-show="tab === 2" />
     <section v-if="tab === 3" class="sheet sources">
       <div class="sheetHead">
@@ -326,9 +328,7 @@ const archiveCount = computed(() =>
           >
         </summary>
         <p>
-          以最近两个有日期的报价为准。原页另给了一个没有明确日期的“上一报价”，{{
-            movement.direction
-          }}
+          以最近两个有日期的报价为准。原页另给了一个没有明确日期的“上一报价”，{{ movement.direction }}
           款会因此改变涨、跌或持平的判断。只有单日记录时不推断涨跌。
         </p>
         <div v-if="movement.rows.length" class="auditChanges">
@@ -372,7 +372,9 @@ const archiveCount = computed(() =>
           随程序附带的存档覆盖 {{ checks.archive.products }} 款、{{
             checks.archive.points.toLocaleString()
           }}
-          个价格点。历史按有报价的日期展示，未给缺失日期填价。<span v-if="checks.origins?.item"
+          个价格点。历史按有报价的日期展示，未给缺失日期填价。<span v-if="checks.origins?.carried"
+            >已有 {{ checks.origins.carried }} 款延续历史，其余来自核对过的完整目录。</span
+          ><span v-if="checks.origins?.item"
             >其中 {{ checks.origins.item }} 款单独查询，{{
               checks.origins['same-day-item-cache']
             }}

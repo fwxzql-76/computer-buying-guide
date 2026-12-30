@@ -1,4 +1,5 @@
 <script setup>
+import { stableLabel, moved } from './market.js';
 import { useNarrow } from './screen.js';
 const narrow = useNarrow();
 const controls = ref(false);
@@ -57,6 +58,7 @@ const type = ref(''),
   level = ref(o.res),
   cpuMode = ref('game'),
   mstat = ref(''),
+  range = ref(''),
   side = ref(null);
 const category = computed(() => catalog.value.filter((x) => x.cat === s.cat)),
   brandList = computed(() => [...new Set(category.value.map((x) => x.brand))].sort());
@@ -64,6 +66,7 @@ const list = computed(() =>
   category.value
     .filter(
       (x) =>
+        moved(x, history, data.value, range.value) &&
         (!avail.value || x.price > 0) &&
         (!cap.value || (x.price > 0 && x.price <= +cap.value)) &&
         (!only.value || x.verified) &&
@@ -93,7 +96,7 @@ const list = computed(() =>
     )
 );
 const delta = (x) => (!x.custom && !x.ask ? x.dated?.delta || 0 : 0);
-watch([type, order, cap, only, avail, mstat, () => s.search], () => (limit.value = batch.value));
+watch([type, order, cap, only, avail, mstat, range, () => s.search], () => (limit.value = batch.value));
 const brandScores = computed(() => {
   const rows = brandList.value
     .map((n) => {
@@ -444,6 +447,11 @@ const family = computed(() =>
           <option value="drop">降价优先</option>
           <option value="rise">涨价优先</option>
         </select>
+        <select v-model="range" aria-label="变动时间">
+          <option value="">不限变动时间</option>
+          <option value="batch">本批涨跌</option>
+          <option value="week">近 7 天有变动</option>
+        </select>
         <select v-if="market" v-model="mstat" aria-label="筛选价格变化">
           <option value="">全部变化</option>
           <option>降价</option>
@@ -489,17 +497,7 @@ const family = computed(() =>
           >
             <b>{{ x.price ? money(x.price) : x.ask || '询价' }}</b><small
               :class="delta(x) > 0 ? 'rise' : delta(x) < 0 ? 'fall' : ''"
-              >{{
-                x.priceHold
-                  ? '须复核'
-                  : x.custom
-                    ? '个人报价'
-                    : !x.dated || !x.price
-                      ? '暂无对比'
-                      : delta(x)
-                        ? (delta(x) > 0 ? '+' : '') + delta(x) + ' 元'
-                        : '持平'
-              }}</small
+              >{{ x.priceHold ? '须复核' : x.custom ? '个人报价' : stableLabel(x, history[x.id]) }}</small
             >
           </button>
           <div class="actions">

@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,6 +70,39 @@ def checks(page, root, t, scratch):
             and all("较 " in x.inner_text() for x in loc(".watch .dateLine").all()),
             "行情卡片注明各自参照日",
         )
+        # Batch movement, reduced motion and a real WebGL context loss.
+        verify("渠道批次" in loc(".marketBrief").inner_text(), "首页标明报价批次和核对时间")
+        loc(".marketBrief summary").click()
+        verify(loc(".briefGrid tbody tr").count() == 10, "展开行情可逐类核对变化")
+        for width in (320, 390, 768, 1366):
+            page.set_viewport_size({"width": width, "height": 840})
+            verify(
+                page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),
+                f"{width} 行情明细无横向溢出",
+            )
+        loc(".marketBrief summary").click()
+        click("第一次装机？跟着做三步")
+        verify("1 / 3" in loc(".tourSteps").inner_text(), "新手可以进入引导")
+        click("生成配置")
+        expect(loc(".rig canvas")).to_be_visible(timeout=20000)
+        verify("2 / 3" in loc(".tourSteps").inner_text(), "生成后继续引导看清单")
+        page.set_viewport_size({"width": 390, "height": 844})
+        click("3D 整机")
+        canvas = loc(".rig canvas")
+        expect(canvas).to_be_visible()
+        verify(canvas.evaluate("e=>getComputedStyle(e).touchAction") == "pan-y", "窄屏画布默认允许纵向滚动")
+        click("开启旋转")
+        verify(canvas.evaluate("e=>getComputedStyle(e).touchAction") == "none", "手动切换到旋转")
+        click("结束旋转")
+        canvas.evaluate("e=>e.dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
+        expect(loc(".flatRig")).to_be_visible()
+        verify("平面预览" in loc(".toast").inner_text(), "丢失 WebGL 上下文显式降级")
+        page.set_viewport_size({"width": 1366, "height": 840})
+        click("下一步，核对每件价格")
+        expect(loc(".ledgerTotal")).to_be_visible()
+        verify("3 / 3" in loc(".tourSteps").inner_text(), "最后一步核对报价")
+        click("结束引导")
+        nav("home")
         # Read-only price inspection, safe export, budget pressure and undo.
         click("核对报价")
         expect(loc(".ledgerTotal")).to_be_visible()
@@ -222,6 +256,11 @@ def checks(page, root, t, scratch):
         with page.expect_download() as got:
             click("长图 PNG")
         verify(Path(got.value.path()).read_bytes()[:4] == b"\x89PNG", "生成长图")
+        click("导出")
+        with page.expect_download() as card:
+            click("配置卡 PNG")
+        with Image.open(card.value.path()) as photo:
+            verify(photo.size == (1200, 630), "生成 1200 × 630 的配置卡")
         click("导出")
         with page.expect_download() as book:
             click("Excel 表格")
@@ -696,7 +735,7 @@ def checks(page, root, t, scratch):
         page.set_viewport_size({"width": 375, "height": 800})
         verify(page.evaluate("document.body.scrollWidth<=innerWidth+1"), "模拟窄屏不溢出")
         page.set_viewport_size({"width": 1366, "height": 840})
-        click("我的清单与实价")
+        click("我的清单与渠道价")
         expect(loc(".radar")).to_contain_text("比全新最低少")
         verify("闲鱼" not in loc(".radar .costbar").inner_text(), "模拟不写回渠道价")
         page.once("dialog", lambda d: d.accept())
@@ -783,6 +822,46 @@ def checks(page, root, t, scratch):
             "公开数据导出不带个人报价、店铺或模型设置",
         )
 
+        click("我的到手价")
+        with page.expect_download() as offer_sheet:
+            click("下载核价模板")
+        items = list(csv.reader(io.StringIO(offer_sheet.value.path().read_text("utf-8-sig"))))
+        verify(len(items) == 25 and len(items[0]) == 16, "按十类导出 24 款带核对条件的模板")
+        items[1][3:] = [
+            "验收虚构门店",
+            "杭州",
+            "全新",
+            "盒装",
+            "900",
+            "50",
+            "6",
+            "0",
+            "有货",
+            "2099-01-01",
+            "三年",
+            "满 800 元",
+            "https://example.org/test",
+        ]
+        example = io.StringIO()
+        csv.writer(example).writerows(items[:2])
+        loc(".retailBook input[type=file]").set_input_files(
+            dict(name="人工核价.csv", mimeType="text/csv", buffer=example.getvalue().encode("utf8"))
+        )
+        expect(loc(".retailBook .quoteList")).to_contain_text("856")
+        verify(
+            loc(".retailBook article").filter(has_text="验收虚构门店").count() == 0, "导入预览不会提前写入"
+        )
+        loc(".retailBook").get_by_role("button", name="确认记录报价").click()
+        expect(loc(".retailBook article").filter(has_text="验收虚构门店")).to_contain_text("满 800 元")
+        verify(
+            "856" in loc(".retailBook article").filter(has_text="验收虚构门店").inner_text(),
+            "门店到手价按分计算并显示条件",
+        )
+        click("来源与覆盖")
+        with page.expect_download() as clean_packet:
+            click("导出公开数据")
+        verify("验收虚构门店" not in clean_packet.value.path().read_text("utf8"), "公开数据不混入门店凭据")
+
         nav("check")
         draft = page.get_by_label("商家配置", exact=True)
         demo_items = sample_text.splitlines()[1:-1]
@@ -859,7 +938,7 @@ def checks(page, root, t, scratch):
             and "同意并检测本机" not in loc("main").inner_text(),
             "不支持系统检测时仍按 OCR 能力开放识图",
         )
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import ImageDraw, ImageFont
 
         png = Image.new("RGB", (1000, 240), "white")
         face = next(
@@ -922,6 +1001,7 @@ if __name__ == "__main__":
         env = {**os.environ, "PICKPC_HOME": path}
         env.pop("PYTHONPATH", None)
         env.pop("PICKPC_DEPLOYMENT", None)
+        env["PICKPC_AUTO_SYNC"] = "0"
         app = subprocess.Popen(
             [str(exe if exe.is_file() else sys.executable), "-X", "utf8", "-B", "server.py", "--no-browser"],
             cwd=ROOT,

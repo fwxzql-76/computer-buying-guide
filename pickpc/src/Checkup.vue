@@ -349,6 +349,8 @@ const missing = computed(() =>
         </div>
         <div
           class="drop"
+          :class="{ scanning: busy }"
+          :aria-busy="busy"
           @dragover.prevent
           @drop.prevent="file($event.dataTransfer.files[0])"
           @paste="

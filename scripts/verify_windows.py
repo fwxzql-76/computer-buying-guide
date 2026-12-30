@@ -61,6 +61,7 @@ with (
     }
     env.update(
         PICKPC_HOME=str(t / "userdata"),
+        PICKPC_AUTO_SYNC="0",
         PATH=os.environ["SystemRoot"] + r"\System32;" + os.environ["SystemRoot"],
         PYTHONUTF8="1",
         PICKPC_MODEL_DIR=str(t / "nomodel"),

@@ -1,6 +1,6 @@
 {
   "provider": "https://diannaobaojia.com/api.php",
-  "updated": "2026-12-29 11:02:50",
+  "updated": "2026-12-30 11:00:49",
   "fields": [
     "cat",
     "name",
@@ -19,7 +19,7 @@
       "unavailable": 0,
       "low": 15,
       "high": 5250,
-      "sha256": "bd7ca87e415c5482bdc1ca81f3afadd0e57670c417f683002eb6e4696f4c5707"
+      "sha256": "f72f56aa08e1cb2881ef404c5e92a545e5679a44c09593eafe24d1a8bec9009f"
     },
     "gpu": {
       "total": 273,
@@ -27,7 +27,7 @@
       "unavailable": 1,
       "low": 105,
       "high": 42600,
-      "sha256": "de0e81d7717e928f117ebd31992a8bbe6bb162a036801a258a7f64b42e770119"
+      "sha256": "204edbfb591f1082a7e676102c91575254d610ff872475756b01efc86ad61c6d"
     },
     "mb": {
       "total": 322,
@@ -35,23 +35,23 @@
       "unavailable": 3,
       "low": 145,
       "high": 7700,
-      "sha256": "591c3acbdd9f6939bde408c83fddd72cffe2f2b75daff7f60c7221d1951ba812"
+      "sha256": "a77e88f77eab2a03b165eb57cfa011d00fd32cbbc49263d6e69651b07d3b1e23"
     },
     "ram": {
-      "total": 100,
-      "priced": 100,
+      "total": 103,
+      "priced": 103,
       "unavailable": 0,
       "low": 60,
       "high": 22020,
-      "sha256": "de2fe26e71b90b64c64549e9b32e5b70d3be33545f61173c90cf5827031a99c2"
+      "sha256": "bba30e6ed734fa7424dc221f2fabc95beeb4a0c8ac38b43cc160aa4b5f618511"
     },
     "ssd": {
-      "total": 169,
-      "priced": 147,
+      "total": 170,
+      "priced": 148,
       "unavailable": 22,
-      "low": 90,
+      "low": 89,
       "high": 9010,
-      "sha256": "f6f08c3e883f791d578bbf208b79e277d065a9ed2f29417e536ad13eeeb29389"
+      "sha256": "d746f7f7bbba176a5d8af0852f677d7e492355b1d1d2f7047a65d82d1c9adee3"
     },
     "psu": {
       "total": 146,
@@ -103,18 +103,140 @@
       "example": 16,
       "review": 1
     },
-    "sha256": "36eb761270134ffaeef83d76ef81ab2712f1418f6d96cf0d5d19fc9c92ff5fef"
+    "sha256": "e50b8d65814b6d63d1e4753d62fd4013b01f9a72e43a9c74af754158fb2f3d7f"
   },
   "archive": {
+    "products": 1608,
+    "points": 11772,
+    "sha256": "303f883d4982330819c6ecdd635622dbcc07cc2d33c63be14296a06f57f284c9"
+  },
+  "checkedAt": "2026-12-30T13:00:34+08:00",
+  "origins": {
+    "catalog": 1309,
+    "carried": 299
+  },
+  "movement": {
+    "previous": "2026-12-29",
+    "date": "2026-12-30",
+    "categories": {
+      "cpu": {
+        "up": 25,
+        "down": 5,
+        "flat": 85,
+        "unavailable": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "gpu": {
+        "up": 11,
+        "down": 8,
+        "flat": 248,
+        "unavailable": 1,
+        "added": 5,
+        "removed": 5
+      },
+      "mb": {
+        "up": 3,
+        "down": 10,
+        "flat": 306,
+        "unavailable": 3,
+        "added": 0,
+        "removed": 0
+      },
+      "ram": {
+        "up": 7,
+        "down": 6,
+        "flat": 85,
+        "unavailable": 0,
+        "added": 5,
+        "removed": 2
+      },
+      "ssd": {
+        "up": 8,
+        "down": 5,
+        "flat": 134,
+        "unavailable": 22,
+        "added": 1,
+        "removed": 0
+      },
+      "psu": {
+        "up": 0,
+        "down": 0,
+        "flat": 146,
+        "unavailable": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "cooler": {
+        "up": 0,
+        "down": 0,
+        "flat": 177,
+        "unavailable": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "case": {
+        "up": 0,
+        "down": 0,
+        "flat": 87,
+        "unavailable": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "hdd": {
+        "up": 0,
+        "down": 0,
+        "flat": 31,
+        "unavailable": 3,
+        "added": 0,
+        "removed": 0
+      },
+      "monitor": {
+        "up": 0,
+        "down": 0,
+        "flat": 210,
+        "unavailable": 0,
+        "added": 0,
+        "removed": 0
+      }
+    },
+    "added": [
+      "gpu-018b5be04d",
+      "gpu-0dea91b8c5",
+      "gpu-477fb87f62",
+      "gpu-4d92c38a19",
+      "gpu-d075ee0095",
+      "ram-3cbe692290",
+      "ram-89104f2768",
+      "ram-9cccfc4c04",
+      "ram-9d1095d841",
+      "ram-b1822ee01f",
+      "ssd-5002873f03"
+    ],
+    "removed": [
+      "gpu-29ff3f8e67",
+      "gpu-702dc0fe56",
+      "gpu-87f1f8d4c1",
+      "gpu-ac2fd2e7ef",
+      "gpu-c6b85386c4",
+      "ram-04c2f0ee33",
+      "ram-9008ac8401"
+    ],
+    "total": {
+      "up": 54,
+      "down": 34,
+      "flat": 1509,
+      "unavailable": 29,
+      "added": 11,
+      "removed": 7
+    }
+  },
+  "previousArchive": {
     "products": 303,
     "points": 8955,
     "sha256": "6f8dfc79e705a1196b4c4d2db796a2f5f3fcadecc890118781365b3dec119544"
   },
-  "checkedAt": "2026-12-29T23:34:02+08:00",
+  "previousBatch": "2026-12-29 11:02:50",
   "firstHistoryCheck": "2026-12-29T21:10:09+08:00",
-  "lastHistoryCheck": "2026-12-30T00:23:24+08:00",
-  "origins": {
-    "item": 190,
-    "same-day-item-cache": 113
-  }
+  "lastHistoryCheck": "2026-12-30T00:23:24+08:00"
 }

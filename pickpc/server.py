@@ -17,7 +17,7 @@ import socket
 import sqlite3
 import threading
 import webbrowser
-from datetime import date
+from datetime import date, datetime, timedelta
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -35,6 +35,9 @@ DIST = ROOT / "dist"
 USER = Path(os.environ.get("PICKPC_HOME", Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PickPC-Radar"))
 CONTAINER = os.environ.get("PICKPC_DEPLOYMENT") == "container"
 TOKEN = secrets.token_urlsafe(32)
+OFFLINE = os.environ.get("PICKPC_OFFLINE") == "1"
+auto_stop = threading.Event()
+page_cache = {}
 
 
 def version_id():
@@ -49,6 +52,10 @@ def version_id():
     ]:
         if f.is_file():
             digest.update(f.read_bytes())
+    if OFFLINE:
+        digest.update(b"offline")
+    if os.environ.get("PICKPC_AUTO_SYNC", "1").strip().lower() in ("0", "false", "off"):
+        digest.update(b"manual")
     return digest.hexdigest()[:18]
 
 
@@ -137,6 +144,10 @@ def initialize():
             if receipt.get("archive", {}).get("sha256") == quality.digest(archive)
             else None,
         }
+        audit["movement"] = catalog.get(
+            "movement", receipt.get("movement") if checks == bundled_checks else None
+        )
+        load_sync(conn)
         history = {}
         base_rows = {r["id"]: r for r in bundled["items"]}
         ids = {r["id"]: r for r in catalog["items"]}
@@ -155,9 +166,6 @@ def initialize():
             points[catalog["date"]] = row["price"]
         else:
             points.pop(catalog["date"], None)
-    with book_lock:
-        sync.clear()
-        sync.update(state="idle", count=0)
 
 
 def index():
@@ -173,6 +181,7 @@ def index():
     with book_lock:
         return {
             **catalog,
+            "sync": state_view(),
             "rules": rules,
             "audit": audit,
             "history": {k: sorted(v.items()) for k, v in history.items()},
@@ -180,7 +189,8 @@ def index():
             "desk": personal,
             "ai": {
                 "local": runner.installed(),
-                "cloud": bool(c.get("AI_API_KEY") and c.get("AI_MODEL") and c.get("AI_BASE_URL")),
+                "cloud": not OFFLINE
+                and bool(c.get("AI_API_KEY") and c.get("AI_MODEL") and c.get("AI_BASE_URL")),
                 "host": urlparse(c.get("AI_BASE_URL", "")).hostname,
                 "model": c.get("AI_MODEL", ""),
                 "usage": [i or 0 for i in usage],
@@ -263,7 +273,7 @@ def detail(k):
         day = catalog["date"]
         with db() as conn:
             cached = conn.execute("SELECT 1 FROM looked WHERE day=? AND id=?", (day, k)).fetchone()
-        if cached:
+        if cached or OFFLINE:
             with book_lock:
                 return {"series": sorted(history.get(k, {}).items())}
         series = sources.history(ids[k], day)
@@ -279,20 +289,149 @@ def detail(k):
             return {"series": sorted(history[k].items())}
 
 
+def sync_options():
+    return not OFFLINE and os.environ.get("PICKPC_AUTO_SYNC", "1").strip().lower() not in (
+        "0",
+        "false",
+        "off",
+    )
+
+
+def load_sync(conn):
+    saved = {k: v for k, v in conn.execute("select name,content from price_state")}
+    result = {}
+    try:
+        result = json.loads(saved.get("last", "{}"))
+        if (
+            not isinstance(result, dict)
+            or result.get("batch") != catalog["updated"]
+            or result.get("state") not in ("ok", "error")
+        ):
+            result = {}
+        for field in ("checked", "retry", "started", "finished"):
+            if result.get(field) and datetime.fromisoformat(result[field]).tzinfo is None:
+                raise ValueError("缺少时区")
+        if type(result.get("failures", 0)) is not int:
+            result = {}
+    except (TypeError, ValueError):
+        result = {}
+    sync.clear()
+    sync.update(state="idle", count=0)
+    sync.update(result)
+    sync.update(enabled=saved.get("auto", "1") != "0")
+    page_cache.clear()
+
+
+def next_check(now, batch, status):
+    """Return a timezone-aware Beijing deadline. No request for a confirmed current day."""
+    day = now.date().isoformat()
+    today = now.replace(hour=11, minute=5, second=0, microsecond=0)
+    tomorrow = today + timedelta(days=1)
+    if status.get("day") == day:
+        if status.get("failures", 0) >= 6:
+            return tomorrow
+        if status.get("retry"):
+            return datetime.fromisoformat(status["retry"])
+    if batch >= day:
+        return tomorrow
+    if now < today and batch >= (now.date() - timedelta(days=1)).isoformat():
+        return today
+    return now
+
+
+def state_view():
+    now = datetime.now(quality.ZONE)
+    auto = sync["enabled"] and sync_options()
+    return {
+        **sync,
+        "auto": auto,
+        "offline": OFFLINE,
+        "canEnable": sync_options(),
+        "batch": catalog["updated"],
+        "checkedAt": audit.get("checkedAt"),
+        "next": next_check(now, catalog["date"], sync).isoformat(timespec="seconds") if auto else None,
+    }
+
+
+def set_auto(value):
+    if type(value) is not bool or not sync_options():
+        raise ValueError("当前运行模式不能切换自动核价")
+    with db() as conn:
+        conn.execute("insert or replace into price_state values ('auto',?)", ("1" if value else "0",))
+    with book_lock:
+        sync.update(enabled=value)
+        return state_view()
+
+
+def finish_sync(error=None, **fields):
+    now = datetime.now(quality.ZONE)
+    day = now.date().isoformat()
+    with book_lock:
+        failures = (sync.get("failures", 0) if sync.get("day") == day else 0) + 1 if error else 0
+        retry = None
+        if error or catalog["date"] < day:
+            target = now + timedelta(minutes=15)
+            release = now.replace(hour=11, minute=5, second=0, microsecond=0)
+            if now < release and (target >= release or not error):
+                target = release
+            retry = target.isoformat(timespec="seconds")
+        result = dict(sync, **fields)
+        result.update(
+            state="error" if error else "ok",
+            day=day,
+            failures=failures,
+            retry=retry,
+            batch=catalog["updated"],
+            message=error or "",
+            finished=quality.stamp(),
+        )
+        result.pop("enabled", None)
+    try:
+        with db() as conn:
+            conn.execute("insert or replace into price_state values ('last',?)", (json.dumps(result),))
+    except sqlite3.Error:
+        result["message"] = "未能保存同步记录，请检查本机存储空间"
+    with book_lock:
+        sync.update(result)
+
+
 def update():
     global catalog, ids, audit
 
-    def progress(cat, n):
+    def report(**fields):
         with book_lock:
-            sync.update(count=n, cat=cat)
+            sync.update(fields)
+
+    def progress(cat, n):
+        report(count=n, cat=cat)
 
     try:
         with fetch_lock:
-            new = sources.catalog(progress)
+            new = sources.catalog(progress, cache=page_cache, report=report)
             checks = quality.summarize(new, catalog)
             new_ids = {x["id"]: x for x in new["items"]}
             rows = [(k, new["date"], v["price"]) for k, v in new_ids.items() if not v["ask"]]
             with db() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                newest = conn.execute("select day,data from feed order by day desc limit 1").fetchone()
+                if newest and newest[0] >= new["date"]:
+                    try:
+                        concurrent = json.loads(newest[1])
+                        quality.summarize(concurrent)
+                    except (ValueError, TypeError, KeyError, AttributeError):
+                        pass
+                    else:
+                        quality.require(concurrent["updated"] <= new["updated"], "另一窗口已同步更新的批次")
+                if new["date"] > catalog["date"]:
+                    new["movement"] = quality.batch_changes(catalog, new)
+                    conn.executemany(
+                        "INSERT OR IGNORE INTO prices VALUES (?,?,?)",
+                        [(x["id"], catalog["date"], x["price"]) for x in catalog["items"] if not x["ask"]],
+                    )
+                elif checks == audit["categories"]:
+                    new["movement"] = audit.get("movement")
+                else:
+                    new["movement"] = None
                 conn.execute("INSERT OR REPLACE INTO feed VALUES (?,?)", (new["date"], encode(new)))
                 conn.execute("DELETE FROM prices WHERE day=?", (new["date"],))
                 conn.executemany("INSERT OR REPLACE INTO prices VALUES (?,?,?)", rows)
@@ -307,32 +446,64 @@ def update():
                 for k, d, v in rows:
                     history.setdefault(k, {})[d] = v
                 catalog, ids = new, new_ids
-                audit = {**audit, "categories": checks, "checkedAt": new.get("checkedAt"), "warning": ""}
-                sync.update(state="ok", count=len(rows), day=quality.stamp()[:10], checked=quality.stamp())
+                audit = {
+                    **audit,
+                    "categories": checks,
+                    "checkedAt": new.get("checkedAt"),
+                    "warning": "",
+                    "movement": new.get("movement"),
+                }
+        finish_sync(count=len(rows), checked=quality.stamp())
     except Exception as exc:
-        reason = str(exc) if isinstance(exc, quality.FeedError) else "未能完整读取报价源"
-        with book_lock:
-            sync.update(state="error", message=reason + "，原有快照已保留。")
+        reason = (
+            str(exc)
+            if isinstance(exc, quality.FeedError)
+            else (
+                "本机写入失败，请检查存储空间"
+                if isinstance(exc, sqlite3.Error)
+                else "未能完整读取报价源，请检查网络与来源格式"
+            )
+        )
+        finish_sync(reason + "，原有快照已保留。")
 
 
-def sync_status(start=False):
+def sync_status(start=False, automatic=False):
     with book_lock:
-        if start and sync["state"] != "busy":
-            now = quality.stamp()
-            # A check before the daily morning publication must not block the afternoon refresh.
+        if start and not OFFLINE and sync["state"] != "busy":
+            now = datetime.now(quality.ZONE)
+            if automatic and (
+                not sync_options() or not sync["enabled"] or next_check(now, catalog["date"], sync) > now
+            ):
+                return state_view()
+            # Deduplicate clicks, but permit an explicit recheck after a minute.
+            recent = sync.get("checked")
             cached = (
-                sync["state"] == "ok"
-                and sync.get("day") == now[:10]
-                and (
-                    catalog["date"] == now[:10]
-                    or (sync.get("checked", "")[11:13] >= "11") == (now[11:13] >= "11")
-                )
+                not automatic
+                and sync["state"] == "ok"
+                and recent
+                and 0 <= (now - datetime.fromisoformat(recent)).total_seconds() < 60
             )
             if not cached:
-                sync.clear()
-                sync.update(state="busy", count=0, day=now[:10])
+                sync.update(
+                    state="busy",
+                    count=0,
+                    cat="meta",
+                    page=0,
+                    attempt=1,
+                    resumed=0,
+                    message="",
+                    started=quality.stamp(),
+                )
                 threading.Thread(target=update, daemon=True).start()
-        return sync.copy()
+        return state_view()
+
+
+def auto_loop():
+    if auto_stop.wait(4):
+        return
+    while not auto_stop.is_set():
+        sync_status(start=True, automatic=True)
+        auto_stop.wait(30)
 
 
 def ask(request):
@@ -342,6 +513,8 @@ def ask(request):
     if not q or request.get("mode") not in ("local", "cloud"):
         raise ValueError("请确认模型和本次问题。")
     cloud = request["mode"] == "cloud"
+    if cloud and OFFLINE:
+        raise ValueError("离线模式不能调用云端模型。")
     c = config() if cloud else {}
     if cloud and not (
         request.get("consent") is True
@@ -578,6 +751,8 @@ class Page(BaseHTTPRequestHandler):
                 with voice_lock:
                     runner.close()
                 return self.send_data({"ok": True})
+            if self.path == "/api/auto-sync":
+                return self.send_data(set_auto(b.get("enabled")))
             if self.path == "/api/sync":
                 return self.send_data(sync_status(start=True))
             self.send_data({}, code=404)
@@ -668,8 +843,12 @@ def start_local(requested):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--offline", action="store_true")
     parser.add_argument("--port", type=int, default=0)
     a = parser.parse_args()
+    if a.offline:
+        OFFLINE = True
+        INSTANCE = version_id()
     if not (DIST / "index.html").is_file():
         raise SystemExit("请先运行 npm run build。")
     if not 0 <= a.port <= 65535:
@@ -700,6 +879,8 @@ if __name__ == "__main__":
         )
         print(label + "   " + site, flush=True)
         print("关闭时按 Ctrl+C，个人清单位于 " + str(USER), flush=True)
+        if sync_options():
+            threading.Thread(target=auto_loop, daemon=True).start()
         if not a.no_browser and not CONTAINER:
             threading.Thread(target=webbrowser.open, args=(site,), daemon=True).start()
         try:
@@ -707,4 +888,5 @@ if __name__ == "__main__":
         except KeyboardInterrupt:
             pass
         finally:
+            auto_stop.set()
             runner.close()

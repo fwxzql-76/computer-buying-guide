@@ -101,6 +101,7 @@ export function normalizeOffer(row, now = new Date()) {
   }
 }
 export function offerState(x, today = localDate()) {
+  if (x.pack === '工包') return '工包待核'
   if (x.stock === '缺货') return '缺货'
   if (x.until && x.until < today) return '已过期'
   return x.condition === '二手' ? '二手' : '可试算'
@@ -189,12 +190,29 @@ const safeCell = (v) =>
     .replace(/^[=+@-]/, "'$&")
     .replaceAll('"', '""') +
   '"'
-export function sellerTemplate(items) {
+const retailColumns = [...columns, '优惠条件或凭据说明', '来源链接']
+export function sellerTemplate(items, pilot = false) {
   return (
     '\uFEFF' +
     [
-      columns,
-      ...items.map((x) => [x.id, x.name, '线下', '', '', '全新', '未说明', '', '', '', '', '待确认', '', '']),
+      pilot ? retailColumns : columns,
+      ...items.map((x) => [
+        x.id,
+        x.name,
+        '线下',
+        '',
+        '',
+        '全新',
+        '未说明',
+        '',
+        '',
+        '',
+        '',
+        '待确认',
+        '',
+        '',
+        ...(pilot ? ['', ''] : []),
+      ]),
     ]
       .map((c) => c.map(safeCell).join(','))
       .join('\r\n')
@@ -220,14 +238,15 @@ export function splitFields(line, sep) {
   out.push(buf.trim())
   return out
 }
-export function parseSeller(text, items, now = new Date()) {
+export function parseSeller(text, items, now = new Date(), pilot = false) {
+  const required = pilot ? retailColumns : columns
   if (!text.trim() || text.length > 120000) throw Error('请选择不超过 120,000 字的 CSV。')
   const [header, ...lines] = text
     .replace(/^\uFEFF/, '')
     .trimEnd()
     .split(/\r?\n/)
   const sep = header.includes('\t') ? '\t' : ','
-  if (splitFields(header, sep).join('|') !== columns.join('|'))
+  if (splitFields(header, sep).join('|') !== required.join('|'))
     throw Error('需要本页的整单模板，请保留表头与编号。')
   if (lines.length > 100) throw Error('每次最多 100 行。')
   const prepared = [],
@@ -236,7 +255,7 @@ export function parseSeller(text, items, now = new Date()) {
     if (!line.trim()) continue
     try {
       const fields = splitFields(line, sep)
-      if (fields.length !== columns.length) throw Error('列数不符，金额不要带千位逗号。')
+      if (fields.length !== required.length) throw Error('列数不符，金额不要带千位逗号。')
       const [
         id,
         name,
@@ -252,8 +271,25 @@ export function parseSeller(text, items, now = new Date()) {
         stock,
         until,
         warranty,
+        conditionText = '',
+        link = '',
       ] = fields
       if (base === '') continue
+      if (pilot) {
+        if (
+          !region ||
+          region.length > 30 ||
+          !warranty ||
+          warranty.length > 70 ||
+          pack === '未说明' ||
+          stock === '待确认' ||
+          !until
+        )
+          throw Error('请核对地区、包装、保修、库存和有效期。')
+        if (!discount || !tax || !shipping) throw Error('优惠、运费和税费需明确，免费请填 0。')
+        if ((!conditionText && !link) || conditionText.length > 70 || (+discount > 0 && !conditionText))
+          throw Error('请保留来源或凭据说明，有优惠时请注明条件。')
+      }
       const sku = items.find((x) => x.id === id)
       if (!sku || sku.name.replace(/^[=+@-]/, "'$&") !== name) throw Error('编号或型号与当前采购清单不符。')
       if (!shop || shop.length > 50 || !channel) throw Error('请填写平台和商家，店名限 50 字。')
@@ -261,7 +297,22 @@ export function parseSeller(text, items, now = new Date()) {
       if (seen.has(key)) throw Error('同一商家和条件的报价重复。')
       seen.add(key)
       const row = normalizeOffer(
-        { base, channel, shop, region, condition, pack, discount, shipping, tax, stock, until, warranty },
+        {
+          base,
+          channel,
+          shop,
+          region,
+          condition,
+          pack,
+          discount,
+          shipping,
+          tax,
+          stock,
+          until,
+          warranty,
+          conditionText,
+          link,
+        },
         now
       )
       prepared.push({ item: sku, row })

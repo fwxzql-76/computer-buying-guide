@@ -1,0 +1,572 @@
+/* Daylight keeps the material palette. Night uses cooler light on both the case and the stage. */
+:root {
+  --stage:
+    radial-gradient(ellipse at 54% 86%, #83897747, transparent 46%), linear-gradient(145deg, #f4f5f0, #e5e7de);
+  --glass: rgba(255, 255, 251, 0.94);
+}
+:root.dark {
+  --bg: #10171e;
+  --ink: #ecf2f5;
+  --paper: #18222b;
+  --head: #101921f7;
+  --mute: #adc0c8;
+  --line: #30434c;
+  --accent: #93dfca;
+  --tint: #203e3e;
+  --warn: #ffbe85;
+  --sand: #46352b;
+  --stage: radial-gradient(ellipse at 55% 52%, #22424e 0%, #132631 48%, #0c1823 90%);
+  --glass: #11232ef2;
+}
+.dark .hero {
+  background: #111d27;
+}
+.dark .hero .casepic {
+  filter: brightness(0.77) saturate(0.68) hue-rotate(155deg);
+}
+.dark .hero .photo:before {
+  background:
+    linear-gradient(90deg, #111d27 1%, #111d27cb 10%, #10213118 42%),
+    linear-gradient(0deg, #0b182795, transparent 43%, #10274262);
+}
+.dark .hero .photo .casepic {
+  mask-image: radial-gradient(ellipse at 52% 47%, black 36%, #000b 55%, #0001 87%);
+}
+.dark .hero .photo {
+  background: radial-gradient(circle at 54% 53%, #2a5266 20%, #111d27 80%);
+}
+.dark .hero .photo:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #07375569;
+  mix-blend-mode: color;
+}
+.dark .hero .caption button {
+  background: var(--glass);
+  color: #e2fff6;
+  border: 1px solid #66968e88;
+}
+.dark .hero .caption button:hover {
+  background: #1a363b;
+}
+.dark .hero .pin > i {
+  box-shadow:
+    0 0 0 8px #97ffdf33,
+    0 0 22px #95ffe2;
+}
+.dark .intro .goals button {
+  border-color: var(--line);
+}
+.dark .primary,
+.dark .pills .active,
+.dark .intro .goals button.active {
+  background: #215c50;
+  color: #f4fffc;
+}
+.starfield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.photo .caption {
+  gap: 10px;
+}
+.caption .switchPreview {
+  background: #17392ee6;
+  color: white;
+}
+.caption .switchPreview:hover {
+  background: #163328;
+}
+.home .photo .rig.compact {
+  margin: 0;
+  border: 0;
+  height: 100%;
+  border-radius: 0;
+  background: var(--stage);
+}
+.rig.compact .gestureToggle {
+  top: 14px;
+  bottom: auto;
+}
+.intro .wish button {
+  position: relative;
+  overflow: hidden;
+}
+.intro .wish button:before,
+.drop.scanning:before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 28%, #fff3, transparent 60%);
+  transform: translateX(-110%);
+}
+html:not(.still) .intro .wish button:hover:before {
+  transition: transform 0.65s;
+  transform: translateX(110%);
+}
+.firstSteps {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.firstSteps button {
+  min-height: 32px;
+}
+.firstSteps svg {
+  width: 15px;
+}
+.tourSteps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-block: 10px;
+  padding: 10px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+  font-size: 14px;
+}
+.expandTools {
+  display: flex;
+  min-height: 42px;
+  margin: 7px auto;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+}
+.expandTools svg,
+.briefTail svg {
+  width: 16px;
+}
+.expandTools[aria-expanded='true'] svg,
+details[open] > .briefTail svg,
+.marketBrief details[open] summary svg {
+  transform: rotate(180deg);
+}
+.feedDot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 7px;
+}
+.feedBeacon,
+.feedPreference b,
+.briefHead b {
+  color: var(--accent);
+}
+.feedBeacon.stale,
+.feedBeacon.error,
+.feedPreference:is(.stale, .error) b,
+.marketBrief:is(.error, .stale) .briefHead b {
+  color: var(--warn);
+}
+header .tools .feedBeacon {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: 12px;
+  background: var(--tint);
+}
+header .tools .feedBeacon:is(.error, .stale) {
+  background: var(--sand);
+}
+header .tools .feedBeacon:is(.offline, .pending) {
+  background: var(--bg);
+  color: var(--mute);
+}
+.feedPreference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 14px;
+  margin-bottom: 8px;
+}
+.feedPreference span {
+  font-size: 13px;
+  color: var(--mute);
+}
+.feedPreference label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.marketBrief {
+  margin: 17px 0 20px;
+  border-block: 1px solid var(--line);
+  min-width: 0;
+}
+.home .marketBrief {
+  margin: 0;
+  border-top: 0;
+}
+.home .marketBrief .briefHead .feedDot {
+  background: var(--accent);
+}
+.home .marketBrief:is(.error, .stale) .briefHead .feedDot {
+  background: var(--warn);
+}
+.home .taskRail {
+  margin-top: 17px;
+}
+.marketBrief summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 17px 2px;
+  cursor: pointer;
+}
+.marketBrief summary::-webkit-details-marker {
+  display: none;
+}
+.briefHead,
+.totals,
+.briefTail {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.briefHead,
+.briefTail {
+  color: var(--accent);
+  font-weight: 650;
+}
+.briefHead .feedDot {
+  margin: 0;
+}
+.briefHead span,
+.totals span,
+.briefTail small {
+  font-size: 13px;
+  color: var(--mute);
+  font-weight: 400;
+}
+.totals {
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  gap: 20px;
+}
+.briefBody {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.briefBody p,
+.briefBody small {
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.briefGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 4%;
+  margin: 18px 0 25px;
+}
+.briefGrid > div {
+  min-width: 0;
+}
+.briefGrid h3,
+.briefGrid caption {
+  text-align: left;
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+.briefItem {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto 76px;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  text-align: right;
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+}
+.briefItem span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: left;
+}
+.briefItem:hover {
+  background: var(--tint);
+}
+.briefGrid table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.briefGrid th,
+.briefGrid td {
+  min-width: 0;
+  font-size: inherit;
+  padding: 5px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.briefGrid th:first-child {
+  text-align: left;
+}
+.briefError {
+  background: var(--sand);
+  color: var(--warn);
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 10px 15px;
+  margin-block: 10px;
+}
+.busy .briefError {
+  background: var(--tint);
+  color: var(--accent);
+}
+.budgetMeter {
+  height: 5px;
+  background: var(--line);
+  margin: 0 0 13px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.budgetMeter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.24s ease;
+}
+.budgetMeter.over i {
+  background: var(--warn);
+}
+.builder .rig,
+.dark .builder .rig {
+  background: var(--stage);
+  isolation: isolate;
+}
+.rig .rigLabel {
+  background: var(--glass);
+  color: var(--ink);
+  width: max-content;
+  max-width: 95%;
+  margin: auto;
+  padding: 4px 12px;
+  border-radius: 10px;
+}
+.rig .fitLegend button:not(.collision) {
+  background: var(--glass);
+  color: var(--ink);
+}
+.gestureToggle {
+  display: none;
+  position: absolute;
+  right: 10px;
+  bottom: 44px;
+  z-index: 4;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  font-size: 13px;
+}
+.gestureToggle[aria-pressed='true'] {
+  background: var(--pine);
+  color: white;
+}
+.drop.scanning {
+  position: relative;
+  overflow: hidden;
+}
+@keyframes examine {
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes echo {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    r: 15px;
+  }
+}
+@keyframes savedHint {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  100% {
+    opacity: 1;
+    translate: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .signalRing {
+    animation: echo 1.8s ease-out 3;
+    animation-fill-mode: forwards;
+  }
+  html:not(.still) .drop.scanning:before {
+    background: linear-gradient(110deg, transparent 36%, #5dceaa40, transparent 62%);
+    animation: examine 1.35s linear infinite;
+    z-index: 3;
+  }
+  html:not(.still) .toast {
+    animation: savedHint 0.2s ease-out;
+  }
+  html:not(.still) .hero .photo,
+  html:not(.still) .page-build .preview {
+    view-transition-name: computer;
+  }
+  ::view-transition-group(computer) {
+    animation-duration: 0.34s;
+    animation-timing-function: cubic-bezier(0.18, 0.72, 0.18, 1);
+  }
+}
+@media (pointer: coarse), (max-width: 880px) {
+  .gestureToggle {
+    display: inline-flex;
+  }
+}
+@media (min-width: 1100px) {
+  .page-build .builder {
+    width: min(95%, 1730px);
+  }
+  .page-build .work {
+    grid-template-columns: minmax(0, 1.25fr) minmax(468px, 1fr);
+    gap: 21px;
+  }
+  .page-build .rig {
+    height: clamp(420px, 59vh, 760px);
+  }
+  .page-build .work .bill {
+    min-width: 0;
+  }
+}
+@media (min-width: 1280px) {
+  .page-build .work {
+    grid-template-columns: minmax(0, 1.5fr) minmax(485px, 1fr);
+  }
+}
+@media (max-width: 1390px) {
+  header .top {
+    gap: 18px;
+  }
+  header .tools {
+    gap: 6px;
+  }
+}
+@media (max-width: 1240px) {
+  header .tools .feedBeacon {
+    display: none;
+  }
+}
+@media (max-width: 990px) {
+  .briefGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 19px;
+  }
+  .briefHead,
+  .briefTail,
+  .totals {
+    gap: 9px;
+  }
+  .briefTail {
+    font-size: 14px;
+  }
+}
+@media (max-width: 720px) {
+  .priceDesk .tabs button:last-child {
+    grid-column: 1/-1;
+  }
+  .marketBrief summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px 5px;
+    padding: 14px 0;
+  }
+  .briefHead {
+    display: block;
+    font-size: 14px;
+  }
+  .briefHead .feedDot {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  .briefHead span:not(.feedDot),
+  .briefTail small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .briefTail small {
+    display: none;
+  }
+  .briefTail {
+    gap: 2px;
+    font-size: 13px;
+  }
+  .totals {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .totals span {
+    font-size: 12px;
+  }
+  .briefGrid table {
+    font-size: 12px;
+  }
+  .briefGrid th,
+  .briefGrid td {
+    padding: 6px 1px;
+  }
+  .briefItem {
+    font-size: 13px;
+  }
+  .caption button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .photo .caption {
+    gap: 6px;
+  }
+  .dark .hero .photo:before {
+    background: linear-gradient(#111d27, transparent 26%, #101d2c55);
+  }
+  .signalRing {
+    display: none;
+  }
+  .firstSteps {
+    margin-top: 1px;
+  }
+  .intro .firstSteps .text {
+    font-size: 13px;
+    min-height: 31px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signalRing {
+    display: none;
+  }
+}
+.still .starfield,
+.still .signalRing {
+  display: none;
+}

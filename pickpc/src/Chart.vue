@@ -165,6 +165,16 @@ function track(e) {
   >
     <svg ref="canvas" aria-hidden="true" :viewBox="'0 0 ' + w + ' ' + h" preserveAspectRatio="none">
       <g v-if="!mini">
+        <circle
+          v-if="!curve && points.length"
+          class="signalRing"
+          :cx="pos(points.at(-1))[0]"
+          :cy="pos(points.at(-1))[1]"
+          r="7"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        />
         <g v-for="i in [0, 1, 2, 3, 4]" :key="i">
           <path
             :d="'M' + z + ' ' + tickY(i) + 'H' + (w - 12)"
@@ -217,6 +227,16 @@ function track(e) {
         vector-effect="non-scaling-stroke"
       />
       <g v-if="!mini">
+        <circle
+          v-if="!curve && points.length"
+          class="signalRing"
+          :cx="pos(points.at(-1))[0]"
+          :cy="pos(points.at(-1))[1]"
+          r="7"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        />
         <path :d="gaps(points)" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 5" fill="none" />
         <path
           v-if="other?.length"

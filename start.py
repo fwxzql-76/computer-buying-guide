@@ -60,6 +60,8 @@ def main():
         parser.error("端口应在 0 到 65535 之间")
     if sys.version_info < (3, 12) and not ENV.is_file():
         raise SystemExit("请安装 Python 3.12 或更高版本，建议 Python 3.14。")
+    if args.offline:
+        os.environ["PICKPC_OFFLINE"] = "1"
     build(args.offline)
     if not ENV.is_file() and not args.offline:
         print("正在本项目内安装识图、Excel 和网络依赖，首次运行需要联网。", flush=True)

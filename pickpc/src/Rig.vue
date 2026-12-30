@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { desk } from './state';
 import { names } from './engine';
-const p = defineProps({ pc: Object, trial: Boolean }),
+const p = defineProps({ pc: Object, trial: Boolean, compact: Boolean }),
   emit = defineEmits(['pick', 'fallback']);
 const airflow = ref(false);
 const gaps = computed(() =>
@@ -46,7 +46,89 @@ let renderer,
   active = true,
   startPos;
 const stationary = () => desk.reduced || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rotate = ref(false);
+let lamps = [],
+  wind = [],
+  signals = [],
+  inView = true,
+  visibleObserver,
+  ambient;
+const coarse = matchMedia('(pointer: coarse), (max-width: 880px)');
+function gestures() {
+  if (!control) return;
+  const locked = coarse.matches && !rotate.value;
+  control.enabled = !locked;
+  renderer.domElement.style.touchAction = locked ? 'pan-y' : 'none';
+  if (locked) startPos = null;
+}
+function lightScene() {
+  if (!ambient) return;
+  const night = desk.dark;
+  ambient.color.setHex(night ? 0xcde6ff : 0xfffaff);
+  ambient.groundColor.setHex(night ? 0x304665 : 0x987d66);
+  ambient.intensity = night ? 1.13 : 1.68;
+  lamps.forEach((light, i) => {
+    light.color.setHex(night ? [0xd6edff, 0x78e4dc, 0xffbb8e][i] : 0xfff8ee);
+    light.intensity = (night ? [1.82, 2.75, 0.96] : [2.15, 2.45, 0.73])[i];
+  });
+  dirty = 2;
+}
+function fallback(e) {
+  e?.preventDefault?.();
+  if (!active) return;
+  active = false;
+  cancelAnimationFrame(raf);
+  emit('fallback');
+}
+function pulse(name) {
+  if (stationary() || !group || p.compact) return;
+  const component = objects.find((v) => v.name === name);
+  if (!component) return;
+  group.updateMatrixWorld(true);
+  const bounds = new T.Box3().setFromObject(component);
+  if (bounds.isEmpty()) return;
+  const center = group.worldToLocal(bounds.getCenter(new T.Vector3()));
+  const coords = [];
+  for (let i = 0; i < 52; i++) {
+    const angle = i * 2.4;
+    coords.push(Math.cos(angle) * 0.74, Math.sin(angle) * 0.52, Math.cos(i * 1.3) * 0.46);
+  }
+  const geom = new T.BufferGeometry();
+  geom.setAttribute('position', new T.Float32BufferAttribute(coords, 3));
+  const dots = new T.Points(
+    geom,
+    new T.PointsMaterial({
+      size: 3,
+      sizeAttenuation: false,
+      depthTest: false,
+      transparent: true,
+      color: desk.dark ? 0x9effed : 0x147555,
+    })
+  );
+  dots.position.copy(center);
+  dots.renderOrder = 10;
+  group.add(dots);
+  signals.push({ dots, start: performance.now() });
+}
+function moveDots(t) {
+  for (const v of wind) {
+    v.dot.position.copy(v.origin).addScaledVector(v.direction, ((t / 1450 + v.offset) % 1) * 1.08);
+  }
+  signals = signals.filter(({ dots, start }) => {
+    const progress = Math.min(1, Math.max(0, (t - start) / 430));
+    dots.scale.setScalar(0.3 + progress * 1.35);
+    dots.material.opacity = 1 - progress;
+    dirty = 2;
+    if (progress < 1) return true;
+    group.remove(dots);
+    release(dots);
+    return false;
+  });
+}
+
 function build() {
+  wind = [];
+  signals = [];
   if (!scene) return;
   if (group) {
     release(group);
@@ -365,6 +447,16 @@ function build() {
         c.renderOrder = 8;
       });
       tower.add(arrow);
+      if (!stationary()) {
+        const material = new T.MeshBasicMaterial({ color, transparent: true, depthTest: false });
+        const geometry = new T.SphereGeometry(0.035, 6, 5);
+        for (let i = 0; i < 5; i++) {
+          const dot = new T.Mesh(geometry, material);
+          dot.renderOrder = 9;
+          tower.add(dot);
+          wind.push({ dot, origin: new T.Vector3(x, y, z), direction: new T.Vector3(...dir), offset: i / 5 });
+        }
+      }
     }
     for (const x of [-0.73, 0.73]) {
       arrow(x, H / 2 - 0.47, 0.6, [0, 1, 0], 0xe2773b);
@@ -418,9 +510,9 @@ function pick(e) {
   if (v.name && names[v.name]) emit('pick', v.name);
 }
 function draw(t) {
-  if (!active) return;
+  if (!active || !inView || document.hidden) return;
   raf = requestAnimationFrame(draw);
-  if (document.hidden || t - last < 30) return;
+  if (t - last < (coarse.matches ? 32 : 15)) return;
   const delta = Math.min(0.06, (t - last) / 1000);
   last = t;
   const change = Number(spread.value) - dist;
@@ -429,6 +521,7 @@ function draw(t) {
     dirty = 1;
   }
   if (!stationary()) {
+    moveDots(t);
     for (const x of rotors) x.rotation.z += delta * 1.25;
     dirty = 1;
   }
@@ -437,15 +530,26 @@ function draw(t) {
   group.scale.setScalar(scale);
   control.update();
   if (dirty > 0) {
-    renderer.render(scene, camera);
+    try {
+      if (renderer.getContext().isContextLost()) return fallback();
+      renderer.render(scene, camera);
+    } catch {
+      fallback();
+    }
     dirty--;
   }
+}
+function resume() {
+  cancelAnimationFrame(raf);
+  if (active && inView && !document.hidden) raf = requestAnimationFrame(draw);
 }
 onMounted(() => {
   try {
     scene = new T.Scene();
     camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.1, 50);
     renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+    if (!renderer.getContext() || renderer.getContext().isContextLost()) return fallback();
+    renderer.domElement.addEventListener('webglcontextlost', fallback);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
     root.value.appendChild(renderer.domElement);
     renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -453,13 +557,16 @@ onMounted(() => {
     });
     renderer.domElement.addEventListener('pointerup', pick);
     control = new OrbitControls(camera, renderer.domElement);
+    gestures();
+    coarse.addEventListener('change', gestures);
     control.minZoom = 0.6;
     control.maxZoom = 2.4;
     control.enableDamping = true;
     control.enablePan = true;
     control.addEventListener('change', () => (dirty = 1));
     home();
-    scene.add(new T.HemisphereLight(0xfffaff, 0x987d66, 1.68));
+    ambient = new T.HemisphereLight();
+    scene.add(ambient);
     for (const [x, y, z, power] of [
       [3, 5, 4, 2.15],
       [-4, 3, -4, 2.45],
@@ -467,22 +574,43 @@ onMounted(() => {
     ]) {
       const light = new T.DirectionalLight(0xfff8ee, power);
       light.position.set(x, y, z);
+      lamps.push(light);
       scene.add(light);
     }
+    lightScene();
     resize = new ResizeObserver(applySize);
     resize.observe(root.value);
     applySize();
     build();
-    raf = requestAnimationFrame(draw);
+    visibleObserver = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      resume();
+    });
+    visibleObserver.observe(root.value);
+    document.addEventListener('visibilitychange', resume);
+    resume();
   } catch (e) {
-    emit('fallback');
+    fallback();
   }
 });
-watch(() => [p.pc, glass.value, tint.value, color.value, airflow.value], build);
+watch(rotate, gestures);
+watch(() => desk.dark, lightScene);
+watch(
+  () => [p.pc, glass.value, tint.value, color.value, airflow.value, desk.reduced],
+  ([pc], [last]) => {
+    if (!active) return;
+    build();
+    if (last !== pc) for (const k of Object.keys(pc)) if (pc[k]?.id !== last?.[k]?.id) pulse(k);
+  }
+);
 onBeforeUnmount(() => {
   active = false;
   cancelAnimationFrame(raf);
   resize?.disconnect();
+  visibleObserver?.disconnect();
+  coarse.removeEventListener('change', gestures);
+  document.removeEventListener('visibilitychange', resume);
+  renderer?.domElement?.removeEventListener('webglcontextlost', fallback);
   control?.dispose();
   if (group) release(group);
   renderer?.dispose();
@@ -490,11 +618,14 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div class="rig" ref="root">
+  <div class="rig" ref="root" :class="{ compact }">
+    <button class="gestureToggle" :aria-pressed="rotate" @click="rotate = !rotate">
+      {{ rotate ? '结束旋转' : '开启旋转' }}
+    </button>
     <div v-if="!pc.case" class="rigEmpty">
       {{ Object.keys(pc).length ? '尚未装入机箱' : '从右侧选择第一个配件' }}
     </div>
-    <div class="fitLegend" v-if="pc.case">
+    <div class="fitLegend" v-if="pc.case && !compact">
       <button
         v-for="row in gaps"
         :class="{ collision: row.delta < 0 }"
@@ -508,40 +639,48 @@ onBeforeUnmount(() => {
         {{ pc.cooler.radiator }} mm 冷排 · {{ radClash ? '排位待核' : '可顶置' }}
       </button>
     </div>
-    <div class="rigLabel">
-      {{ airflow ? '建议风道 · 绿色进风，橙色排风' : '参数化示意 · 拖动旋转，滚轮缩放' }}
+    <div v-if="!compact" class="rigLabel">
+      {{
+        airflow
+          ? '建议风道 · 绿色进风，橙色排风'
+          : coarse.matches && !rotate
+            ? '参数化示意 · 上下滑动页面'
+            : '参数化示意 · 拖动旋转，滚轮缩放'
+      }}
     </div>
   </div>
-  <div class="row rigCtl">
-    <button @click="spread = !spread" :class="spread ? 'soft' : 'outline'">
-      <Layers />{{ spread ? '重新组装' : '拆解主机' }}</button
-    ><button @click="glass = !glass" class="outline">{{ glass ? '打开侧面' : '合上侧板' }}</button
-    ><button class="outline" v-if="pc.case" @click="airflow = !airflow" :aria-pressed="airflow">
-      {{ airflow ? '收起风道' : '建议风道' }}</button
-    ><button @click="home" class="text">恢复视角</button>
-  </div>
-  <div class="row rigCtl">
-    <label
-      >饰面
-      <select v-model="color">
-        <option value="auto">随机箱</option>
-        <option value="dark">石墨</option>
-        <option value="light">珍珠白</option>
-      </select></label
-    ><label>灯光 <input type="color" v-model="tint" /></label>
-  </div>
-  <p class="fine" v-if="airflow">
-    {{ pc.case?.style === 'glass' ? '底部或侧面进风' : '前部进风' }}，顶部和后部排风。{{
-      pc.case?.fans
-        ? '该版本预装 ' + pc.case.fans + ' 把风扇，请按实际布局调整。'
-        : '需确认风扇数量和安装位置。'
-    }}风道为建议，未做温度仿真。
-  </p>
-  <p class="fine" v-else>
-    {{
-      trial ? '试装时点配件可查看详情。' : '点击部件可换件。'
-    }}橙红色标记空间冲突，尺寸按标称值估算，须复核线材与冷排位置。
-  </p>
+  <template v-if="!compact"
+    ><div class="row rigCtl">
+      <button @click="spread = !spread" :class="spread ? 'soft' : 'outline'">
+        <Layers />{{ spread ? '重新组装' : '拆解主机' }}</button
+      ><button @click="glass = !glass" class="outline">{{ glass ? '打开侧面' : '合上侧板' }}</button
+      ><button class="outline" v-if="pc.case" @click="airflow = !airflow" :aria-pressed="airflow">
+        {{ airflow ? '收起风道' : '建议风道' }}</button
+      ><button @click="home" class="text">恢复视角</button>
+    </div>
+    <div class="row rigCtl">
+      <label
+        >饰面
+        <select v-model="color">
+          <option value="auto">随机箱</option>
+          <option value="dark">石墨</option>
+          <option value="light">珍珠白</option>
+        </select></label
+      ><label>灯光 <input type="color" v-model="tint" /></label>
+    </div>
+    <p class="fine" v-if="airflow">
+      {{ pc.case?.style === 'glass' ? '底部或侧面进风' : '前部进风' }}，顶部和后部排风。{{
+        pc.case?.fans
+          ? '该版本预装 ' + pc.case.fans + ' 把风扇，请按实际布局调整。'
+          : '需确认风扇数量和安装位置。'
+      }}风道为建议，未做温度仿真。
+    </p>
+    <p class="fine" v-else>
+      {{
+        trial ? '试装时点配件可查看详情。' : '点击部件可换件。'
+      }}橙红色标记空间冲突，尺寸按标称值估算，须复核线材与冷排位置。
+    </p></template
+  >
 </template>
 <style scoped>
 .fitLegend {

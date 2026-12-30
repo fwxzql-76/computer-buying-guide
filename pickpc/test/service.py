@@ -127,7 +127,7 @@ class Tests(unittest.TestCase):
 
         active, release = Event(), Event()
 
-        def feed(progress):
+        def feed(progress, **kwargs):
             progress("cpu", 100)
             active.set()
             release.wait(5)
@@ -150,6 +150,101 @@ class Tests(unittest.TestCase):
             self.assertEqual(server.sync_status(start=True)["state"], "ok")
             self.assertEqual(mock.call_count, 1)
             self.assertTrue(all(s["state"] == "busy" for s in states))
+
+    def test_beijing_deadline_and_next_day_recovery(self):
+        from datetime import datetime, timedelta
+
+        from price_quality import ZONE
+
+        for offset in range(7):
+            at = datetime(2026, 12, 27, 11, 5, tzinfo=ZONE) + timedelta(days=offset)
+            day, prior = at.date().isoformat(), (at.date() - timedelta(days=1)).isoformat()
+            self.assertEqual(server.next_check(at - timedelta(minutes=3), prior, {}), at)
+            self.assertEqual(server.next_check(at, prior, {}), at)
+            self.assertEqual(server.next_check(at, day, {}), at + timedelta(days=1))
+            status = dict(day=day, failures=1, retry=(at + timedelta(minutes=15)).isoformat())
+            self.assertEqual(server.next_check(at, prior, status), at + timedelta(minutes=15))
+            status["failures"] = 6
+            self.assertEqual(server.next_check(at, prior, status), at + timedelta(days=1))
+            self.assertEqual(server.next_check(at + timedelta(days=1), prior, status), at + timedelta(days=1))
+
+    def test_offline_and_disabled_have_no_automatic_requests(self):
+        with patch("sources.catalog") as read, patch.object(server, "OFFLINE", True):
+            self.assertTrue(server.sync_status(start=True)["offline"])
+            server.sync_status(start=True, automatic=True)
+            read.assert_not_called()
+            with self.assertRaises(ValueError):
+                server.set_auto(True)
+        with patch.dict(server.os.environ, {"PICKPC_AUTO_SYNC": "0"}), patch("sources.catalog") as read:
+            self.assertFalse(server.sync_status(start=True, automatic=True)["auto"])
+            read.assert_not_called()
+
+    def test_auto_setting_and_failure_survive_relaunch(self):
+        with patch.dict(server.os.environ, {"PICKPC_AUTO_SYNC": "1"}):
+            server.set_auto(False)
+            server.initialize()
+            self.assertFalse(server.sync_status()["auto"])
+            server.set_auto(True)
+
+            def fail(progress, cache, report):
+                report(cat="gpu", page=2, count=315, attempt=3)
+                raise server.sources.DownloadError("连接或读取超时")
+
+            with patch("sources.catalog", side_effect=fail):
+                server.update()
+            server.initialize()
+            status = server.sync_status()
+            self.assertTrue(status["auto"])
+            self.assertEqual(
+                (status["state"], status["cat"], status["page"], status["failures"]), ("error", "gpu", 2, 1)
+            )
+            self.assertIn("超时", status["message"])
+            self.assertEqual(status["next"], status["retry"])
+            with patch("sources.catalog") as read:
+                server.sync_status(start=True, automatic=True)
+                read.assert_not_called()
+
+    def test_automatic_publication_advances_one_valid_day(self):
+        from datetime import datetime, timedelta
+
+        import price_quality as pq
+
+        now = datetime.fromisoformat(server.catalog["updated"]).replace(tzinfo=pq.ZONE) + timedelta(
+            days=1, minutes=40
+        )
+        day = now.date().isoformat()
+        fresh = {**server.catalog, "date": day, "updated": day + " 11:01:00", "checkedAt": now.isoformat()}
+
+        class FakeClock(datetime):
+            @classmethod
+            def now(cls, zone=None):
+                return now.astimezone(zone)
+
+        class Immediate:
+            def __init__(self, target, **kwargs):
+                self.target = target
+
+            def start(self):
+                scheduled.append(self.target)
+
+        scheduled = []
+        with (
+            patch("server.datetime", FakeClock),
+            patch("price_quality.stamp", return_value=now.isoformat()),
+            patch.dict(server.os.environ, {"PICKPC_AUTO_SYNC": "1"}),
+            patch("server.threading.Thread", Immediate),
+            patch("sources.catalog", return_value=fresh) as feed,
+        ):
+            server.sync_status(start=True, automatic=True)
+            self.assertEqual(len(scheduled), 1)
+            scheduled.pop()()
+            self.assertEqual(server.index()["date"], day)
+            self.assertEqual(server.sync_status(start=True, automatic=True)["state"], "ok")
+            self.assertFalse(scheduled)
+            self.assertEqual(feed.call_count, 1)
+            server.initialize()
+            self.assertEqual(server.index()["audit"]["movement"]["date"], day)
+            self.assertEqual(server.sync_status()["checkedAt"], now.isoformat())
 
     def test_exclusive_listener_and_fallback(self):
         # The old Windows listener permitted a second bind with SO_REUSEADDR.

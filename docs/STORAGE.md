@@ -5,6 +5,7 @@
 | 渠道快照 | [quotes.json](../pickpc/data/quotes.json) | 指定日期的人民币未税参考价，非最终售价 |
 | 历史观测 | [history.json](../pickpc/data/history.json) | 同一商品 ID 的日期与价格。只取各件都有记录的日期计算整机合计 |
 | 选配约束 | [rules.json](../pickpc/data/rules.json) | 商品编号与名称同时匹配后加载规则 |
+| 更新偏好和最近尝试 | `price_state` | 保存自动同步开关、最近一次结果、失败次数与重试时间。断点分页只在本次进程内复用 |
 | 个人状态 | `pickpc.db` | 版本清单、个人报价、偏好、后续同步、查询缓存与模型费用预留 |
 | 个人到手价记录 | `retail_observation` | 每笔记录商品、商家、平台、成色、时间和有效期。净价以分为单位，同一天能留多笔。 |
 | 多平台样例 | `pickpc/dist/radar-demo.json` | 四渠道模拟与七天外推，独立于实价库 |

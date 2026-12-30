@@ -8,6 +8,7 @@ services:
     environment:
       PICKPC_SITE_PORT: "${RADAR_LOCAL_PORT:-8456}"
       PICKPC_DEPLOYMENT: container
+      PICKPC_AUTO_SYNC: "${PICKPC_AUTO_SYNC:-1}"
     ports:
       - "127.0.0.1:${RADAR_LOCAL_PORT:-8456}:8456"
     volumes:

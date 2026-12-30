@@ -1,4 +1,7 @@
 <script setup>
+import { defineAsyncComponent, nextTick, onBeforeUnmount } from 'vue';
+import MarketBrief from './MarketBrief.vue';
+import StarField from './StarField.vue';
 import { percent } from './input.js';
 import GuideMode from './GuideMode.vue';
 import NeedsPreview from './NeedsPreview.vue';
@@ -25,6 +28,32 @@ import {
   note,
 } from './state';
 import { money, scenes, parseWish, trend, choose, round, names } from './engine';
+const RigPreview = defineAsyncComponent(() => import('./Rig.vue'));
+const live = ref(false);
+const expanded = ref(false);
+function noWebGL() {
+  live.value = false;
+  note('当前环境无法显示 3D，已恢复主机示意图。');
+}
+function generate() {
+  if (
+    !document.startViewTransition ||
+    desk.reduced ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    start();
+    return;
+  }
+  const transition = document.startViewTransition(async () => {
+    start();
+    await nextTick();
+  });
+  transition.ready.catch(() => {});
+}
+function begin() {
+  s.guide = true;
+  document.querySelector('.intro .wish input')?.focus();
+}
 const modes = ['Gamepad2', 'BriefcaseBusiness', 'Clapperboard', 'Cpu'];
 const ideas = [
   ['游戏娱乐', 8000, '2K 游戏 · 优先显卡'],
@@ -97,14 +126,23 @@ const hotspots = [
   ['cpu', 41, 34],
   ['ram', 52, 35],
 ];
+onBeforeUnmount(() => clearTimeout(stop));
 </script>
 <template>
   <div :class="['home', 'v' + s.variant]">
     <div class="hero">
       <div class="max wrap">
         <div class="photo" :class="layouts[paint]">
-          <img class="casepic" src="/studio.png" alt="暖银色木饰主机外观示意" />
-          <template v-if="preview"
+          <img class="casepic" src="/studio.png" alt="暖银色木饰主机外观示意" v-show="!live || !preview" />
+          <RigPreview
+            v-if="live && preview"
+            compact
+            :pc="preview"
+            @fallback="noWebGL"
+            @pick="(k) => preview[k] && see(preview[k])"
+          />
+          <StarField v-else />
+          <template v-if="preview && !live"
             ><button
               v-for="([k, x, y], i) in hotspots"
               :key="k"
@@ -130,8 +168,8 @@ const hotspots = [
             ><template v-else>当前条件没有可行组合</template>
           </div>
           <div class="caption">
-            <span>主机外观示意</span
-            ><button
+            <button v-if="preview" class="switchPreview" :aria-pressed="live" @click="live = !live">
+              {{ live ? '返回示意图' : '试转主机' }}</button><button
               @click="
                 s.mobileTarget = 'preview';
                 go('build');
@@ -190,7 +228,7 @@ const hotspots = [
           <div class="scale">
             <span>{{ budgetFloor ? '¥2,000' : '¥0' }}</span><span>¥25,000</span>
           </div>
-          <form class="wish" @submit.prevent="start">
+          <form class="wish" @submit.prevent="generate">
             <input
               v-model="s.q"
               placeholder="比如 2K 游戏、32 GB 内存"
@@ -204,6 +242,9 @@ const hotspots = [
             <button @click="blank"><Plus />从空清单开始</button>
             <GuideMode class="push" />
           </div>
+          <div class="firstSteps" v-if="!desk.expert && !desk.builds.length && !s.guide">
+            <button class="text" @click="begin">第一次装机？跟着做三步 <ArrowRight /></button>
+          </div>
           <p v-if="desk.expert && result" class="expertPeek">
             {{ preview.cpu.code }} · {{ preview.gpu?.code || '核显' }} · {{ preview.ram.capacity }} GB　参考
             {{ money(result.cost) }}，渠道未税，个人价优先
@@ -212,6 +253,7 @@ const hotspots = [
       </div>
     </div>
     <div class="max body">
+      <MarketBrief />
       <div class="taskRail">
         <button
           v-for="t in tools"
@@ -229,7 +271,10 @@ const hotspots = [
           <ChevronRight />
         </button>
       </div>
-      <div class="shortcuts secondaryLinks">
+      <button class="expandTools" :aria-expanded="expanded" @click="expanded = !expanded">
+        {{ expanded ? '收起更多工具' : '更多工具与选购指南' }} <ChevronDown />
+      </button>
+      <div class="shortcuts secondaryLinks" v-show="expanded">
         <button @click="go('lab')">游戏实测</button>
         <button @click="go('rank')">性能天梯</button>
         <button @click="go('brands')">品牌与售后</button>

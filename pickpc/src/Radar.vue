@@ -1,4 +1,5 @@
 <script setup>
+import MarketBrief from './MarketBrief.vue';
 import StoreBook from './StoreBook.vue';
 import Offers from './Offers.vue';
 import { ref, computed, watch, onMounted, shallowRef } from 'vue';
@@ -227,10 +228,11 @@ onMounted(() => {
       <button class="outline" @click="go('market')">全部渠道报价 <ArrowRight /></button>
     </div>
     <div class="row pills tabs">
-      <button :class="{ active: !s.sandbox }" @click="s.sandbox = false">我的清单与实价</button>
+      <button :class="{ active: !s.sandbox }" @click="s.sandbox = false">我的清单与渠道价</button>
       <button :class="{ active: s.sandbox }" @click="s.sandbox = true">多平台与二手模拟</button>
       <button class="text push" @click="go('build')">回到装机工作台 <ArrowRight /></button>
     </div>
+    <MarketBrief v-if="!s.sandbox" />
     <div class="warning" v-if="s.sandbox">
       模拟环境 · 装机雷达样例库。四个平台的价格、成色、规格、快讯和预测均为模拟。不会写入真实报价。
     </div>

@@ -543,7 +543,10 @@ const reasons = computed(() => {
           :trial="!!trial"
           :pc="viewParts"
           @pick="previewPick"
-          @fallback="mode = '平面'"
+          @fallback="
+            mode = '平面';
+            note('3D 暂不可用，已切换为平面预览。');
+          "
         />
         <div v-else class="flatRig">
           <button v-for="k in list" @click="previewPick(k)">
@@ -659,6 +662,14 @@ const reasons = computed(() => {
             <b :class="{ negative: amount > o.budget }"
               >{{ amount <= o.budget ? '剩余 ' : '超出 ' }}{{ money(Math.abs(o.budget - amount)) }}</b
             >
+          </div>
+          <div
+            class="budgetMeter"
+            v-if="o.budget > 0"
+            :class="{ over: amount > o.budget }"
+            aria-hidden="true"
+          >
+            <i :style="{ width: Math.min(100, (amount / o.budget) * 100) + '%' }" />
           </div>
           <small v-if="Object.values(parts).some((x) => x.custom) || Object.keys(own).length"
             >个人输入报价优先，已有配件不计费。渠道参考价未税，非最终售价。</small

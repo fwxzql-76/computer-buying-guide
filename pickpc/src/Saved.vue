@@ -3,7 +3,7 @@ import { readTextFile, sumYuan } from './input.js';
 import { readBackup } from './backup.js';
 import GuideMode from './GuideMode.vue';
 import { fromCsv } from './offers.js';
-import { busy, sync, refresh } from './priceSync.js';
+import { busy, sync, refresh, feed, toggleAuto, pulse, clockLabel } from './priceSync.js';
 import { ref, computed } from 'vue';
 import {
   data,
@@ -265,18 +265,47 @@ function saveCopy(b) {
   <div class="max page" v-else>
     <div class="pagehead">
       <h1>偏好与数据</h1>
-      <p>清单保存在本机用户数据目录。默认离线，可以随时手动核对报价。</p>
+      <p>清单保存在本机。自动核价只请求公开目录，不会发送个人清单。</p>
     </div>
     <div class="grid2 alignStart">
       <div class="surface">
         <h2>渠道快照</h2>
+        <div class="feedPreference" :class="pulse[0]">
+          <b><i class="feedDot" />{{ pulse[1] }}</b>
+          <span>最近成功核对 {{ clockLabel(feed.checkedAt) }}</span>
+          <label
+            ><input
+              type="checkbox"
+              :checked="feed.auto"
+              :disabled="!feed.canEnable"
+              @change="toggleAuto($event.target.checked)"
+            />
+            每日自动核价</label
+          >
+        </div>
+        <p class="fine">
+          {{
+            feed.offline
+              ? '离线启动，不会访问报价源。'
+              : !feed.canEnable
+                ? '启动配置已停用自动核价，可手动核对。'
+                : feed.auto
+                  ? '服务开启时按北京时间 11:05 检查。已有当日批次会跳过，失败后间隔 15 分钟重试。'
+                  : '只在你点击同步时核对。'
+          }}
+        </p>
+        <p class="fine" v-if="feed.next">下次检查 {{ clockLabel(feed.next) }} · 北京时间</p>
+        <p class="fine" v-if="feed.started">
+          上次尝试 {{ clockLabel(feed.started) }}，已复用 {{ feed.resumed || 0 }} 页。
+        </p>
         <p class="guide">
           电脑报价网 · {{ data.updated }} ·
           {{ data.items.length }}
-          条<br />仅供选购比较，未税、非最终售价。每日手动同步一次即可。失败会保留旧数据。
+          条<br />仅供选购比较，未税、非最终售价。失败会保留旧数据。
         </p>
         <div class="row">
-          <button class="primary" @click="refresh" :disabled="busy"><RefreshCw />同步报价</button
+          <button class="primary" @click="refresh" :disabled="busy || feed.offline">
+            <RefreshCw />同步报价</button
           ><button class="text" @click="s.panel = 'source'">数据来源 <Info /></button>
         </div>
         <p>{{ sync }}</p>
