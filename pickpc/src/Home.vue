@@ -164,11 +164,13 @@ const hotspots = [
           </div>
           <div class="estimate">
             <div class="estimateInfo" v-if="result">
-              <span>按表单试配 · 渠道未税，个人价优先</span>
+              <span class="estimateBasis">{{
+                Object.values(preview).some((p) => p?.custom) ? '试算含个人价' : '未税渠道试算'
+              }}</span>
               <strong :key="result.cost">{{ money(result.cost) }}</strong>
               <small
-                >{{ preview.cpu.code }} · {{ preview.gpu?.code || '核显' }} ·
-                {{ preview.ram.capacity }} GB</small
+                >{{ preview.cpu.code }} · {{ preview.gpu?.code || '核显'
+                }}<span class="estimateRam"> · {{ preview.ram.capacity }}&nbsp;GB</span></small
               >
             </div>
             <div v-else class="estimateInfo">

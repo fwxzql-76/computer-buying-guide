@@ -98,7 +98,7 @@ Windows x64，建议 Node.js 24、npm 和 Python 3.14。先完整克隆仓库。
 
 ## 协作与验证
 
-2026-12-30 从 GitHub 全新克隆 [5a79f9d](https://github.com/fwxzql-76/computer-buying-guide/commit/5a79f9dd833ed9fa398abb6a74292742ae70ad42) 后复测，[377 项检查通过](docs/TEST_REPORT.md)，包括 202 项浏览器流程与视口检查。另查 68 个页面状态，18 个状态有文字对比度需人工判断。此前在[Linux 虚拟机内实测 Docker](docs/DEPLOY.md#验收与边界)，包含重建保留收藏与实际 OCR。未测试付费云接口和实体手机。
+2026-12-30 从 GitHub 全新克隆 [a7297e2](https://github.com/fwxzql-76/computer-buying-guide/commit/a7297e2231a0e6fce5918bb17cae26ce8fd6e730) 后复测，[398 项检查通过](docs/TEST_REPORT.md)，包括 212 项浏览器流程与视口检查。另查 70 个页面状态，22 个状态有文字对比度需人工判断。此前在[Linux 虚拟机内实测 Docker](docs/DEPLOY.md#验收与边界)，包含重建保留收藏与实际 OCR。未测试付费云接口和实体手机。
 
 | 位置 | 维护范围 |
 |---|---|

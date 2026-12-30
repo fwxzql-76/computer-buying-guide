@@ -1,10 +1,10 @@
 {
   "date": "2026-12-30",
-  "commit": "5a79f9dd833ed9fa398abb6a74292742ae70ad42",
+  "commit": "a7297e2231a0e6fce5918bb17cae26ce8fd6e730",
   "platform": "Windows x64",
   "environment": "isolated fresh GitHub clone, Python 3.14.8, Node.js 24.21.0, Chrome headless, local test server, new profile and database",
   "command": "py -3 -B scripts/verify.py --standalone --browser --accessibility",
-  "tests": 377,
+  "tests": 398,
   "failed": 0,
   "cleanAfterRun": true,
   "suites": [
@@ -23,7 +23,7 @@
     },
     {
       "suite": "pickpc",
-      "passed": 120,
+      "passed": 128,
       "checks": [
         "dialogue keeps prior conditions and asks for missing monitor and resolution",
         "comparison uses the actual delta instead of the base price and requires no model",
@@ -124,6 +124,14 @@
         "预算不够只展示可比较的缺口，不出现可直接应用的建议",
         "机箱空间精确到半毫米，风扇位不能当作冷排位，净空有说明",
         "拓展的厂商品牌有规格来源与实际历史日，未确认颜色的版本只供手选",
+        "仅同条件、全新、有货、留有凭据的独立店家参加最低价比较",
+        "费用未填与明确免费分开，缺凭据、优惠条件或保修逐项提示",
+        "旧版十六列仍能导入，但优惠条件不自动当作凭据",
+        "按分比较跳价，涨 50% 或降 40% 按极端处理，正负 30% 触发复核",
+        "导出的变动明细与十个品类的六个计数逐一相符，不混入个人金额",
+        "主库改名新增不能跨编号接价，复核只比较同组同报价日",
+        "核对样本保留对应日期、来源与字段，不把没有观察的日子当作同价",
+        "离线简报按类别保留公开来源，转义源字段并隔离个人信息",
         "已有显示器后的购卡要求与复用显卡分开处理",
         "十开头、口语与多个金额不会混淆总预算和变化额",
         "万元游戏清单升级处理器，保持其他配件，主指标严格提升",
@@ -149,7 +157,7 @@
     },
     {
       "suite": "service",
-      "passed": 35,
+      "passed": 37,
       "checks": [
         "test_agent_schema",
         "test_auto_setting_and_failure_survive_relaunch",
@@ -161,6 +169,7 @@
         "test_cloud_config_and_limits",
         "test_container_api",
         "test_detail_day_identity_and_amount",
+        "test_detail_disagreement_never_overwrites_dated_prices",
         "test_docker_probe_checks_host_status_and_mode",
         "test_ephemeral_ports_are_independent",
         "test_exclusive_listener_and_fallback",
@@ -182,6 +191,7 @@
         "test_small_cpu_and_model_fences",
         "test_stale_or_invalid_port_record",
         "test_storage",
+        "test_sync_log_bounded_newest_first_and_persisted",
         "test_sync_once_and_stable_readers",
         "test_two_retail_observations",
         "test_validated_money_all_writes",
@@ -190,7 +200,7 @@
     },
     {
       "suite": "capture",
-      "passed": 8,
+      "passed": 9,
       "checks": [
         "test_changed_product_and_wrong_history_block_candidate",
         "test_failure_never_overwrites_source",
@@ -199,6 +209,7 @@
         "test_report_only_never_manufactures_history_or_overwrites",
         "test_safe_failures_and_retry_limits",
         "test_source_change_during_paging_keeps_snapshot_out",
+        "test_supplement_never_overwrites_a_conflicting_point",
         "test_two_catalogs_classify_missing_and_new_separately"
       ]
     },
@@ -215,7 +226,7 @@
     },
     {
       "suite": "browser",
-      "passed": 202,
+      "passed": 212,
       "checks": [
         "首页有真实行情入口",
         "行情卡片注明各自参照日",
@@ -225,12 +236,20 @@
         "390 行情明细无横向溢出",
         "768 行情明细无横向溢出",
         "1366 行情明细无横向溢出",
+        "只读简报带公开价和来源且无脚本",
+        "按降幅筛选且方向一致",
+        "选择处理器后只看处理器",
+        "异常波动单列复核",
+        "批次差异对账无个人数据",
+        "导航收拢到五组，保留独立路由",
         "新手可以进入引导",
         "生成后继续引导看清单",
+        "默认首页试配与清单合计相同",
         "窄屏画布默认允许纵向滚动",
         "手动切换到旋转",
         "丢失 WebGL 上下文显式降级",
         "最后一步核对报价",
+        "新手最后一步直达另存，不自动写入",
         "按待买件显示渠道合计",
         "处理器保留原条目和第二份标价",
         "逐项导出来源编号与未税说明",
@@ -393,8 +412,10 @@
         "原图表与外推七天",
         "模拟二手选配",
         "模拟窄屏不溢出",
+        "缺少库存与凭据不会显示最低价",
         "模拟不写回渠道价",
         "清单报价回填后重算总价",
+        "重开报价后仍不把缺资料价列为最低",
         "三条个人报价随清单持久化",
         "模拟转实价重新求解",
         "顾问多轮澄清与工具记录",
@@ -424,9 +445,9 @@
   ],
   "accessibility": {
     "engine": "axe-core 4.14.1",
-    "states": 68,
+    "states": 70,
     "violations": 0,
-    "incomplete": 18,
+    "incomplete": 22,
     "countedInTotal": false
   }
 }

@@ -4,6 +4,7 @@
 
 | 图 | 来源页面 |
 |---|---|
+| [离线简报](public-market.png) | 独立打开 HTML 文件，十类记录与同日比较 |
 | [夜间首页](night.png)、[三维主机](hero-3d.png) | 夜间模式与首页按需加载的三维模型 |
 | [批次对照](movement.png)、[窄屏行情](mobile-movement.png) | 只对照两个实际有价批次，另列新编号与移出 |
 | [核价模板](retail.png)、[更新设置](daily-settings.png) | 个人报价录入与本机更新控制 |

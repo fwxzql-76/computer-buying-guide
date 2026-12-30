@@ -163,6 +163,6 @@ Windows 宿主验证了启动脚本、浏览器、服务接口与隔离测试。
 
 也实测了独立模拟站。用 `docker compose --profile sim-only up -d --build --wait frontend backend` 在同一临时 Linux 环境启动后，8080 端口的 Caddy 首页能打开，反向代理的 `/api/health` 明确标示 demo，`/api/market` 返回 37 件模拟商品。两套服务都只对本机开放。首次独立站构建遇到 esbuild 安装脚本在 overlayfs 上覆盖可执行文件时返回 ETXTBSY。两个前端的构建阶段均已改为按锁文件安装、禁用安装期脚本，再单独执行一次真实的代码转换和编译。未使用外部零售价格服务。
 
-如需检查页面无障碍问题，在根目录执行 `python scripts/verify.py --standalone --browser --accessibility`。在新的临时配置中，对 18 页和 16 个展开状态分别检查桌面浅色与窄屏深色。静态比较、CSP、键盘行为和人工检查仍需分别评估。通过自动规则不等于获得无障碍认证。
+如需检查页面无障碍问题，在根目录执行 `python scripts/verify.py --standalone --browser --accessibility`。在新的临时配置中，对 18 页和 17 个展开状态分别检查桌面浅色与窄屏深色。静态比较、CSP、键盘行为和人工检查仍需分别评估。通过自动规则不等于获得无障碍认证。
 
 [仓库工作流](../.github/workflows/verify.yml)在推送到 main、向 main 发起合并请求或手动触发时执行。检查快照、两套构建、Python 和 Node 测试、浏览器操作、无障碍及 Docker。CI 关闭自动同步，使用随包数据和独立测试目录，不会公开用户数据，也不会自动发布新价格。检查某次提交时请点开对应的 [Actions 运行记录](https://github.com/fwxzql-76/computer-buying-guide/actions/workflows/verify.yml)。

@@ -31,6 +31,7 @@
 - [本机端口隔离与重复启动](https://github.com/fwxzql-76/computer-buying-guide/commit/a85aa6997986784da999c197bfb32fc67ad6bc2b)由 xiaoai 提交。先启动一份程序，再从另一目录启动并重复双击，核对网址及关闭行为。
 - [每日核价与三维交互](https://github.com/fwxzql-76/computer-buying-guide/commit/5a79f9dd833ed9fa398abb6a74292742ae70ad42)由 xiaoai 提交。复查目录变动、核价模板、失败重试和窄屏三维操作。
 - [持续集成](https://github.com/fwxzql-76/computer-buying-guide/commit/485c9186aadfdc49044eae02e15f7d5bb099b48e)由 xiaoai 提交。实际运行结果以每次提交对应的 Actions 页面为准。
+- [逐项复验、价格依据和工作台](https://github.com/fwxzql-76/computer-buying-guide/commit/a7297e2231a0e6fce5918bb17cae26ce8fd6e730)由 xiaoai 提交。新增同条件比价、跳价分档、核价记录、离线简报、五组导航、低帧率降档与对应回归。查看[评委和使用者验收矩阵](REVIEW_MATRIX.md)。
 
 这些标识只来自仓库，不能代替组长、真实姓名、现场演示或未提交工作量的确认。预览包保留待定组号与组名，验收后可由团队按实际情况补齐。
 

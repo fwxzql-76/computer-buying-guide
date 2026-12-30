@@ -1,4 +1,8 @@
 /* Product photo and its live estimate share the same footprint as the 3D preview. */
+.estimateInfo small .estimateRam {
+  font-size: inherit;
+  color: inherit;
+}
 .hero .photo {
   --edge: max(5.5vw, 30px);
 }
@@ -366,11 +370,18 @@
     overflow-wrap: anywhere;
     line-height: 1.35;
   }
-  .estimateInfo strong::after {
-    content: ' 试算';
+  .estimateInfo .estimateBasis {
+    display: block;
     font-size: 11px;
-    letter-spacing: 0;
-    font-weight: 400;
+    order: 0;
+  }
+  .estimateInfo {
+    display: flex;
+    gap: 1px 7px;
+    align-items: baseline;
+  }
+  .estimateInfo small {
+    text-wrap: balance;
   }
   .estimateInfo strong {
     font-size: 18px;
@@ -378,12 +389,12 @@
   }
   .estimateInfo small {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
   }
   .estimate button,
   .photoMode button {
-    min-height: 38px;
-    padding: 6px 12px;
+    min-height: 44px;
+    padding: 6px 10px;
     font-size: 12px;
     gap: 4px;
   }
@@ -503,7 +514,12 @@
   .estimateInfo small {
     display: block;
     white-space: normal;
+    text-wrap: balance;
     overflow-wrap: anywhere;
+  }
+  .estimateInfo .estimateBasis {
+    display: block;
+    font-size: 11px;
   }
   .estimateInfo span {
     display: none;
