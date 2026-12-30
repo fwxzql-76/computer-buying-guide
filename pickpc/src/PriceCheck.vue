@@ -89,6 +89,10 @@ function downloadSource() {
   };
   download(JSON.stringify(raw, null, 2), '装机雷达-公开报价-' + d.date + '.json', 'application/json');
 }
+const depth = computed(() => {
+  const regular = catalog.value.filter((x) => x.verified && x.auto !== false && !x.used && x.channel > 0);
+  return { all: regular.length, deep: regular.filter((x) => data.value.history[x.id]?.length >= 14).length };
+});
 const archiveCount = computed(() =>
   Object.fromEntries(
     cats.map((c) => [
@@ -321,6 +325,19 @@ const archiveCount = computed(() =>
         </div>
         <button class="outline" @click="downloadSource"><Download />导出公开数据</button>
       </div>
+      <div class="healthPanel">
+        <div>
+          <strong>{{ depth.deep }} / {{ depth.all }}</strong
+          ><span>自动候选有至少 14 个实际报价日</span>
+        </div>
+        <div v-if="checks.archive">
+          <strong>{{ checks.archive.points.toLocaleString() }}</strong
+          ><span>随包历史观测点</span>
+        </div>
+        <div v-if="checks.spotCheck">
+          <strong>{{ checks.spotCheck.count }} 款</strong><span>本批目录与同源详情抽查</span>
+        </div>
+      </div>
       <details class="compareAudit" v-if="movement.compared">
         <summary>
           涨跌按哪一天算？<span
@@ -361,6 +378,10 @@ const archiveCount = computed(() =>
         <span>{{ r.unavailable }}</span><span>{{ archiveCount[k] }} 款</span>
       </button>
       <div class="auditNote">
+        <p v-if="checks.spotCheck">
+          <b>本批抽查 {{ checks.spotCheck.count }} 款</b> ·
+          {{ checks.spotCheck.overlap }} 个重叠日期价格一致。抽查对照同源详情，不能证明实际成交。
+        </p>
         <p v-if="checks.checkedAt">
           目录核对于
           {{

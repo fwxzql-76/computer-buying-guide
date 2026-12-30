@@ -1,4 +1,5 @@
 <script setup>
+import { priceContext } from './market.js';
 import { referenceRows } from './evidence.js';
 import ReferenceQuote from './ReferenceQuote.vue';
 import crosscheck from '../data/crosscheck.json';
@@ -62,6 +63,9 @@ import {
   cost,
   benefit,
 } from './engine';
+const context = computed(() =>
+  x.value?.jump ? priceContext(x.value, catalog.value, x.value.dated?.day) : null
+);
 const titles = {
   save: '保存新版本',
   export: '导出清单',
@@ -557,8 +561,16 @@ function apply(m) {
               ? '原文有拆封或二手提示，请先确认成色、来源和保修。'
               : x.bulk
                 ? '工包与零售盒装的售后可能不同，请向商家核对。'
-                : '当前价与原页或历史参照相差至少 30%，请先核实。'
+                : x.review === 'extreme'
+                  ? '极端变价，涨幅至少 50% 或跌幅至少 40%。已隔离，请先核对型号和单价。'
+                  : '大幅波动，变动达到 30%。已暂停自动选配，建议查看原页。'
           }}
+        </p>
+        <p class="guide" v-if="context">
+          同一对报价日，另有 {{ context.count }} 款同类非工包且非二手型号可比，{{
+            context.up
+          }}
+          款上涨，涨跌幅中位数 {{ context.median }}%。同类变化不能证明这条价格准确。
         </p>
         <div class="row">
           <button
@@ -627,8 +639,15 @@ function apply(m) {
         <p v-if="x.priceHold" class="warning" role="status">已暂停趋势分析。{{ x.priceHold }}</p>
         <Chart v-else :points="points" :other="secondary ? limited(secondary) : []" />
         <div class="row">
-          <small>{{ points.length }} 日有记录，虚线跨过无报价日。未税渠道价，不含个人输入。</small
-          ><button class="text push" @click="fillHistory(x.id)" :disabled="s.seriesBusy || !!x.priceHold">
+          <small
+            >{{ points.length }} 日有记录{{
+              points.length < 14 ? '，不足两周，谨慎判断走势' : ''
+            }}。虚线跨过无报价日。未税渠道价，不含个人输入。</small
+          ><button
+            class="text push"
+            @click="fillHistory(x.id)"
+            :disabled="s.seriesBusy || !!x.priceHold || data.sync?.offline"
+          >
             {{ s.seriesBusy ? '读取中…' : '联网补取记录' }}
           </button>
         </div>
@@ -636,7 +655,7 @@ function apply(m) {
           <option value="">叠加另一款的走势（橙线）</option>
           <option v-for="a in same" :value="a.id">{{ a.name }}</option>
         </select>
-        <div class="guide" v-if="prices && points.length >= 2">
+        <div class="guide" v-if="prices && !x.jump && points.length >= 2">
           <b>{{ prices.advice }}</b>　低点 {{ money(prices.low) }} · 中位 {{ money(prices.mid) }} · 高点
           {{ money(prices.high) }}。{{ prices.percentile }}% 的观测日低于最新记录。
           <p v-if="fc">

@@ -7,7 +7,9 @@ export const feed = ref({}),
   now = ref(Date.now())
 const localError = ref('')
 export const busy = computed(() => feed.value.state === 'busy')
-export const pulse = computed(() => freshness(data.value, feed.value, now.value))
+export const pulse = computed(() =>
+  localError.value ? ['error', '连接中断'] : freshness(data.value, feed.value, now.value)
+)
 export function clockLabel(t) {
   return t?.replace('T', ' ').slice(5, 16) || '未记录'
 }

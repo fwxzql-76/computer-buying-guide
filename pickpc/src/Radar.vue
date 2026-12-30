@@ -121,7 +121,9 @@ const stats = computed(() => trend(series.value));
 const test = computed(() => (s.sandbox ? null : evaluateForecast(series.value)));
 const lastTrade = computed(() => series.value.at(-1)?.[0]);
 const coverage = computed(() => {
-  const a = Object.values(history).filter((x) => x.length > 1);
+  const a = Object.entries(history)
+    .filter(([id, series]) => series.length > 1 && !byId.value[id]?.jump && !byId.value[id]?.priceHold)
+    .map(([, series]) => series);
   const fits = a.map((x) => evaluateForecast(x)).filter(Boolean);
   return { seen: a.length, fits: fits.length, qualified: fits.filter((x) => x.ok).length };
 });
@@ -298,10 +300,11 @@ onMounted(() => {
           </div>
           <div class="blank" v-else>可用记录不足两条。</div>
           <p v-if="!s.sandbox" class="fine">
-            {{ series.length }} 个实际报价日 · 历史虚线跨过缺价日，只能选中有记录的日期。<button
+            {{ series.length }} 个实际报价日{{ series.length < 14 ? '，样本不足 14 日' : '' }} ·
+            历史虚线跨过缺价日，只能选中有记录的日期。<button
               class="text"
               @click="fillHistory(active.id)"
-              :disabled="s.seriesBusy || !!active.priceHold"
+              :disabled="s.seriesBusy || !!active.priceHold || data.sync?.offline"
             >
               联网补取
             </button>
@@ -311,7 +314,10 @@ onMounted(() => {
             {{ forecast ? ' · 虚线用近 14 天的斜率外推，未经回测。' : '' }}
           </p>
           <template v-if="!s.sandbox">
-            <details class="priceEvidence">
+            <p v-if="active.jump" class="warning">
+              该型号大幅变价，保留历史记录，暂停价格建议和预测。请先核对型号、库存和包装。
+            </p>
+            <details class="priceEvidence" v-else>
               <summary>
                 <span>{{ stats?.advice || '需补充记录' }}</span><small>{{
                   test?.ok ? '查看 7 天参考区间' : '不满足预测条件'
@@ -338,7 +344,7 @@ onMounted(() => {
                 }}
               </p>
               <p class="fine">
-                全部历史中，{{ coverage.seen }} 款有至少两个报价日，{{ coverage.fits }} 款可回测，{{
+                排除待核价后，{{ coverage.seen }} 款有至少两个报价日，{{ coverage.fits }} 款可回测，{{
                   coverage.qualified
                 }}
                 款通过区间展示条件。

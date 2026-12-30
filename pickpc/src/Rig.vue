@@ -45,7 +45,37 @@ let renderer,
   last = 0,
   active = true,
   startPos;
-const stationary = () => desk.reduced || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const motion = matchMedia('(prefers-reduced-motion:reduce)');
+const stationary = () => desk.reduced || motion.matches;
+let sluggish = 0,
+  previousFrame = 0,
+  economy = false;
+function reduced() {
+  return Math.min(devicePixelRatio, economy ? 1 : 1.5);
+}
+function switchMotion() {
+  if (!active) return;
+  if (stationary()) {
+    for (const { dots } of signals) {
+      group.remove(dots);
+      release(dots);
+    }
+    signals = [];
+  }
+  for (const v of wind) v.dot.visible = !stationary() && !economy;
+  dirty = 2;
+}
+function trackFrame(t) {
+  const gap = t - previousFrame;
+  previousFrame = t;
+  if (economy || stationary()) return;
+  sluggish = gap > (coarse.matches ? 45 : 25) && gap < 1000 ? sluggish + 1 : 0;
+  if (sluggish >= 30) {
+    economy = true;
+    renderer.setPixelRatio(reduced());
+    switchMotion();
+  }
+}
 const rotate = ref(false);
 let lamps = [],
   wind = [],
@@ -81,7 +111,7 @@ function fallback(e) {
   emit('fallback');
 }
 function pulse(name) {
-  if (stationary() || !group || p.compact) return;
+  if (stationary() || economy || !group || p.compact) return;
   const component = objects.find((v) => v.name === name);
   if (!component) return;
   group.updateMatrixWorld(true);
@@ -447,7 +477,7 @@ function build() {
         c.renderOrder = 8;
       });
       tower.add(arrow);
-      if (!stationary()) {
+      if (!stationary() && !economy) {
         const material = new T.MeshBasicMaterial({ color, transparent: true, depthTest: false });
         const geometry = new T.SphereGeometry(0.035, 6, 5);
         for (let i = 0; i < 5; i++) {
@@ -484,7 +514,7 @@ function home() {
 }
 function applySize() {
   if (!root.value) return;
-  const { clientWidth: w, clientHeight: h } = root.value;
+  const { clientWidth: w, clientHeight: h } = renderer.domElement;
   if (w < 1 || h < 1) return;
   renderer.setSize(w, h, false);
   const z = Math.max(3.18, (3.23 * h) / w);
@@ -512,7 +542,8 @@ function pick(e) {
 function draw(t) {
   if (!active || !inView || document.hidden) return;
   raf = requestAnimationFrame(draw);
-  if (t - last < (coarse.matches ? 32 : 15)) return;
+  trackFrame(t);
+  if (t - last < (coarse.matches ? 31 : 15)) return;
   const delta = Math.min(0.06, (t - last) / 1000);
   last = t;
   const change = Number(spread.value) - dist;
@@ -521,7 +552,7 @@ function draw(t) {
     dirty = 1;
   }
   if (!stationary()) {
-    moveDots(t);
+    if (!economy) moveDots(t);
     for (const x of rotors) x.rotation.z += delta * 1.25;
     dirty = 1;
   }
@@ -541,6 +572,7 @@ function draw(t) {
 }
 function resume() {
   cancelAnimationFrame(raf);
+  previousFrame = sluggish = 0;
   if (active && inView && !document.hidden) raf = requestAnimationFrame(draw);
 }
 onMounted(() => {
@@ -550,7 +582,8 @@ onMounted(() => {
     renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     if (!renderer.getContext() || renderer.getContext().isContextLost()) return fallback();
     renderer.domElement.addEventListener('webglcontextlost', fallback);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+    renderer.setPixelRatio(reduced());
+    motion.addEventListener('change', switchMotion);
     root.value.appendChild(renderer.domElement);
     renderer.domElement.addEventListener('pointerdown', (e) => {
       startPos = { x: e.clientX, y: e.clientY };
@@ -608,6 +641,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(raf);
   resize?.disconnect();
   visibleObserver?.disconnect();
+  motion.removeEventListener('change', switchMotion);
   coarse.removeEventListener('change', gestures);
   document.removeEventListener('visibilitychange', resume);
   renderer?.domElement?.removeEventListener('webglcontextlost', fallback);

@@ -444,6 +444,25 @@ class Tests(unittest.TestCase):
         self.assertEqual(server.sync["state"], "error")
         self.assertEqual(key, server.catalog["items"][0]["id"])
 
+    def test_detail_disagreement_never_overwrites_dated_prices(self):
+        key = next(k for k, series in server.history.items() if len(series) > 2 and server.ids[k]["price"])
+        old = server.history[key].copy()
+        first = min(old)
+        with patch("sources.history", return_value=[(first, old[first] + 1)]):
+            with self.assertRaisesRegex(ValueError, "同日报价不一致"):
+                server.detail(key)
+        self.assertEqual(server.history[key], old)
+        with server.db() as conn:
+            self.assertEqual(conn.execute("select count(*) from looked where id=?", (key,)).fetchone()[0], 0)
+
+    def test_sync_log_bounded_newest_first_and_persisted(self):
+        for i in range(33):
+            server.finish_sync(count=i)
+        server.initialize()
+        events = server.audit_trail()["events"]
+        self.assertEqual([e["count"] for e in events], list(range(32, 2, -1)))
+        self.assertFalse({"desk", "offers", "custom", "token", "link"}.intersection(events[0]))
+
     def test_history_cache(self):
         key = server.catalog["items"][0]["id"]
         with patch("sources.history", return_value=[["2026-06-01", 230]]) as probe:

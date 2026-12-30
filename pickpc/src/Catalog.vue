@@ -73,6 +73,7 @@ const list = computed(() =>
         (!type.value || x.brand === type.value) &&
         matchQuery(x, s.search) &&
         (!market ||
+          range === 'review' ||
           (!x.custom && x.channel > 0 && !x.ask && !x.priceHold && !x.used && !x.bulk && !x.jump)) &&
         (!market ||
           !mstat.value ||
@@ -450,6 +451,8 @@ const family = computed(() =>
         <select v-model="range" aria-label="变动时间">
           <option value="">不限变动时间</option>
           <option value="batch">本批涨跌</option>
+          <option value="review">价格待复核</option>
+          <option value="short">不足 14 个报价日</option>
           <option value="week">近 7 天有变动</option>
         </select>
         <select v-if="market" v-model="mstat" aria-label="筛选价格变化">
@@ -523,6 +526,7 @@ const family = computed(() =>
             class="text"
             @click="
               categoryChange(s.cat);
+              range = '';
               only = false;
               avail = false;
             "

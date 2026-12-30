@@ -277,7 +277,10 @@ function route() {
   s.showAI = false
   window.scrollTo(0, 0)
 }
-window.addEventListener('hashchange', route)
+window.addEventListener('hashchange', () => {
+  // go() already applied this hash synchronously. Don't close a dialog it just opened.
+  if (location.hash.slice(1) !== s.page) route()
+})
 export function openBudget(change = 2000) {
   s.simTab = '预算变化'
   s.sim = Math.min(100000 - o.budget, Math.max(budgetFloor.value - o.budget, change))

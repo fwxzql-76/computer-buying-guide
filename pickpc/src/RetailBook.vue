@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { byId, catalog, desk, today, go, s } from './state';
 import { money, names } from './engine';
-import { latestOffers, offerState, eligible } from './offers';
+import { latestOffers, offerState, offerGaps } from './offers';
 import StoreBook from './StoreBook.vue';
 
 const search = ref(''),
@@ -15,14 +15,8 @@ const all = computed(() =>
         item,
         id,
         row,
-        ok:
-          !!item &&
-          eligible(row, today.value) &&
-          row.stock === '有货' &&
-          !!row.shop &&
-          !!row.region &&
-          !!row.until &&
-          row.pack !== '未说明',
+        gaps: offerGaps(row, today.value),
+        ok: !!item && !offerGaps(row, today.value).length,
       }));
     })
     .sort((a, b) => String(b.row.at).localeCompare(String(a.row.at)))
@@ -48,7 +42,7 @@ function select(item) {
     <h2>我的到手价</h2>
     <p>
       只汇总你导入或记录的门店报价。不同地区、包装和优惠条件分开看。已有
-      {{ count }} 款有店名、地区、明确包装、库存和有效期的全新报价。
+      {{ count }} 款全新报价资料齐全。缺少费用、来源或购买条件时会标明原因。
     </p>
     <StoreBook pilot expandable />
     <div class="row">
@@ -63,10 +57,9 @@ function select(item) {
       尚无门店报价。去行情雷达记录一件，或下载上面的询价表。这里不会用渠道价补空。
     </p>
     <p v-else-if="!shown.length">当前筛选没有匹配记录。</p>
-    <article v-for="{ row, item, id, ok } in shown" :key="row.key">
+    <article v-for="{ row, item, id, ok, gaps } in shown" :key="row.key">
       <div class="row">
-        <b>{{ item?.name || id }}</b
-        ><strong class="push">{{ money(row.price) }}</strong>
+        <b>{{ item?.name || id }}</b><strong class="push">{{ money(row.price) }}</strong>
       </div>
       <p>
         {{ row.date }}　{{ row.channel }} · {{ row.shop || '店名待补' }} · {{ row.region || '地区待补' }} ·
@@ -85,9 +78,10 @@ function select(item) {
             : ok
               ? '有效至 ' + row.until
               : offerState(row, today) === '可试算'
-                ? '条件待核对'
+                ? '待核对 ' + gaps.join('、')
                 : offerState(row, today)
         }}</b>
+        <small v-if="row.proof">凭据 {{ row.proof }}</small>
         <a v-if="row.link && /^https:\/\//i.test(row.link)" rel="noreferrer" target="_blank" :href="row.link"
           >商品原页 ↗</a
         >

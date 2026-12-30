@@ -1,5 +1,5 @@
 <script setup>
-import { defineAsyncComponent, nextTick, onBeforeUnmount } from 'vue';
+import { defineAsyncComponent, nextTick } from 'vue';
 import MarketBrief from './MarketBrief.vue';
 import StarField from './StarField.vue';
 import { percent } from './input.js';
@@ -34,6 +34,11 @@ const expanded = ref(false);
 function noWebGL() {
   live.value = false;
   note('当前环境无法显示 3D，已恢复主机示意图。');
+}
+function openModel() {
+  s.mobileTarget = 'preview';
+  start();
+  if (s.page !== 'build') s.mobileTarget = '';
 }
 function generate() {
   if (
@@ -107,18 +112,11 @@ const tools = [
   { icon: 'Activity', page: 'radar', title: '查价格走势', desc: '看历史，记录实际到手价' },
   { icon: 'Scale', page: 'sim', title: '加预算值吗？', desc: '比较差价和换件收益' },
 ];
-const layouts = ['wood', 'grey', 'midnight'];
-const paint = ref(0),
-  tooltip = ref(0);
-const shifting = ref(false);
-let stop;
+const tooltip = ref(0);
 watch(
   () => [o.use, o.budget, o.monitor],
   () => {
-    shifting.value = true;
     tooltip.value = 0;
-    clearTimeout(stop);
-    stop = setTimeout(() => (shifting.value = false), 3150);
   }
 );
 const hotspots = [
@@ -126,13 +124,12 @@ const hotspots = [
   ['cpu', 41, 34],
   ['ram', 52, 35],
 ];
-onBeforeUnmount(() => clearTimeout(stop));
 </script>
 <template>
   <div :class="['home', 'v' + s.variant]">
     <div class="hero">
       <div class="max wrap">
-        <div class="photo" :class="layouts[paint]">
+        <div class="photo wood">
           <img class="casepic" src="/studio.png" alt="暖银色木饰主机外观示意" v-show="!live || !preview" />
           <RigPreview
             v-if="live && preview"
@@ -160,23 +157,24 @@ onBeforeUnmount(() => clearTimeout(stop));
                 >{{ preview[k].code || preview[k].short }} · {{ money(preview[k].price) }} <ArrowUpRight
               /></span></button
           ></template>
-          <div v-if="shifting" class="livecap">
-            <template v-if="result"
-              ><span>{{ preview.cpu.code }}　/　{{ preview.gpu?.code || '使用核显' }}</span
-              ><b>{{ money(result.cost) }}</b
-              ><small>未税渠道试算，个人报价优先</small></template
-            ><template v-else>当前条件没有可行组合</template>
-          </div>
-          <div class="caption">
-            <button v-if="preview" class="switchPreview" :aria-pressed="live" @click="live = !live">
-              {{ live ? '返回示意图' : '试转主机' }}</button><button
-              @click="
-                s.mobileTarget = 'preview';
-                go('build');
-              "
-            >
-              <Box />查看 3D 装机
+          <div class="photoMode" v-if="preview">
+            <button class="switchPreview" :aria-pressed="live" @click="live = !live">
+              <Box />{{ live ? '返回示意图' : '试转主机' }}
             </button>
+          </div>
+          <div class="estimate">
+            <div class="estimateInfo" v-if="result">
+              <span>按表单试配 · 渠道未税，个人价优先</span>
+              <strong :key="result.cost">{{ money(result.cost) }}</strong>
+              <small
+                >{{ preview.cpu.code }} · {{ preview.gpu?.code || '核显' }} ·
+                {{ preview.ram.capacity }} GB</small
+              >
+            </div>
+            <div v-else class="estimateInfo">
+              <strong>预算内暂无组合</strong><small>试着放宽要求或调整预算</small>
+            </div>
+            <button @click="openModel"><Box />查看 3D 装机</button>
           </div>
         </div>
         <div class="intro">
@@ -245,10 +243,9 @@ onBeforeUnmount(() => clearTimeout(stop));
           <div class="firstSteps" v-if="!desk.expert && !desk.builds.length && !s.guide">
             <button class="text" @click="begin">第一次装机？跟着做三步 <ArrowRight /></button>
           </div>
-          <p v-if="desk.expert && result" class="expertPeek">
-            {{ preview.cpu.code }} · {{ preview.gpu?.code || '核显' }} · {{ preview.ram.capacity }} GB　参考
-            {{ money(result.cost) }}，渠道未税，个人价优先
-          </p>
+          <button v-if="desk.builds.length" class="continueLine text" @click="go('saved')">
+            <Bookmark />继续上次的清单 · {{ desk.builds[0].title }}
+          </button>
         </div>
       </div>
     </div>

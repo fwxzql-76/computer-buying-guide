@@ -22,6 +22,8 @@ export function stableLabel(x, series) {
 }
 export function moved(x, history, doc, range) {
   if (!range) return true
+  if (range === 'short') return x.channel > 0 && (history[x.id]?.length || 0) < 14
+  if (range === 'review') return !!(x.jump || x.priceHold)
   if (x.custom || !x.dated || !x.channel) return false
   if (range === 'batch') return !!x.dated.delta && x.dated.day === doc.audit?.movement?.previous
   const start = Date.parse(doc.date) - 6 * 86400000
@@ -44,4 +46,56 @@ export function movers(items, previous) {
         x.dated.day === previous
     )
     .sort((a, b) => Math.abs(b.dated.delta) - Math.abs(a.dated.delta) || a.id.localeCompare(b.id))
+}
+
+// Price comparisons always use the published dates. User overrides must stay out.
+export function batchRows(doc) {
+  const m = doc.audit?.movement
+  if (!m || m.date !== doc.date) return []
+  const added = new Set(m.added)
+  const current = doc.items.map((row) => {
+    const series = doc.history[row.id] || []
+    const old = series.find((point) => point[0] === m.previous)?.[1]
+    const price = row.ask ? null : row.price
+    const previous = added.has(row.id) ? null : old || null
+    const delta = previous && price ? (Math.round(price * 100) - Math.round(previous * 100)) / 100 : null
+    const state = added.has(row.id)
+      ? 'added'
+      : delta === null
+        ? 'unavailable'
+        : delta > 0
+          ? 'up'
+          : delta < 0
+            ? 'down'
+            : 'flat'
+    return { id: row.id, name: row.name, cat: row.cat, previous, price, delta, state }
+  })
+  return [
+    ...current,
+    ...m.removed.map((id) => ({
+      id,
+      cat: id.split('-')[0],
+      state: 'removed',
+      name: id,
+      previous: null,
+      price: null,
+      delta: null,
+    })),
+  ]
+}
+export function priceContext(x, items, day) {
+  if (!x?.dated) return null
+  const peers = items
+    .filter(
+      (p) => p.cat === x.cat && p.id !== x.id && p.dated?.day === day && p.channel > 0 && !p.used && !p.bulk
+    )
+    .map((p) => (100 * p.dated.delta) / p.dated.price)
+    .sort((a, b) => a - b)
+  const n = peers.length
+  if (!n) return null
+  return {
+    count: n,
+    median: ((peers[Math.floor((n - 1) / 2)] + peers[Math.floor(n / 2)]) / 2).toFixed(1),
+    up: peers.filter((v) => v > 0).length,
+  }
 }

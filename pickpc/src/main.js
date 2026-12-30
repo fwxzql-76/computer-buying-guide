@@ -3,6 +3,7 @@ import App from './App.vue'
 import './base.css'
 import './experience.css'
 import './observatory.css'
+import './desk.css'
 import Part from './Part.vue'
 import Chart from './Chart.vue'
 import {

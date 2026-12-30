@@ -15,13 +15,11 @@ import Drawers from './Drawers.vue';
 import Saved from './Saved.vue';
 import Learn from './Learn.vue';
 const nav = computed(() => [
-  ['home', '首页'],
-  ['auto', '智能装机'],
-  ['build', '自由装机'],
+  ['build', '装机工作台'],
   ['check', '配置体检'],
-  ['parts', '硬件库'],
   ['radar', '行情雷达'],
   ['sim', '决策模拟'],
+  ['parts', '硬件库'],
 ]);
 const tasks = {
   home: '输入预算和用途',
@@ -33,12 +31,20 @@ const tasks = {
   sim: '看看加钱或等待是否值得',
 };
 const active = computed(() =>
-  ['rank', 'brands', 'lab', 'extra'].includes(s.page)
-    ? 'parts'
-    : ['market', 'prices'].includes(s.page)
-      ? 'radar'
-      : s.page
+  ['auto', 'upgrade'].includes(s.page)
+    ? 'build'
+    : ['rank', 'brands', 'lab', 'extra'].includes(s.page)
+      ? 'parts'
+      : ['market', 'prices'].includes(s.page)
+        ? 'radar'
+        : s.page
 );
+const step = computed(() => (s.page === 'home' ? 0 : s.page === 'prices' ? 2 : 1));
+function finishGuide() {
+  s.guide = false;
+  go('build');
+  if (s.page === 'build' && !s.panel) s.panel = 'save';
+}
 const panelPages = {
   prices: defineAsyncComponent(() => import('./PriceCheck.vue')),
   device: defineAsyncComponent(() => import('./Device.vue')),
@@ -168,18 +174,20 @@ onMounted(() => {
       </button>
     </div>
     <div class="max tourSteps" v-if="s.guide && ['home', 'build', 'auto', 'prices'].includes(s.page)">
-      <strong v-if="s.page === 'home'">1 / 3　选用途和预算，点「生成配置」</strong>
-      <template v-else-if="s.page === 'prices'"
-        ><strong>3 / 3　展开配件核实原价与日期</strong
-        ><button
-          class="text"
-          @click="
-            s.guide = false;
-            go('build');
-          "
+      <ol aria-label="装机引导进度">
+        <li
+          v-for="(title, i) of ['填需求', '看清单', '核价格']"
+          :aria-current="step === i ? 'step' : undefined"
+          :class="{ done: step > i }"
         >
-          完成，回去保存清单
-        </button></template
+          <b>{{ step > i ? '✓' : i + 1 }}</b
+          >{{ title }}
+        </li>
+      </ol>
+      <strong v-if="step === 0">1 / 3　选用途和预算，点「生成配置」</strong>
+      <template v-else-if="step === 2"
+        ><strong>3 / 3　展开配件核实原价与日期</strong
+        ><button class="text" @click="finishGuide">完成并保存配置</button></template
       >
       <template v-else
         ><strong>2 / 3　看清单和机箱余量</strong

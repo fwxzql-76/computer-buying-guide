@@ -1,0 +1,582 @@
+/* Product photo and its live estimate share the same footprint as the 3D preview. */
+.hero .photo {
+  --edge: max(5.5vw, 30px);
+}
+.photoMode,
+.estimate {
+  position: absolute;
+  z-index: 4;
+  right: var(--edge);
+}
+.photoMode {
+  top: 24px;
+}
+.photoMode button,
+.estimate button {
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 30px;
+  white-space: nowrap;
+}
+.photoMode button {
+  color: #193f32;
+  background: #fffef7ec;
+  box-shadow: 0 3px 15px #17261616;
+  border: 1px solid #ffffffb0;
+}
+.dark .photoMode button {
+  background: #142b39e6;
+  color: #d0fff2;
+  border-color: #86dfc866;
+}
+.photoMode button:hover,
+.estimate button:hover {
+  background: #1d5747;
+  color: white;
+}
+.photoMode button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.photoMode svg,
+.estimate svg {
+  height: 18px;
+  width: 18px;
+}
+.estimate {
+  bottom: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 78%;
+  width: fit-content;
+  min-width: min(76%, 515px);
+  border: 1px solid #ffffffbb;
+  border-radius: 17px;
+  background: #fffef6e8;
+  color: #102d22;
+  padding: 15px 19px;
+  box-shadow: 0 10px 28px #1a251315;
+  backdrop-filter: blur(15px);
+}
+.dark .estimate {
+  background: #0d222fe8;
+  border-color: #5c8294a1;
+  color: #dcfff4;
+  box-shadow: 0 10px 35px #07111f38;
+}
+.estimate button {
+  background: #164e3c;
+  color: white;
+}
+.dark .estimate button {
+  background: #a2e5cf;
+  color: #142f27;
+}
+.dark .estimate button:hover {
+  background: white;
+}
+.estimateInfo {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  align-items: center;
+}
+.estimateInfo strong {
+  order: -1;
+  font-size: clamp(22px, 2vw, 31px);
+  letter-spacing: -0.045em;
+  font-weight: 740;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.estimateInfo span {
+  font-size: 12px;
+  color: #47574d;
+}
+.dark .estimateInfo span {
+  color: #b6cbd6;
+}
+.estimateInfo small {
+  flex: 1 1 100%;
+  font-weight: 550;
+  color: inherit;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.photo .rig.compact {
+  padding-bottom: 88px;
+}
+.photo .rig.compact .gestureToggle {
+  right: auto;
+  left: 22%;
+  top: 24px;
+}
+.continueLine {
+  max-width: 100%;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  min-height: 36px;
+  text-align: left;
+}
+.hero .intro h1 {
+  letter-spacing: -0.045em;
+}
+.hero .intro .wish {
+  box-shadow: 0 6px 20px #1c44240a;
+}
+.hero .intro .wish:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.hero .intro .wish .primary {
+  padding-inline: 22px;
+}
+.home .expandTools {
+  margin-block: 5px 0;
+}
+.home .lineTitle {
+  margin-top: 29px;
+}
+.workTitle,
+.workMode,
+.tourSteps ol,
+.tourSteps li {
+  display: flex;
+  align-items: center;
+}
+.workTitle {
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.workMode {
+  background: var(--paper);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.workMode button {
+  padding: 7px 14px;
+  min-height: 37px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.workMode button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 700;
+}
+.workMode button:hover {
+  color: var(--accent);
+}
+.tourSteps ol {
+  margin: 0;
+  padding: 0;
+  gap: 17px;
+}
+.tourSteps li {
+  font-size: 13px;
+  gap: 6px;
+  color: var(--mute);
+}
+.tourSteps li b {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 50%;
+  width: 24px;
+  text-align: center;
+  line-height: 22px;
+}
+.tourSteps .done,
+.tourSteps [aria-current] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.tourSteps [aria-current] b {
+  background: var(--pine);
+  color: white;
+}
+.tourSteps button {
+  min-height: 42px;
+}
+.marketBrief details {
+  scroll-margin-top: 90px;
+}
+.tape .full {
+  min-height: 44px;
+}
+.tape h3 {
+  margin: 0;
+}
+.tapeTabs {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+.tapeTabs button {
+  border-radius: 8px;
+  flex: auto;
+  background: var(--bg);
+  font-size: 14px;
+  padding: 5px 8px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+}
+.tapeTabs button[aria-pressed='true'],
+.tapeTabs button:hover,
+.categoryToggle[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+.tapeLine {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+}
+.tapeLine .briefItem {
+  border-top: 0;
+  min-height: 57px;
+  text-align: right;
+}
+.tapeLine .briefItem small {
+  font-size: 12px;
+  color: var(--mute);
+  display: block;
+  font-weight: 400;
+}
+.tapeLine .briefItem strong small {
+  text-decoration: line-through;
+}
+.tapeLine .briefItem b small {
+  color: inherit;
+}
+.tapeLine > span {
+  display: block;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.briefGrid table .categoryToggle {
+  min-height: 32px;
+  border-radius: 7px;
+  padding: 2px 7px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line);
+}
+.categoryToggle:hover {
+  text-decoration-color: var(--accent);
+}
+.briefGrid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.briefGrid th,
+.briefGrid td {
+  font-variant-numeric: tabular-nums;
+  padding-block: 6px;
+}
+.briefHead .feedDot {
+  background: var(--accent);
+}
+.briefBody > .row button {
+  min-height: 42px;
+}
+@keyframes priceChange {
+  from {
+    opacity: 0.38;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .estimate strong,
+  html:not(.still) .bill .costbar strong {
+    animation: priceChange 0.22s ease-out;
+  }
+}
+@media (min-width: 1190px) {
+  .page-build .work {
+    grid-template-columns: minmax(0, 1.62fr) minmax(466px, 1fr);
+  }
+}
+@media (max-width: 1120px) {
+  .estimate {
+    right: 17px;
+    gap: 10px;
+    padding: 13px;
+  }
+  .estimate button {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .estimateInfo span {
+    font-size: 11px;
+  }
+  .estimateInfo strong {
+    font-size: 21px;
+  }
+}
+@media (max-width: 990px) {
+  .briefGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 880px) {
+  .photoMode {
+    right: 4%;
+    top: 12px;
+  }
+  .estimate {
+    bottom: 10px;
+  }
+  .workTitle {
+    gap: 0;
+  }
+}
+@media (max-width: 720px) {
+  .estimate {
+    right: 4%;
+    max-width: 92%;
+    width: 92%;
+    padding: 8px 12px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+  .estimateInfo {
+    display: block;
+    overflow: hidden;
+  }
+  .estimateInfo span {
+    display: none;
+  }
+  .estimateInfo small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  .estimateInfo strong::after {
+    content: ' 试算';
+    font-size: 11px;
+    letter-spacing: 0;
+    font-weight: 400;
+  }
+  .estimateInfo strong {
+    font-size: 18px;
+    display: block;
+  }
+  .estimateInfo small {
+    display: block;
+    font-size: 11px;
+  }
+  .estimate button,
+  .photoMode button {
+    min-height: 38px;
+    padding: 6px 12px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .hero .photo {
+    height: clamp(265px, 76vw, 360px);
+  }
+  .photo .casepic {
+    height: calc(100% - 25px);
+    object-position: 50% 65%;
+  }
+  .photo .rig.compact {
+    padding: 16px 0 49px;
+  }
+  .hero .photo .rig.compact .gestureToggle {
+    left: 4%;
+    top: 12px;
+  }
+  .hero .intro .wish .primary {
+    padding-inline: 12px;
+  }
+  .tourSteps {
+    gap: 4px 12px;
+  }
+  .tourSteps ol {
+    width: 100%;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .tourSteps li {
+    font-size: 12px;
+  }
+  .tourSteps strong {
+    font-size: 13px;
+  }
+  .tapeTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tapeTabs button {
+    min-height: 42px;
+    font-size: 13px;
+  }
+  .briefGrid table .categoryToggle {
+    padding: 0 2px;
+    min-height: 38px;
+  }
+  .tapeLine .briefItem {
+    grid-template-columns: minmax(0, 1fr) auto 59px;
+  }
+  .tapeLine .briefItem span {
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .marketBrief .briefTail {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+  .marketBrief .briefTail small {
+    display: block;
+    font-size: 11px;
+  }
+  .marketBrief .briefTail svg {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .home .hero .intro .wish button {
+    padding-inline: 7px;
+  }
+  .tourSteps ol {
+    gap: 6px;
+  }
+  .estimate button svg {
+    display: none;
+  }
+  .briefGrid table {
+    font-size: 11px;
+  }
+}
+
+.syncLog {
+  padding: 12px 0;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.syncLog summary {
+  cursor: pointer;
+  min-height: 38px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.syncLog article {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 14px;
+}
+.syncLog article p {
+  margin: 4px 0;
+}
+.tape > .row > .text {
+  min-height: 40px;
+}
+@media (min-width: 721px) and (max-width: 1049px) {
+  .photoMode,
+  .estimate {
+    right: 9vw;
+  }
+  .estimate {
+    max-width: 68%;
+    min-width: 0;
+  }
+  .estimateInfo small {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .estimateInfo span {
+    display: none;
+  }
+  .estimateInfo strong {
+    font-size: 18px;
+  }
+  .estimate button {
+    font-size: 12px;
+    gap: 2px;
+    padding-inline: 8px;
+  }
+  .estimate button svg {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .tape > .row {
+    gap: 0 12px;
+  }
+  .tape > .row .text {
+    font-size: 13px;
+  }
+  .tape > .row h3 {
+    flex: 0 0 100%;
+  }
+  .tape > .row > .push {
+    margin: 0;
+  }
+}
+
+.healthPanel {
+  display: flex;
+  align-items: stretch;
+  gap: 18px 24px;
+  background: var(--tint);
+  border-radius: 14px;
+  padding: 18px 22px;
+  margin: 16px 0;
+}
+.healthPanel > div {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+.healthPanel strong {
+  font-size: 24px;
+  letter-spacing: -0.035em;
+  color: var(--accent);
+}
+.healthPanel span {
+  font-size: 13px;
+  color: var(--mute);
+}
+@media (max-width: 720px) {
+  .healthPanel {
+    display: grid;
+    padding: 14px;
+    gap: 10px;
+  }
+  .healthPanel > div {
+    grid-template-columns: 93px 1fr;
+    gap: 8px;
+  }
+  .healthPanel strong {
+    font-size: 18px;
+  }
+  .healthPanel span {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .home .intro .links button {
+    min-height: 40px;
+  }
+}

@@ -293,6 +293,11 @@ export function evaluate(plan, ctx) {
         record(tool, '缺少型号')
         continue
       }
+      if (x.jump || x.priceHold) {
+        lines.push(x.title + ' 的渠道价格待复核，暂不提供购买建议或预测。请核对商家原价和包装。')
+        record(tool, '价格待复核', [x.id])
+        continue
+      }
       const points = history[x.id] || [],
         stats = trend(points),
         check = forecast(points)

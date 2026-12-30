@@ -190,6 +190,16 @@ class CaptureTests(unittest.TestCase):
         with self.assertRaises(pq.FeedError):
             pq.batch_changes(prior, prior)
 
+    def test_supplement_never_overwrites_a_conflicting_point(self):
+        from spot_check import merge_observations
+
+        original = [["2026-01-02", 100]]
+        merged = merge_observations(original, [["2026-01-01", 95], ["2026-01-02", 100]])
+        self.assertEqual(merged, [("2026-01-01", 95), ("2026-01-02", 100)])
+        with self.assertRaises(pq.FeedError):
+            merge_observations(original, [["2026-01-02", 99]])
+        self.assertEqual(original, [["2026-01-02", 100]])
+
     def test_failure_never_overwrites_source(self):
         previous = read(self.data / "quotes.json")
         changed = json.loads(json.dumps(previous))

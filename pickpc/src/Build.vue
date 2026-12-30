@@ -264,7 +264,13 @@ const reasons = computed(() => {
   <div class="max page builder">
     <div class="row pagehead buildHead">
       <div>
-        <h1>{{ s.page === 'auto' ? '智能装机' : '装机工作台' }}</h1>
+        <div class="workTitle">
+          <h1>{{ s.page === 'auto' ? '智能装机' : '装机工作台' }}</h1>
+          <div v-if="!narrow" class="workMode" aria-label="工作台视图">
+            <button :aria-pressed="s.page === 'auto'" @click="go('auto')">按需求选</button
+            ><button :aria-pressed="s.page === 'build'" @click="go('build')">自由换件</button>
+          </div>
+        </div>
         <p>
           {{
             s.page === 'auto'
@@ -657,7 +663,7 @@ const reasons = computed(() => {
         <template v-if="s.edit || result">
           <div class="costbar">
             <div>
-              <span>采购参考合计</span><strong>{{ money(amount) }}</strong>
+              <span>采购参考合计</span><strong :key="amount">{{ money(amount) }}</strong>
             </div>
             <b :class="{ negative: amount > o.budget }"
               >{{ amount <= o.budget ? '剩余 ' : '超出 ' }}{{ money(Math.abs(o.budget - amount)) }}</b

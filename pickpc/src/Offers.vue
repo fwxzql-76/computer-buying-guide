@@ -25,6 +25,8 @@ import {
   newOffer,
   normalizeOffer,
   eligible,
+  offerGaps,
+  comparableOffers,
   latestOffers,
   offerState,
   settled,
@@ -36,7 +38,14 @@ const form = ref(newOffer()),
 const entries = computed(() => desk.stores[props.item.id] || []);
 const recent = computed(() => latestOffers(entries.value));
 const valid = computed(() => recent.value.filter((r) => eligible(r, today.value)));
-const best = computed(() => Math.min(...valid.value.map((r) => r.price)));
+const comparable = computed(() => comparableOffers(entries.value, today.value));
+function explanation(row) {
+  const gaps = offerGaps(row, today.value);
+  if (gaps.length) return '暂不排名，待核对' + gaps.join('、');
+  const group = comparable.value.get(row);
+  if (!group) return '只有一份同条件报价';
+  return group.delta === 0 ? '同条件最低 · ' + group.count + ' 家' : '比同条件最低高 ' + money(group.delta);
+}
 const value = computed(() => {
   try {
     return settled(form.value).price;
@@ -68,7 +77,7 @@ function usePrice(row) {
       (row.shop || '') +
       ' 的 ' +
       money(row.price) +
-      ' 全新到手价，并换为 ' +
+      (offerGaps(row, today.value).length ? ' 个人试算价（资料待核），并换为 ' : ' 全新到手价，并换为 ') +
       x.title +
       '？请确认优惠和库存。该价格将用于此型号的其他试算。'
   );
@@ -106,7 +115,7 @@ function exportLocal() {
       <button v-if="entries.length" @click="exportLocal" class="text push">导出记录</button>
     </div>
     <p class="fine gapTop">
-      支持同一天记录多家店。只比较相同包装、区域和优惠条件下的价格。这里的金额由你填写。
+      只填标价也能试算。要比较最低价，请补全费用、地区、保修和来源。只比较同型号、同包装、同地区、同保修和同优惠条件的全新有货记录。
     </p>
     <div class="shopLinks">
       <span>按当前型号查价</span>
@@ -173,10 +182,16 @@ function exportLocal() {
             >保修方式<input maxlength="70" v-model="form.warranty" placeholder="保修年限、送修方式"
           /></label>
           <label
+            >凭据编号<input
+              maxlength="70"
+              v-model="form.proof"
+              placeholder="如报价单编号，不填私人信息" /></label
+          ><label
             >商品链接<input type="url" maxlength="480" v-model="form.link" placeholder="https://…"
           /></label>
         </div>
       </details>
+      <p v-if="form.base !== ''" class="fine">另需支付的费用或优惠为零时请填 0，留空的费用只按 0 试算。</p>
       <p class="fine" v-if="form.base !== ''" aria-live="polite">
         商品价 − 优惠 + 运费 + 税费
         <b>{{ value ? money(value) : '请核对金额' }}</b>。若已填最终价，请勿重复扣减。
@@ -205,17 +220,10 @@ function exportLocal() {
             : r.date
         }}</small>
         <strong>{{ money(r.price) }}</strong>
-        <small v-if="recent.includes(r) && eligible(r, today) && r.price === best" class="positive"
-          >全新最低</small
-        >
         <small
-          v-if="
-            recent.includes(r) &&
-            r.condition === '二手' &&
-            Number.isFinite(best) &&
-            offerState(r, today) === '二手'
-          "
-          >比全新最低{{ r.price <= best ? '少' : '多' }} {{ money(Math.abs(best - r.price)) }}</small
+          v-if="recent.includes(r) && eligible(r, today)"
+          :class="{ positive: comparable.get(r)?.delta === 0 }"
+          >{{ explanation(r) }}</small
         >
         <small v-if="!recent.includes(r)">已被新报价替代</small>
         <button v-else-if="eligible(r, today)" class="text push" @click="usePrice(r)">按此价装机</button>
@@ -230,6 +238,7 @@ function exportLocal() {
             r.region,
             r.sellerKind,
             r.warranty,
+            r.proof,
             r.conditionText,
             r.until ? '有效至 ' + r.until : '',
           ]

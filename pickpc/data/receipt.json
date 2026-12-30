@@ -103,14 +103,14 @@
       "example": 16,
       "review": 1
     },
-    "sha256": "e50b8d65814b6d63d1e4753d62fd4013b01f9a72e43a9c74af754158fb2f3d7f"
+    "sha256": "a7d063c0f8d77522f020cc3cf9a87b39c0819f80d80a28faae73d8f65eae04c7"
   },
   "archive": {
     "products": 1608,
-    "points": 11772,
-    "sha256": "303f883d4982330819c6ecdd635622dbcc07cc2d33c63be14296a06f57f284c9"
+    "points": 12770,
+    "sha256": "d299eadae5f6b257608ff07f9ccf836d1c83e1357cf8f0b97077db1029c53490"
   },
-  "checkedAt": "2026-12-30T13:00:34+08:00",
+  "checkedAt": "2026-12-30T14:06:14+08:00",
   "origins": {
     "catalog": 1309,
     "carried": 299
@@ -238,5 +238,12 @@
   },
   "previousBatch": "2026-12-29 11:02:50",
   "firstHistoryCheck": "2026-12-29T21:10:09+08:00",
-  "lastHistoryCheck": "2026-12-30T00:23:24+08:00"
+  "lastHistoryCheck": "2026-12-30T13:51:59+08:00",
+  "spotCheck": {
+    "date": "2026-12-30",
+    "count": 51,
+    "last": "2026-12-30T13:51:59+08:00",
+    "overlap": 293,
+    "added": 998
+  }
 }

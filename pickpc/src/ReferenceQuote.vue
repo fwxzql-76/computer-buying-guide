@@ -23,8 +23,13 @@ const product = computed(() =>
               ? '同处理器，核对包装'
               : '同型号，核对版本'
         }}<template v-if="row.lot > 1"> · 至少 {{ row.lot }} 件起</template>
-        <template v-if="row.stock === '订货'"> · 需订货</template>
+        <template v-if="row.stock">
+          · {{ row.stock === '订货' ? '需订货' : '来源标注' + row.stock }}</template
+        >
       </p>
+      <small v-if="!compact && row.checkedAt && row.price"
+        >复核 {{ row.checkedAt.slice(5, 16).replace('T', ' ') }} · 仅供货标价</small
+      >
     </div>
     <div class="primaryQuote" v-if="!compact">
       <small>{{ row.id ? '电脑报价网' : '主库无同款对照' }}</small>

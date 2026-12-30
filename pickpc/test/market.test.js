@@ -102,7 +102,7 @@ test('批量门店核验保留凭据、地区和费用，优惠门槛、漏税�
   const row = readRow(fields)
   assert.equal(row.price, 856)
   assert.equal(row.conditionText, '满 800 元')
-  assert.equal(row.link, fields.at(-1))
+  assert.equal(row.link, fields[15])
   assert.equal(eligible({ ...row, pack: '工包' }, '2026-12-30'), false)
   assert.equal(eligible(row, '2027-01-02'), false)
   for (const [i, bad] of [

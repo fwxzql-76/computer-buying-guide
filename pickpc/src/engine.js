@@ -139,6 +139,18 @@ export const clean = (s) =>
     .replace(/锐龙|ryzen/g, 'r')
     .replace(/nvidia|geforce|radeon|intel|amd/g, '')
     .replace(/[\s()×＊*+。·_:,，.—/\\-]/g, '')
+export function reviewLevel(row, dated) {
+  if (row.ask || !row.price) return ''
+  const price = Math.round(row.price * 100)
+  let level = ''
+  for (const ref of [row.prev, dated?.price]) {
+    if (!ref) continue
+    const old = Math.round(ref * 100)
+    if (price * 10 >= old * 15 || price * 10 <= old * 6) return 'extreme'
+    if (Math.abs(price - old) * 10 >= old * 3) level = 'review'
+  }
+  return level
+}
 export function inventory(data, custom = {}) {
   return data.items.map((row) => {
     const r = data.rules[row.id],
@@ -157,7 +169,8 @@ export function inventory(data, custom = {}) {
     x.used = /二手|拆机|冲新|充新|翻新|拆卡|拆封|矿卡|拆包|返修|官翻|拆(?=$|[\s）)])/u.test(description)
     x.bulk = /工包/.test(description)
     x.dated = datedChange(row, data.date, data.history?.[row.id])
-    x.jump = !row.ask && [row.prev, x.dated?.price].some((v) => v > 0 && Math.abs(row.price / v - 1) >= 0.3)
+    x.review = reviewLevel(row, x.dated)
+    x.jump = !!x.review
     if (x.jump || x.bulk) x.auto = false
     x.short =
       x.code && x.cat === 'cpu'

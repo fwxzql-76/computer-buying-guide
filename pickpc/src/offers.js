@@ -85,6 +85,8 @@ export function normalizeOffer(row, now = new Date()) {
   if (until && !validDate(until)) throw Error('请核对报价有效期。')
   return {
     ...price,
+    costsKnown: ['discount', 'shipping', 'tax'].every((k) => String(row[k] ?? '').trim() !== ''),
+    proof: clean(row.proof),
     channel,
     condition,
     pack,
@@ -109,6 +111,51 @@ export function offerState(x, today = localDate()) {
 export function eligible(x, today) {
   return x?.condition === '全新' && validUnit(x.price) && offerState(x, today) === '可试算'
 }
+// Manual trial prices remain usable. A "low" badge needs evidence and comparable terms.
+export function offerGaps(row, day = localDate()) {
+  const gaps = []
+  if (!eligible(row, day)) gaps.push(offerState(row, day) === '可试算' ? '金额待核' : offerState(row, day))
+  if (!row.shop) gaps.push('店名')
+  if (!row.region) gaps.push('地区')
+  if (!packages.includes(row.pack) || row.pack === '未说明') gaps.push('包装')
+  if (row.stock !== '有货' && row.stock !== '缺货') gaps.push('库存')
+  if (!validDate(row.until)) gaps.push('有效期')
+  if (!row.warranty) gaps.push('保修')
+  if (!row.link && !row.proof) gaps.push('商品链接或凭据')
+  if (row.discount > 0 && !row.conditionText) gaps.push('优惠条件')
+  if (row.costsKnown !== true) gaps.push('费用确认')
+  try {
+    if (settled(row).price !== row.price) gaps.push('分项金额')
+  } catch {
+    gaps.push('分项金额')
+  }
+  return gaps
+}
+
+export function comparableOffers(rows, day = localDate()) {
+  const groups = new Map()
+  for (const row of latestOffers(rows)) {
+    if (offerGaps(row, day).length) continue
+    const key = JSON.stringify([
+      row.region,
+      row.pack,
+      row.warranty,
+      row.conditionText || '',
+      row.sellerKind || '未核实',
+    ])
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(row)
+  }
+  const result = new Map()
+  for (const group of groups.values()) {
+    if (group.length < 2) continue
+    const low = Math.min(...group.map((r) => r.price))
+    for (const row of group)
+      result.set(row, { count: group.length, low, delta: Math.round((row.price - low) * 100) / 100 })
+  }
+  return result
+}
+
 export function effectivePrices(desk, today) {
   const result = Object.fromEntries(
     Object.entries(desk.custom).filter(([, v]) => Number.isFinite(v) && validUnit(v))
@@ -132,6 +179,7 @@ export function newOffer() {
     pack: '未说明',
     stock: '待确认',
     conditionText: '',
+    proof: '',
     warranty: '',
     until: '',
     link: '',
@@ -190,7 +238,8 @@ const safeCell = (v) =>
     .replace(/^[=+@-]/, "'$&")
     .replaceAll('"', '""') +
   '"'
-const retailColumns = [...columns, '优惠条件或凭据说明', '来源链接']
+const legacyColumns = [...columns, '优惠条件或凭据说明', '来源链接']
+const retailColumns = [...columns, '优惠条件', '来源链接', '凭据编号']
 export function sellerTemplate(items, pilot = false) {
   return (
     '\uFEFF' +
@@ -211,7 +260,7 @@ export function sellerTemplate(items, pilot = false) {
         '待确认',
         '',
         '',
-        ...(pilot ? ['', ''] : []),
+        ...(pilot ? ['', '', ''] : []),
       ]),
     ]
       .map((c) => c.map(safeCell).join(','))
@@ -239,14 +288,16 @@ export function splitFields(line, sep) {
   return out
 }
 export function parseSeller(text, items, now = new Date(), pilot = false) {
-  const required = pilot ? retailColumns : columns
+  let required = pilot ? retailColumns : columns
   if (!text.trim() || text.length > 120000) throw Error('请选择不超过 120,000 字的 CSV。')
   const [header, ...lines] = text
     .replace(/^\uFEFF/, '')
     .trimEnd()
     .split(/\r?\n/)
   const sep = header.includes('\t') ? '\t' : ','
-  if (splitFields(header, sep).join('|') !== required.join('|'))
+  const names = splitFields(header, sep)
+  if (pilot && names.join('|') === legacyColumns.join('|')) required = legacyColumns
+  if (names.length !== required.length || names.some((name, i) => name !== required[i]))
     throw Error('需要本页的整单模板，请保留表头与编号。')
   if (lines.length > 100) throw Error('每次最多 100 行。')
   const prepared = [],
@@ -273,6 +324,7 @@ export function parseSeller(text, items, now = new Date(), pilot = false) {
         warranty,
         conditionText = '',
         link = '',
+        proof = '',
       ] = fields
       if (base === '') continue
       if (pilot) {
@@ -287,7 +339,12 @@ export function parseSeller(text, items, now = new Date(), pilot = false) {
         )
           throw Error('请核对地区、包装、保修、库存和有效期。')
         if (!discount || !tax || !shipping) throw Error('优惠、运费和税费需明确，免费请填 0。')
-        if ((!conditionText && !link) || conditionText.length > 70 || (+discount > 0 && !conditionText))
+        if (
+          (!link && !proof && !(required === legacyColumns && conditionText)) ||
+          proof.length > 70 ||
+          conditionText.length > 70 ||
+          (+discount > 0 && !conditionText)
+        )
           throw Error('请保留来源或凭据说明，有优惠时请注明条件。')
       }
       const sku = items.find((x) => x.id === id)
@@ -312,6 +369,7 @@ export function parseSeller(text, items, now = new Date(), pilot = false) {
           warranty,
           conditionText,
           link,
+          proof,
         },
         now
       )

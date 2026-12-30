@@ -143,6 +143,7 @@ erDiagram
 | GET /api/health | 状态、运行模式、渠道日期 | 仅允许指定 Host，不回传账本和密钥 |
 | GET /api/data | 当前快照、规则、个人状态与功能可用性 | 需页面令牌，模型密钥不出服务 |
 | GET /api/radar | 构建期生成的四平台模拟快照 | 缺文件返回 503，不污染渠道数据 |
+| GET /api/sync-log | 本机最近 30 次核价完成记录 | 需通过本机访问校验，可查看执行时间、失败类别和复用页数 |
 | GET /api/sync | 同步进度与结果 | 无网络保留旧快照 |
 | POST /api/save | desk、rev，返回新 rev | 冲突或格式错误返回 400 |
 | POST /api/history | 单一商品 id，返回实际观测序列 | 非目录型号拒绝，按日期缓存 |

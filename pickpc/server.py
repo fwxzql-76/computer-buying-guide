@@ -144,10 +144,16 @@ def initialize():
             if receipt.get("archive", {}).get("sha256") == quality.digest(archive)
             else None,
         }
+        if matched and checks == bundled_checks and catalog["updated"] == bundled["updated"]:
+            audit["checkedAt"] = max(
+                filter(None, [audit.get("checkedAt"), receipt.get("checkedAt")]), default=None
+            )
         audit["movement"] = catalog.get(
             "movement", receipt.get("movement") if checks == bundled_checks else None
         )
         load_sync(conn)
+        if matched and checks == bundled_checks and catalog["updated"] == bundled["updated"]:
+            audit["spotCheck"] = receipt.get("spotCheck")
         history = {}
         base_rows = {r["id"]: r for r in bundled["items"]}
         ids = {r["id"]: r for r in catalog["items"]}
@@ -278,6 +284,9 @@ def detail(k):
                 return {"series": sorted(history.get(k, {}).items())}
         series = sources.history(ids[k], day)
         quality.validate_series(series, day, current=ids[k])
+        known = history.get(k, {})
+        if any(d in known and known[d] != price for d, price in series):
+            raise ValueError("详情与已有同日报价不一致，已保留原记录。请先重新核对目录。")
         with db() as conn:
             conn.executemany(
                 "INSERT OR REPLACE INTO prices VALUES (?,?,?)",
@@ -363,6 +372,12 @@ def set_auto(value):
         return state_view()
 
 
+def audit_trail():
+    with db() as conn:
+        rows = conn.execute("SELECT content FROM quote_checks ORDER BY seq DESC LIMIT 30").fetchall()
+    return {"events": [json.loads(row[0]) for row in rows]}
+
+
 def finish_sync(error=None, **fields):
     now = datetime.now(quality.ZONE)
     day = now.date().isoformat()
@@ -389,6 +404,28 @@ def finish_sync(error=None, **fields):
     try:
         with db() as conn:
             conn.execute("insert or replace into price_state values ('last',?)", (json.dumps(result),))
+            event = {
+                k: result.get(k)
+                for k in (
+                    "batch",
+                    "started",
+                    "finished",
+                    "state",
+                    "count",
+                    "cat",
+                    "page",
+                    "attempt",
+                    "resumed",
+                    "message",
+                    "mode",
+                )
+            }
+            if not error:
+                event["movement"] = (audit.get("movement") or {}).get("total")
+            conn.execute("INSERT INTO quote_checks(content) VALUES (?)", (json.dumps(event),))
+            conn.execute(
+                "DELETE FROM quote_checks WHERE seq NOT IN (SELECT seq FROM quote_checks ORDER BY seq DESC LIMIT 30)"
+            )
     except sqlite3.Error:
         result["message"] = "未能保存同步记录，请检查本机存储空间"
     with book_lock:
@@ -452,6 +489,10 @@ def update():
                     "checkedAt": new.get("checkedAt"),
                     "warning": "",
                     "movement": new.get("movement"),
+                    "spotCheck": audit.get("spotCheck")
+                    if checks == audit.get("categories")
+                    and (audit.get("spotCheck") or {}).get("date") == new["date"]
+                    else None,
                 }
         finish_sync(count=len(rows), checked=quality.stamp())
     except Exception as exc:
@@ -492,6 +533,7 @@ def sync_status(start=False, automatic=False):
                     attempt=1,
                     resumed=0,
                     message="",
+                    mode="auto" if automatic else "manual",
                     started=quality.stamp(),
                 )
                 threading.Thread(target=update, daemon=True).start()
@@ -704,6 +746,8 @@ class Page(BaseHTTPRequestHandler):
                 return self.send_data({"error": "模拟资料缺失，请重新构建。渠道实价仍可用。"}, code=503)
         if self.path == "/api/data":
             return self.send_data(index())
+        if self.path == "/api/sync-log":
+            return self.send_data(audit_trail())
         if self.path == "/api/sync":
             return self.send_data(sync_status())
         f = (DIST / (urlparse(self.path).path.lstrip("/") or "index.html")).resolve()

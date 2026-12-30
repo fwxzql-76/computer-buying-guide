@@ -1,16 +1,19 @@
 <script setup>
-import { computed } from 'vue';
-import { data, catalog, see, go } from './state';
-import { names, money } from './engine';
+import { computed, ref } from 'vue';
+import { data, go } from './state';
+import { names } from './engine';
 import { pulse, feed, clockLabel, sync, refresh, busy } from './priceSync';
-import { movers } from './market';
+import BatchExplorer from './BatchExplorer.vue';
 const report = computed(() => data.value.audit?.movement);
 const counts = computed(() => report.value?.total);
-const rows = computed(() => movers(catalog.value, report.value?.previous));
+const category = ref('');
+function onToggle(e) {
+  if (e.target.open && window.innerWidth < 991) e.target.scrollIntoView({ block: 'start' });
+}
 </script>
 <template>
   <section class="marketBrief" :class="pulse[0]" aria-label="渠道行情核对">
-    <details>
+    <details @toggle="onToggle">
       <summary>
         <span class="briefHead"
           ><span class="feedDot"></span><b>{{ pulse[1] }}</b>
@@ -34,26 +37,10 @@ const rows = computed(() => movers(catalog.value, report.value?.previous));
           ><template v-else>缺少上批完整目录，暂不统计批次涨跌。</template>
         </p>
         <div v-if="report" class="briefGrid">
-          <div>
-            <h3>主流型号 · 按价差排序</h3>
-            <p v-if="!rows.length">本批暂无符合条件的变价型号。</p>
-            <button
-              v-for="x in rows.slice(0, 8)"
-              :key="x.id"
-              @click="see(x)"
-              :title="x.title"
-              class="briefItem"
-            >
-              <span>{{ x.code || x.name }}</span><strong>{{ money(x.channel) }}</strong>
-              <b :class="x.dated.delta > 0 ? 'rise' : 'fall'"
-                >{{ x.dated.delta > 0 ? '+' : '' }}{{ x.dated.delta }} 元</b
-              >
-            </button>
-            <small>限可自动选配的新品，过滤工包、个人报价与待复核项。</small>
-          </div>
+          <BatchExplorer :category="category" @clear="category = ''" />
           <table>
             <caption>
-              十类渠道记录
+              按品类查变化
             </caption>
             <thead>
               <tr>
@@ -68,9 +55,17 @@ const rows = computed(() => movers(catalog.value, report.value?.previous));
             </thead>
             <tbody>
               <tr v-for="(r, k) in report.categories" :key="k">
-                <th>{{ names[k] }}</th>
-                <td>{{ r.up }}</td>
-                <td>{{ r.down }}</td>
+                <th>
+                  <button
+                    class="categoryToggle"
+                    :aria-pressed="category === k"
+                    @click="category = category === k ? '' : k"
+                  >
+                    {{ names[k] }}
+                  </button>
+                </th>
+                <td :class="{ rise: r.up > 0 }">{{ r.up }}</td>
+                <td :class="{ fall: r.down > 0 }">{{ r.down }}</td>
                 <td>{{ r.flat }}</td>
                 <td>{{ r.added }}</td>
                 <td>{{ r.removed }}</td>
@@ -86,8 +81,8 @@ const rows = computed(() => movers(catalog.value, report.value?.previous));
         </div>
       </div>
     </details>
-    <div v-if="busy || feed.state === 'error' || data.audit.warning" class="briefError" role="status">
-      {{ sync || data.audit.warning }}
+    <div v-if="busy || pulse[0] === 'error' || data.audit.warning" class="briefError" role="status">
+      {{ sync || data.audit.warning || '当前报价已超过两天，请核对后再购买。' }}
       <button v-if="!busy && !feed.offline" class="text" @click="refresh">重试</button>
     </div>
   </section>

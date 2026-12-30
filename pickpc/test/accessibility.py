@@ -11,6 +11,7 @@ STATES = [
     "device:先看一台演示样机",
     "prices:第二份报价",
     "prices:我的到手价",
+    "setup:本机核价记录",
     "home:第一次装机？跟着做三步",
     "home:主流涨跌榜",
     "prices:多店比价",
@@ -63,7 +64,9 @@ def audit(page, root):
             expect(page.locator("main.page-" + route)).to_be_visible()
             expect(page.locator("main h1").first).to_be_visible()
             for name in buttons:
-                if name == "主流涨跌榜":
+                if name == "本机核价记录":
+                    page.locator(".syncLog summary").click()
+                elif name == "主流涨跌榜":
                     page.locator(".marketBrief summary").click()
                 else:
                     page.get_by_role("button", name=name, exact=True).first.click()

@@ -80,12 +80,41 @@ def checks(page, root, t, scratch):
                 page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),
                 f"{width} 行情明细无横向溢出",
             )
+        with page.expect_download() as download:
+            click("保存离线简报")
+        brief = download.value.path().read_text("utf8")
+        verify(
+            "电脑配件渠道变动" in brief and "<script" not in brief and "diannaobaojia.com/p/" in brief,
+            "只读简报带公开价和来源且无脚本",
+        )
+        click("降价")
+        verify(
+            loc(".tape .briefItem").count() > 0 and loc(".tape .rise").count() == 0, "按降幅筛选且方向一致"
+        )
+        loc(".categoryToggle").filter(has_text="处理器").click()
+        verify(
+            all("处理器" in r.inner_text() for r in loc(".tape .briefItem").all()), "选择处理器后只看处理器"
+        )
+        click("处理器 ×")
+        click("待核")
+        verify("30.0%" in loc(".tape").inner_text(), "异常波动单列复核")
+        with page.expect_download() as export:
+            click("导出批次差异")
+        changes = json.loads(export.value.path().read_bytes())
+        verify(
+            len(changes["rows"]) == sum(v for k, v in changes["totals"].items() if k != "flat")
+            and "desk" not in changes,
+            "批次差异对账无个人数据",
+        )
         loc(".marketBrief summary").click()
+        verify(loc("#siteNav a:not(.smallNav)").count() == 5, "导航收拢到五组，保留独立路由")
+        trial_price = loc(".estimateInfo strong").inner_text()
         click("第一次装机？跟着做三步")
         verify("1 / 3" in loc(".tourSteps").inner_text(), "新手可以进入引导")
         click("生成配置")
         expect(loc(".rig canvas")).to_be_visible(timeout=20000)
         verify("2 / 3" in loc(".tourSteps").inner_text(), "生成后继续引导看清单")
+        verify(trial_price == loc(".bill .costbar strong").inner_text(), "默认首页试配与清单合计相同")
         page.set_viewport_size({"width": 390, "height": 844})
         click("3D 整机")
         canvas = loc(".rig canvas")
@@ -101,7 +130,10 @@ def checks(page, root, t, scratch):
         click("下一步，核对每件价格")
         expect(loc(".ledgerTotal")).to_be_visible()
         verify("3 / 3" in loc(".tourSteps").inner_text(), "最后一步核对报价")
-        click("结束引导")
+        click("完成并保存配置")
+        expect(loc("dialog")).to_be_visible()
+        verify("保存" in loc("dialog").inner_text(), "新手最后一步直达另存，不自动写入")
+        close()
         nav("home")
         # Read-only price inspection, safe export, budget pressure and undo.
         click("核对报价")
@@ -736,7 +768,8 @@ def checks(page, root, t, scratch):
         verify(page.evaluate("document.body.scrollWidth<=innerWidth+1"), "模拟窄屏不溢出")
         page.set_viewport_size({"width": 1366, "height": 840})
         click("我的清单与渠道价")
-        expect(loc(".radar")).to_contain_text("比全新最低少")
+        expect(loc(".radar")).to_contain_text("暂不排名")
+        verify("同条件最低" not in loc(".myOffers").inner_text(), "缺少库存与凭据不会显示最低价")
         verify("闲鱼" not in loc(".radar .costbar").inner_text(), "模拟不写回渠道价")
         page.once("dialog", lambda d: d.accept())
         click("按此价装机")
@@ -746,7 +779,8 @@ def checks(page, root, t, scratch):
         page.reload()
         expect(loc(".bill")).to_contain_text("3,399")
         click("清单比价")
-        expect(loc(".radar")).to_contain_text("比全新最低少")
+        expect(loc(".radar")).to_contain_text("暂不排名")
+        verify("同条件最低" not in loc(".myOffers").inner_text(), "重开报价后仍不把缺资料价列为最低")
         verify(loc(".offerRow").count() == 3, "三条个人报价随清单持久化")
         click("多平台与二手模拟")
         expect(loc(".offers button")).to_have_count(4)
@@ -826,7 +860,7 @@ def checks(page, root, t, scratch):
         with page.expect_download() as offer_sheet:
             click("下载核价模板")
         items = list(csv.reader(io.StringIO(offer_sheet.value.path().read_text("utf-8-sig"))))
-        verify(len(items) == 25 and len(items[0]) == 16, "按十类导出 24 款带核对条件的模板")
+        verify(len(items) == 25 and len(items[0]) == 17, "按十类导出 24 款带核对条件的模板")
         items[1][3:] = [
             "验收虚构门店",
             "杭州",
@@ -841,6 +875,7 @@ def checks(page, root, t, scratch):
             "三年",
             "满 800 元",
             "https://example.org/test",
+            "样本-001",
         ]
         example = io.StringIO()
         csv.writer(example).writerows(items[:2])

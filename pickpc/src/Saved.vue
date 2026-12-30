@@ -4,7 +4,7 @@ import { readBackup } from './backup.js';
 import GuideMode from './GuideMode.vue';
 import { fromCsv } from './offers.js';
 import { busy, sync, refresh, feed, toggleAuto, pulse, clockLabel } from './priceSync.js';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import {
   data,
   s,
@@ -31,6 +31,19 @@ import {
   boot,
 } from './state';
 import { cats, names, money, round, scenes, benefit, cost, rawURL } from './engine';
+const opened = ref(false),
+  recentChecks = ref([]),
+  checkMessage = ref('');
+async function readChecks() {
+  if (!opened.value) return;
+  try {
+    recentChecks.value = (await api('sync-log')).events;
+    checkMessage.value = recentChecks.value.length ? '' : '尚未发起本机核价。随包快照的核对时间见上方。';
+  } catch {
+    checkMessage.value = '暂时无法读取本机核价记录。';
+  }
+}
+watch(() => [opened.value, feed.value.finished], readChecks);
 async function closeApp() {
   if (!confirm('将停止装机雷达本机服务，所有已打开的页面都会断开。下次双击启动装机雷达即可。')) return;
   try {
@@ -308,7 +321,29 @@ function saveCopy(b) {
             <RefreshCw />同步报价</button
           ><button class="text" @click="s.panel = 'source'">数据来源 <Info /></button>
         </div>
-        <p>{{ sync }}</p>
+        <p role="status">{{ sync }}</p>
+        <details class="syncLog" @toggle="opened = $event.target.open">
+          <summary>本机核价记录</summary>
+          <p class="fine">{{ checkMessage || '最近 30 次，时间按北京时间显示。只记录核价结果。' }}</p>
+          <article v-for="(entry, i) in recentChecks" :key="i">
+            <strong
+              >{{ clockLabel(entry.finished) }} · {{ entry.mode === 'auto' ? '自动' : '手动' }} ·
+              {{ entry.state === 'ok' ? '完成' : '失败' }}</strong
+            >
+            <p class="fine">
+              批次 {{ clockLabel(entry.batch) }} ·
+              {{ entry.state === 'ok' ? entry.count + ' 条有价' : '已读取 ' + entry.count + ' 条' }} · 复用
+              {{ entry.resumed || 0 }} 页
+            </p>
+            <p v-if="entry.message">
+              {{ names[entry.cat] || '目录检查' }}{{ entry.page ? '第 ' + entry.page + ' 页' : '' }} ·
+              {{ entry.message }}
+            </p>
+            <small v-if="entry.movement"
+              >涨 {{ entry.movement.up }}　跌 {{ entry.movement.down }}　同价 {{ entry.movement.flat }}</small
+            >
+          </article>
+        </details>
         <div class="rule" />
         <h3>个人价格 · {{ Object.keys(desk.custom).length }} 条</h3>
         <p class="fine gapTop">
