@@ -1,10 +1,10 @@
 {
   "date": "2026-12-30",
-  "commit": "a85aa6997986784da999c197bfb32fc67ad6bc2b",
+  "commit": "5a79f9dd833ed9fa398abb6a74292742ae70ad42",
   "platform": "Windows x64",
   "environment": "isolated fresh GitHub clone, Python 3.14.8, Node.js 24.21.0, Chrome headless, local test server, new profile and database",
   "command": "py -3 -B scripts/verify.py --standalone --browser --accessibility",
-  "tests": 349,
+  "tests": 377,
   "failed": 0,
   "cleanAfterRun": true,
   "suites": [
@@ -23,7 +23,7 @@
     },
     {
       "suite": "pickpc",
-      "passed": 115,
+      "passed": 120,
       "checks": [
         "dialogue keeps prior conditions and asks for missing monitor and resolution",
         "comparison uses the actual delta instead of the base price and requires no model",
@@ -74,6 +74,11 @@
         "主动抛出近似的处理器与显卡后缀时不套用相邻型号",
         "编号和名称矛盾时保留候选，但必须手核；完整渠道链接才可直取",
         "自然语言指定型号保留 i5 / i7 系列、完整后缀和显卡厂商",
+        "核对时间和批次分离，跨时区、未发布、离线、过期和失败有不同提示",
+        "不把三个报价日说成连续三个自然日，单日不判涨跌",
+        "十类同步结果与逐件有日期价格独立对账，新编号不伪造涨跌",
+        "主流榜仅包含全新可装入的有价变动，不串个人输入",
+        "批量门店核验保留凭据、地区和费用，优惠门槛、漏税费与危险链接受检",
         "Chinese quantities, shorthand and thousands separators",
         "explicit 2K and 4K budgets never alter screen resolution",
         "models and screen dimensions are never silently used as budgets",
@@ -144,10 +149,13 @@
     },
     {
       "suite": "service",
-      "passed": 31,
+      "passed": 35,
       "checks": [
         "test_agent_schema",
+        "test_auto_setting_and_failure_survive_relaunch",
+        "test_automatic_publication_advances_one_valid_day",
         "test_bad_legacy_cache_is_never_advertised",
+        "test_beijing_deadline_and_next_day_recovery",
         "test_bind_unrelated_errors_propagate",
         "test_catalog_rejects_partial_paging",
         "test_cloud_config_and_limits",
@@ -166,6 +174,7 @@
         "test_host",
         "test_mock_ai",
         "test_ocr",
+        "test_offline_and_disabled_have_no_automatic_requests",
         "test_price_incomplete_rollback",
         "test_public_hosts_only",
         "test_race",
@@ -181,13 +190,16 @@
     },
     {
       "suite": "capture",
-      "passed": 5,
+      "passed": 8,
       "checks": [
         "test_changed_product_and_wrong_history_block_candidate",
         "test_failure_never_overwrites_source",
+        "test_partial_page_retry_reuses_only_same_batch",
         "test_replay_reproduces_without_requests",
         "test_report_only_never_manufactures_history_or_overwrites",
-        "test_source_change_during_paging_keeps_snapshot_out"
+        "test_safe_failures_and_retry_limits",
+        "test_source_change_during_paging_keeps_snapshot_out",
+        "test_two_catalogs_classify_missing_and_new_separately"
       ]
     },
     {
@@ -203,10 +215,22 @@
     },
     {
       "suite": "browser",
-      "passed": 186,
+      "passed": 202,
       "checks": [
         "首页有真实行情入口",
         "行情卡片注明各自参照日",
+        "首页标明报价批次和核对时间",
+        "展开行情可逐类核对变化",
+        "320 行情明细无横向溢出",
+        "390 行情明细无横向溢出",
+        "768 行情明细无横向溢出",
+        "1366 行情明细无横向溢出",
+        "新手可以进入引导",
+        "生成后继续引导看清单",
+        "窄屏画布默认允许纵向滚动",
+        "手动切换到旋转",
+        "丢失 WebGL 上下文显式降级",
+        "最后一步核对报价",
         "按待买件显示渠道合计",
         "处理器保留原条目和第二份标价",
         "逐项导出来源编号与未税说明",
@@ -219,7 +243,6 @@
         "拆单成本抵消优惠时优先单店",
         "切换核价页内部选项可保留临时试填",
         "十类价格覆盖可查",
-        "逐笔展示来源差异，实际报价日优先",
         "核价进入压力测试时带入预留金额",
         "方向键可查看最新共同报价日",
         "键盘可回到首日",
@@ -236,6 +259,7 @@
         "校验实际导出配置的白色海景房属性",
         "导出完整配置",
         "生成长图",
+        "生成 1200 × 630 的配置卡",
         "Excel 行数、金额与公式",
         "真实表格回导",
         "增量分析",
@@ -381,6 +405,10 @@
         "全局搜索快捷键",
         "已存全套报价可按同店独立重算",
         "公开数据导出不带个人报价、店铺或模型设置",
+        "按十类导出 24 款带核对条件的模板",
+        "导入预览不会提前写入",
+        "门店到手价按分计算并显示条件",
+        "公开数据不混入门店凭据",
         "明细、费用、优惠与总价对不上时停止显示确定评分",
         "编辑单项后实时复算",
         "分项价格超过两位小数时拦截",
@@ -396,9 +424,9 @@
   ],
   "accessibility": {
     "engine": "axe-core 4.14.1",
-    "states": 62,
+    "states": 68,
     "violations": 0,
-    "incomplete": 14,
+    "incomplete": 18,
     "countedInTotal": false
   }
 }

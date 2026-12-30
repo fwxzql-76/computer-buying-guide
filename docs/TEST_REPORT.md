@@ -1,22 +1,24 @@
 # 装机雷达验收记录
 
-2026-12-30 在 Windows x64 上从 GitHub 单独克隆 [a85aa69](https://github.com/fwxzql-76/computer-buying-guide/commit/a85aa6997986784da999c197bfb32fc67ad6bc2b)。在含中文和空格的临时目录创建不继承用户包的 Python 3.14.8 环境，按锁定文件和哈希安装运行依赖。使用 Node.js 24.21.0、Chrome 与 Playwright，启动临时数据库和全新浏览器上下文。页面测试只放行当前临时站点、blob 与 data。测试结束后克隆目录无 Git 修改。下表对应此代码提交，后续验收记录单独提交。
+2026-12-30 在 Windows x64 上从 GitHub 单独克隆 [5a79f9d](https://github.com/fwxzql-76/computer-buying-guide/commit/5a79f9dd833ed9fa398abb6a74292742ae70ad42)。在含中文和空格的临时目录创建不继承用户包的 Python 3.14.8 环境，按锁定文件和哈希安装运行依赖。使用 Node.js 24.21.0、Chrome 与 Playwright，启动临时数据库和全新浏览器上下文。页面测试只放行当前临时站点、blob 与 data。测试结束后克隆目录无 Git 修改。下表对应此代码提交，后续验收记录单独提交。
+
+[GitHub Actions 首次自动验收](https://github.com/fwxzql-76/computer-buying-guide/actions/runs/52687555087) 在加入工作流的提交 [485c918](https://github.com/fwxzql-76/computer-buying-guide/commit/485c9186aadfdc49044eae02e15f7d5bb099b48e) 上通过。Linux 远端日志确认两套构建、202 项浏览器检查、68 个无障碍状态及 Docker 容器中的标题、处理器和显卡 OCR 抽查。相同用例跨环境复测不重复计数。
 
 ## 结果
 
 | 模块 | 项数 | 通过 | 主要依据 |
 |---|---:|---:|---|
 | 独立模拟后端 | 7 | 7 | [模拟库、跨日持久化、HTTP](../backend/test/demo.test.mjs) |
-| 选配与业务逻辑 | 115 | 115 | [选配、价格、图表、语义、顾问、检测和备份](../pickpc/test) |
-| Python 服务 | 31 | 31 | [端口、OCR、Excel、并发、存储、降级、接口与模型协议](../pickpc/test/service.py) |
-| 行情采集与复核 | 5 | 5 | [历史窗口、版本、重放与失败保护](../pickpc/test/capture.py) |
+| 选配与业务逻辑 | 120 | 120 | [选配、价格、图表、语义、顾问、检测和备份](../pickpc/test) |
+| Python 服务 | 35 | 35 | [端口、OCR、Excel、并发、存储、降级、接口与模型协议](../pickpc/test/service.py) |
+| 行情采集与复核 | 8 | 8 | [历史窗口、版本、重放与失败保护](../pickpc/test/capture.py) |
 | 课程包校验 | 5 | 5 | [版本、内容、命名和隐私](../scripts/test_submission.py) |
-| 浏览器流程检查 | 186 | 186 | [桌面、窄屏、横屏及清单回导](../pickpc/test/browser.py) |
-| 合计 | 349 | 349 | [逐项名称、运行环境与提交](verification.json) |
+| 浏览器流程检查 | 202 | 202 | [桌面、窄屏、横屏及清单回导](../pickpc/test/browser.py) |
+| 合计 | 377 | 377 | [逐项名称、运行环境与提交](verification.json) |
 
-浏览器项数包含连续操作中的多次断言和同一页面在不同视口的检查。两套前端构建、快照核对、30 个 Vue 页面及组件和 54 个源文件的静态检查均另计。版本演进与复核重点见[第二轮复核](SECOND_REVIEW.md)。
+浏览器项数包含连续操作中的多次断言和同一页面在不同视口的检查。两套前端构建、快照核对、33 个 Vue 页面及组件和 59 个源文件的静态检查均另计。版本演进与复核重点见[第二轮复核](SECOND_REVIEW.md)。
 
-[axe-core 检查](../pickpc/test/accessibility.py)覆盖 18 个页面与 13 个展开状态，分别在 1366 像素浅色和 390 像素深色运行，合计 62 次。自动规则没有报告确定违规。14 个状态的文字对比度存在工具无法判定的情况，包括渐变、图片、SVG、粘性操作栏和伪元素。迭代时抽查首页、清单和预算图，另用 Tab 检查智能装机、工作台、旧机升级、核价及模拟的六组视口与路径。此次没有做完整读屏验证或无障碍认证。
+[axe-core 检查](../pickpc/test/accessibility.py)覆盖 18 个页面与 16 个展开状态，分别在 1366 像素浅色和 390 像素深色运行，合计 68 次。自动规则没有报告确定违规。18 个状态的文字对比度存在工具无法判定的情况，包括渐变、图片、SVG、粘性操作栏和伪元素。迭代时抽查首页、清单和预算图，另用 Tab 检查智能装机、工作台、旧机升级、核价及模拟的六组视口与路径。此次没有做完整读屏验证或无障碍认证。
 
 ## 关键场景与修复回归
 

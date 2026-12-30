@@ -29,6 +29,8 @@
 - [型号防误配](https://github.com/fwxzql-76/computer-buying-guide/commit/f34faf01554f240a3de31dd4ee874cb40e8e596d)与[按日期核价](https://github.com/fwxzql-76/computer-buying-guide/commit/dd60c62e2b2c41fc13ce2443f288492d968fe39b)由 xiaoai 提交。可核查完整目录名称和 29 条上一报价差异。
 - [旧件升级](https://github.com/fwxzql-76/computer-buying-guide/commit/01ef485853b7ccbe15313e7a45102e73a570574e)与[小额预算回导](https://github.com/fwxzql-76/computer-buying-guide/commit/3fc3818c0c5599469c4b219b649391502739ea0d)由 xiaoai 提交。复现实例见[三份清单](examples/README.md)。
 - [本机端口隔离与重复启动](https://github.com/fwxzql-76/computer-buying-guide/commit/a85aa6997986784da999c197bfb32fc67ad6bc2b)由 xiaoai 提交。先启动一份程序，再从另一目录启动并重复双击，核对网址及关闭行为。
+- [每日核价与三维交互](https://github.com/fwxzql-76/computer-buying-guide/commit/5a79f9dd833ed9fa398abb6a74292742ae70ad42)由 xiaoai 提交。复查目录变动、核价模板、失败重试和窄屏三维操作。
+- [持续集成](https://github.com/fwxzql-76/computer-buying-guide/commit/485c9186aadfdc49044eae02e15f7d5bb099b48e)由 xiaoai 提交。实际运行结果以每次提交对应的 Actions 页面为准。
 
 这些标识只来自仓库，不能代替组长、真实姓名、现场演示或未提交工作量的确认。预览包保留待定组号与组名，验收后可由团队按实际情况补齐。
 
