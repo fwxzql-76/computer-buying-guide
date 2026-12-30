@@ -1,5 +1,20 @@
 # 装机雷达验收记录
 
+## 商家商品核对 · 2026-12-30
+
+在 Windows x64 的 [功能提交 0acd565](https://github.com/fwxzql-76/computer-buying-guide/commit/0acd565a88bf0fb825b036c4316b1e3dae3f4102) 上运行 `py -3 -B scripts/verify.py --standalone --browser --accessibility`。共 [442 项通过](merchant-verification.json)，含后端 7、选配引擎 135、本机服务 57、采集 9、打包 6、浏览器 228。另查 72 个无障碍状态，自动违规 0，41 项仍需人工判断。真实联网与以下专项复测独立记录，不重复累加。
+
+| 场景 | 预期与实测 |
+| --- | --- |
+| [硬件库](shop-index.png)筛选商家记录，手机、桌面打开机箱 | 每行有核价按钮，选中后按商品 ID 联网。修复窄屏规格列隐藏时按钮不可见的问题，390 像素复测通过 |
+| 淘宝与天猫比价页的多款起价、换店、换标题、超过 48 小时 | 拒绝采用。实测同页有机箱收纳包，未并入机箱价格 |
+| 单品与备用页 | 备用页必须命中同一商品 ID 与完整标题。归属错误、重复冲突或过时缓存均拒绝 |
+| 两路返回同一链接 | 发现旧记录可先占位而挡住新报价。改为优先新记录，只对相同来源、店名和链接去重。复测同价只保留一条，同时报两个价格时均不采用 |
+| 查价接口数量 | 原用例假定总有五个来源，新增定向商品后失败。改为按当前型号断言实际适用来源集合，手动刷新逐一复核 |
+| [商家覆盖](LIVE_PRICES.md) | 22:29 和 22:32 两轮公开采样均为 207 个有商家或供货标价的型号。[第二轮](merchant-repeat.json)中具名店铺覆盖从 15 款降至 14 款，航嘉 WD500K 只记录京东价 |
+
+22:36 分别复查 [TT 钢影透 S 黑色](https://rmperday.com/deals?category=case&kw=TT&fresh=1)、[利民 FC140 BLACK](https://rmperday.com/deals?category=air_cooling&kw=FC140&fresh=1) 和[长城华夏 650HC](https://item.jd.com/product/S2pbkeXNO61gVgO0sdynkA.html)，读到的公开单件展示价分别为 129、239、258 元。前两条显示店名和原采集时间，后一条来自指向该链接的公开商品卡。未登录验证到手价、门店库存或物流。
+
 ## 多来源报价 · 2026-12-30
 
 [功能代码 7b92138](https://github.com/fwxzql-76/computer-buying-guide/commit/7b92138cc24545e757edf45156b9eaa584af4002) 使用同一条完整验收命令通过 [434 项检查](public-verification.json)。后端 7、选配 135、服务 52、采集 9、打包 6、浏览器 225。另测 72 个无障碍状态，无自动判定违规，保留 41 项人工核查标记。下列在线操作独立于离线自动测试。

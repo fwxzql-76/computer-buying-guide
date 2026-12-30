@@ -1,0 +1,1006 @@
+{
+  "at": "2026-12-30T22:32:12+08:00",
+  "catalog": "2026-12-30 11:00:49",
+  "classes": {
+    "cpu": {
+      "namedShop": 2,
+      "catalog": 115,
+      "channelSnapshot": 115,
+      "external": 62,
+      "shopOrSupply": 59,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:12+08:00",
+          "matched": 4
+        },
+        "supplier": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:12+08:00",
+          "matched": 26
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 55
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:12+08:00",
+          "matched": 27
+        },
+        "reviewed": {
+          "routes": 2,
+          "matched": 2,
+          "additional": 0,
+          "unavailable": []
+        }
+      }
+    },
+    "gpu": {
+      "namedShop": 0,
+      "catalog": 273,
+      "channelSnapshot": 272,
+      "external": 16,
+      "shopOrSupply": 16,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:16+08:00",
+          "matched": 2
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 15
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:16+08:00",
+          "matched": 0
+        },
+        "reviewed": {
+          "routes": 0,
+          "matched": 0,
+          "additional": 0,
+          "unavailable": []
+        }
+      }
+    },
+    "mb": {
+      "namedShop": 1,
+      "catalog": 322,
+      "channelSnapshot": 319,
+      "external": 42,
+      "shopOrSupply": 39,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:17+08:00",
+          "matched": 3
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 34
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:16+08:00",
+          "matched": 10
+        },
+        "reviewed": {
+          "routes": 7,
+          "matched": 7,
+          "additional": 4,
+          "unavailable": []
+        }
+      }
+    },
+    "ram": {
+      "namedShop": 0,
+      "catalog": 103,
+      "channelSnapshot": 103,
+      "external": 5,
+      "shopOrSupply": 4,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:20+08:00",
+          "matched": 0
+        },
+        "supplier": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:12+08:00",
+          "matched": 2
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 2
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:20+08:00",
+          "matched": 2
+        },
+        "reviewed": {
+          "routes": 0,
+          "matched": 0,
+          "additional": 0,
+          "unavailable": []
+        }
+      }
+    },
+    "ssd": {
+      "namedShop": 2,
+      "catalog": 170,
+      "channelSnapshot": 148,
+      "external": 19,
+      "shopOrSupply": 19,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:21+08:00",
+          "matched": 2
+        },
+        "supplier": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:12+08:00",
+          "matched": 3
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 12
+        },
+        "reviewed": {
+          "routes": 4,
+          "matched": 4,
+          "additional": 2,
+          "unavailable": []
+        }
+      }
+    },
+    "psu": {
+      "namedShop": 0,
+      "catalog": 146,
+      "channelSnapshot": 146,
+      "external": 12,
+      "shopOrSupply": 12,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:25+08:00",
+          "matched": 0
+        },
+        "supplier": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:25+08:00",
+          "matched": 0
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 4
+        },
+        "promo": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:25+08:00",
+          "matched": 1
+        },
+        "reviewed": {
+          "routes": 11,
+          "matched": 10,
+          "additional": 8,
+          "unavailable": []
+        }
+      }
+    },
+    "cooler": {
+      "namedShop": 2,
+      "catalog": 177,
+      "channelSnapshot": 177,
+      "external": 16,
+      "shopOrSupply": 16,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:29+08:00",
+          "matched": 1
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 1
+        },
+        "reviewed": {
+          "routes": 15,
+          "matched": 14,
+          "additional": 14,
+          "unavailable": []
+        }
+      }
+    },
+    "case": {
+      "namedShop": 2,
+      "catalog": 87,
+      "channelSnapshot": 87,
+      "external": 11,
+      "shopOrSupply": 10,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:34+08:00",
+          "matched": 0
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 0
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:33+08:00",
+          "matched": 1
+        },
+        "pc": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:34+08:00",
+          "matched": 0
+        },
+        "reviewed": {
+          "routes": 10,
+          "matched": 10,
+          "additional": 10,
+          "unavailable": []
+        }
+      }
+    },
+    "hdd": {
+      "namedShop": 3,
+      "catalog": 34,
+      "channelSnapshot": 31,
+      "external": 10,
+      "shopOrSupply": 9,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:38+08:00",
+          "matched": 1
+        },
+        "supplier": {
+          "status": "unsupported"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 9
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:38+08:00",
+          "matched": 6
+        },
+        "reviewed": {
+          "routes": 6,
+          "matched": 6,
+          "additional": 0,
+          "unavailable": []
+        }
+      }
+    },
+    "monitor": {
+      "namedShop": 2,
+      "catalog": 210,
+      "channelSnapshot": 210,
+      "external": 28,
+      "shopOrSupply": 23,
+      "checks": {
+        "jd": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:43+08:00",
+          "matched": 0
+        },
+        "supplier": {
+          "status": "stale"
+        },
+        "east": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:13+08:00",
+          "matched": 21
+        },
+        "zol": {
+          "status": "ok",
+          "read": "2026-12-30T22:32:42+08:00",
+          "matched": 7
+        },
+        "reviewed": {
+          "routes": 2,
+          "matched": 2,
+          "additional": 2,
+          "unavailable": []
+        }
+      }
+    }
+  },
+  "merchantModels": {
+    "cpu-161fb4102b": [
+      "jd",
+      "supplier",
+      "east"
+    ],
+    "cpu-5ad420298c": [
+      "jd",
+      "supplier",
+      "east"
+    ],
+    "cpu-b3a6484dd5": [
+      "jd",
+      "supplier",
+      "east"
+    ],
+    "cpu-b5ec219953": [
+      "jd",
+      "supplier",
+      "east"
+    ],
+    "cpu-087f62b022": [
+      "supplier"
+    ],
+    "cpu-257e5c19a6": [
+      "supplier",
+      "east"
+    ],
+    "cpu-2ac2aa9616": [
+      "supplier",
+      "east"
+    ],
+    "cpu-2f1d68522b": [
+      "supplier",
+      "east"
+    ],
+    "cpu-34fdbf68a9": [
+      "supplier"
+    ],
+    "cpu-3bb1817836": [
+      "supplier",
+      "east"
+    ],
+    "cpu-50a2249f8f": [
+      "supplier",
+      "east"
+    ],
+    "cpu-532f59cd86": [
+      "supplier",
+      "east"
+    ],
+    "cpu-5734d1058e": [
+      "supplier",
+      "east"
+    ],
+    "cpu-6fa0a1b93a": [
+      "supplier",
+      "east"
+    ],
+    "cpu-7ff6e39264": [
+      "supplier",
+      "east"
+    ],
+    "cpu-82c5cd50cc": [
+      "supplier",
+      "east",
+      "rm"
+    ],
+    "cpu-897131c191": [
+      "supplier",
+      "east"
+    ],
+    "cpu-8ac7f11a25": [
+      "supplier",
+      "east"
+    ],
+    "cpu-9627c63b0f": [
+      "supplier",
+      "east"
+    ],
+    "cpu-b2e0b1df48": [
+      "supplier",
+      "east"
+    ],
+    "cpu-d16113c7f6": [
+      "supplier",
+      "east"
+    ],
+    "cpu-d750744d8d": [
+      "supplier",
+      "east"
+    ],
+    "cpu-d768bb8e22": [
+      "supplier",
+      "east"
+    ],
+    "cpu-e80278f716": [
+      "supplier",
+      "rm"
+    ],
+    "cpu-edc80f1716": [
+      "supplier",
+      "east"
+    ],
+    "cpu-f3f7122c07": [
+      "supplier"
+    ],
+    "cpu-03c7c45506": [
+      "east"
+    ],
+    "cpu-10c5923061": [
+      "east"
+    ],
+    "cpu-1b9dd27d5f": [
+      "east"
+    ],
+    "cpu-1f1453c8be": [
+      "east"
+    ],
+    "cpu-20ab800960": [
+      "east"
+    ],
+    "cpu-2b6bef87f0": [
+      "east"
+    ],
+    "cpu-2e4a9914bd": [
+      "east"
+    ],
+    "cpu-3b046fb321": [
+      "east"
+    ],
+    "cpu-4297350f69": [
+      "east"
+    ],
+    "cpu-52d86e3730": [
+      "east"
+    ],
+    "cpu-64f6b23fdf": [
+      "east"
+    ],
+    "cpu-68a0f74353": [
+      "east"
+    ],
+    "cpu-6a01f6af19": [
+      "east"
+    ],
+    "cpu-6d0571378a": [
+      "east"
+    ],
+    "cpu-9aa93296e0": [
+      "east"
+    ],
+    "cpu-ad18c62e53": [
+      "east"
+    ],
+    "cpu-ae602bf865": [
+      "east"
+    ],
+    "cpu-b7cbdf4ee1": [
+      "east"
+    ],
+    "cpu-b821a3634f": [
+      "east"
+    ],
+    "cpu-bb0e9d5a49": [
+      "east"
+    ],
+    "cpu-c0b9cdf35f": [
+      "east"
+    ],
+    "cpu-c5567d9959": [
+      "east"
+    ],
+    "cpu-c6b1a1c441": [
+      "east"
+    ],
+    "cpu-c830f731e1": [
+      "east"
+    ],
+    "cpu-c900e5e3bd": [
+      "east"
+    ],
+    "cpu-cdb4cfb088": [
+      "east"
+    ],
+    "cpu-d02a85e8b3": [
+      "east"
+    ],
+    "cpu-d3d0af5d8e": [
+      "east"
+    ],
+    "cpu-df21f13df0": [
+      "east"
+    ],
+    "cpu-e63e26f25f": [
+      "east"
+    ],
+    "cpu-e726e65345": [
+      "east"
+    ],
+    "cpu-f08a9a2739": [
+      "east"
+    ],
+    "cpu-f880714be8": [
+      "east"
+    ],
+    "gpu-565b95a2ac": [
+      "jd"
+    ],
+    "gpu-eb7a5e0327": [
+      "jd",
+      "east"
+    ],
+    "gpu-0bd33a2617": [
+      "east"
+    ],
+    "gpu-11b626caf7": [
+      "east"
+    ],
+    "gpu-49774e1d12": [
+      "east"
+    ],
+    "gpu-4f1b684a5d": [
+      "east"
+    ],
+    "gpu-5242cedfb7": [
+      "east"
+    ],
+    "gpu-5886bfe147": [
+      "east"
+    ],
+    "gpu-5cff532f13": [
+      "east"
+    ],
+    "gpu-7a68d1362c": [
+      "east"
+    ],
+    "gpu-8aa26c5a35": [
+      "east"
+    ],
+    "gpu-bec4bdc1a0": [
+      "east"
+    ],
+    "gpu-d0307dac42": [
+      "east"
+    ],
+    "gpu-dd88b62597": [
+      "east"
+    ],
+    "gpu-dee79dc3f8": [
+      "east"
+    ],
+    "gpu-fc9e75ccf7": [
+      "east"
+    ],
+    "mb-291cf5c30b": [
+      "jd",
+      "east"
+    ],
+    "mb-397b6c4449": [
+      "jd"
+    ],
+    "mb-815ac99da5": [
+      "jd",
+      "east"
+    ],
+    "mb-04f13a801a": [
+      "east",
+      "jd"
+    ],
+    "mb-05a7f5b841": [
+      "east"
+    ],
+    "mb-0b6ed9a521": [
+      "east"
+    ],
+    "mb-1d37778c63": [
+      "east"
+    ],
+    "mb-244cc1b3e2": [
+      "east"
+    ],
+    "mb-30bcd58377": [
+      "east"
+    ],
+    "mb-34829f5e03": [
+      "east"
+    ],
+    "mb-3713302fdd": [
+      "east"
+    ],
+    "mb-40e9f9df96": [
+      "east"
+    ],
+    "mb-492cee36f6": [
+      "east"
+    ],
+    "mb-4e8108ee67": [
+      "east",
+      "jd"
+    ],
+    "mb-6060de4c6d": [
+      "east"
+    ],
+    "mb-657b44d9ce": [
+      "east"
+    ],
+    "mb-670b13d420": [
+      "east"
+    ],
+    "mb-670d95394f": [
+      "east"
+    ],
+    "mb-686ce1afd8": [
+      "east"
+    ],
+    "mb-796b77894d": [
+      "east"
+    ],
+    "mb-7e4bf1f497": [
+      "east"
+    ],
+    "mb-97d610fcbe": [
+      "east"
+    ],
+    "mb-a01aa9d6bc": [
+      "east"
+    ],
+    "mb-aca42e4a4d": [
+      "east"
+    ],
+    "mb-b65d1db20f": [
+      "east"
+    ],
+    "mb-be51ce5416": [
+      "east"
+    ],
+    "mb-ccefd24536": [
+      "east"
+    ],
+    "mb-cde54364b8": [
+      "east"
+    ],
+    "mb-dbffa84f24": [
+      "east"
+    ],
+    "mb-e3f2b17b40": [
+      "east"
+    ],
+    "mb-e7f3fe2056": [
+      "east"
+    ],
+    "mb-e98ccf2018": [
+      "east"
+    ],
+    "mb-ed1d3d9d96": [
+      "east"
+    ],
+    "mb-f378b44d3a": [
+      "east"
+    ],
+    "mb-f9e71b10d4": [
+      "east"
+    ],
+    "mb-4bb9275326": [
+      "jd"
+    ],
+    "mb-ffac4dda68": [
+      "jd"
+    ],
+    "mb-b20027335f": [
+      "rm"
+    ],
+    "mb-5adab35c84": [
+      "jd"
+    ],
+    "ram-7dbf4847f8": [
+      "supplier"
+    ],
+    "ram-d192777da3": [
+      "supplier"
+    ],
+    "ram-23533294ec": [
+      "east"
+    ],
+    "ram-d250bd2e36": [
+      "east"
+    ],
+    "ssd-52e37a1b96": [
+      "jd"
+    ],
+    "ssd-5ce9eb093c": [
+      "jd"
+    ],
+    "ssd-5a0f08a094": [
+      "supplier"
+    ],
+    "ssd-7bca28b7ca": [
+      "supplier"
+    ],
+    "ssd-eeebb829dd": [
+      "supplier"
+    ],
+    "ssd-04ca500726": [
+      "east"
+    ],
+    "ssd-3f672434c5": [
+      "east"
+    ],
+    "ssd-554ca47aeb": [
+      "east",
+      "jd"
+    ],
+    "ssd-9cc2ff68f4": [
+      "east"
+    ],
+    "ssd-a4991d4fcc": [
+      "east"
+    ],
+    "ssd-b02f3c0fd4": [
+      "east"
+    ],
+    "ssd-cb39ec9cab": [
+      "east"
+    ],
+    "ssd-d0a98cd471": [
+      "east"
+    ],
+    "ssd-db1a96683f": [
+      "east",
+      "rm"
+    ],
+    "ssd-e611e80ff9": [
+      "east"
+    ],
+    "ssd-fbd334bbb8": [
+      "east"
+    ],
+    "ssd-fbf34051ce": [
+      "east"
+    ],
+    "ssd-e0bef1cbca": [
+      "rm"
+    ],
+    "ssd-5451181d2b": [
+      "jd"
+    ],
+    "psu-106bb552a7": [
+      "east"
+    ],
+    "psu-9144e31141": [
+      "east",
+      "jd"
+    ],
+    "psu-d4ae86fd79": [
+      "east",
+      "jd"
+    ],
+    "psu-fa7e8a83b7": [
+      "east"
+    ],
+    "psu-1b07704130": [
+      "jd"
+    ],
+    "psu-e07ea12688": [
+      "jd"
+    ],
+    "psu-e6c252ed29": [
+      "jd"
+    ],
+    "psu-1594d1ca87": [
+      "jd"
+    ],
+    "psu-98d99b66ea": [
+      "jd"
+    ],
+    "psu-4b4ad23f7c": [
+      "jd"
+    ],
+    "psu-745c6e085c": [
+      "jd"
+    ],
+    "psu-1aba4bfdd3": [
+      "jd"
+    ],
+    "cooler-aeaec650c5": [
+      "jd"
+    ],
+    "cooler-b8c1bd7cce": [
+      "east"
+    ],
+    "cooler-a3b51d9555": [
+      "jd"
+    ],
+    "cooler-cdb60a7411": [
+      "jd"
+    ],
+    "cooler-1ac821449c": [
+      "rm"
+    ],
+    "cooler-cadb60787d": [
+      "rm"
+    ],
+    "cooler-925cd309d4": [
+      "jd"
+    ],
+    "cooler-8b032ffed0": [
+      "jd"
+    ],
+    "cooler-697349ecb3": [
+      "jd"
+    ],
+    "cooler-acdea64aec": [
+      "jd"
+    ],
+    "cooler-1fdbc01b1d": [
+      "jd"
+    ],
+    "cooler-6ff9b0b14f": [
+      "jd"
+    ],
+    "cooler-d2db776236": [
+      "jd"
+    ],
+    "cooler-ce3b809205": [
+      "jd"
+    ],
+    "cooler-8a9a840c69": [
+      "jd"
+    ],
+    "cooler-071fe1d3ed": [
+      "jd"
+    ],
+    "case-4fc10e0df4": [
+      "jd"
+    ],
+    "case-2c417388d3": [
+      "jd"
+    ],
+    "case-ac5cb6c2d7": [
+      "jd"
+    ],
+    "case-bd8c88894e": [
+      "jd"
+    ],
+    "case-cf2b165e5c": [
+      "jd"
+    ],
+    "case-38837a3005": [
+      "jd"
+    ],
+    "case-39a7b94c3a": [
+      "jd"
+    ],
+    "case-8abb7cce52": [
+      "rm"
+    ],
+    "case-ce35744904": [
+      "rm"
+    ],
+    "case-8f167b65a7": [
+      "jd"
+    ],
+    "hdd-b17665d864": [
+      "jd",
+      "east"
+    ],
+    "hdd-2d96327e0c": [
+      "east",
+      "rm"
+    ],
+    "hdd-60eae710a4": [
+      "east"
+    ],
+    "hdd-667717630d": [
+      "east",
+      "rm"
+    ],
+    "hdd-77b350226a": [
+      "east",
+      "rm"
+    ],
+    "hdd-7ccbeab85a": [
+      "east",
+      "jd"
+    ],
+    "hdd-8edb8803c8": [
+      "east",
+      "jd"
+    ],
+    "hdd-a6319b50ba": [
+      "east"
+    ],
+    "hdd-e69bbf88ef": [
+      "east"
+    ],
+    "monitor-02b49d92ef": [
+      "east"
+    ],
+    "monitor-07187843e6": [
+      "east"
+    ],
+    "monitor-260c56aa44": [
+      "east"
+    ],
+    "monitor-308e4cdd01": [
+      "east"
+    ],
+    "monitor-3afd79fb7d": [
+      "east"
+    ],
+    "monitor-52c7353663": [
+      "east"
+    ],
+    "monitor-6191970f32": [
+      "east"
+    ],
+    "monitor-6dd165efcc": [
+      "east"
+    ],
+    "monitor-71730064ce": [
+      "east"
+    ],
+    "monitor-8289898890": [
+      "east"
+    ],
+    "monitor-8c76d7d038": [
+      "east"
+    ],
+    "monitor-9a4b9ce964": [
+      "east"
+    ],
+    "monitor-a54686e836": [
+      "east"
+    ],
+    "monitor-b518e56a9c": [
+      "east"
+    ],
+    "monitor-c019eb6bcd": [
+      "east"
+    ],
+    "monitor-d0b70d63c6": [
+      "east"
+    ],
+    "monitor-d24a9485c0": [
+      "east"
+    ],
+    "monitor-e3107256e9": [
+      "east"
+    ],
+    "monitor-ee18c01b27": [
+      "east"
+    ],
+    "monitor-f0adc09333": [
+      "east"
+    ],
+    "monitor-fcff119fc5": [
+      "east"
+    ],
+    "monitor-a988f4bd1f": [
+      "rm"
+    ],
+    "monitor-475a1139b1": [
+      "rm"
+    ]
+  },
+  "finished": "2026-12-30T22:32:45+08:00"
+}
