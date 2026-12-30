@@ -10,7 +10,10 @@ const category = ref('');
 function onToggle(e) {
   if (e.target.open && window.innerWidth < 991) {
     const header = document.querySelector('header')?.getBoundingClientRect().height || 62;
-    window.scrollBy(0, e.target.getBoundingClientRect().top - header - 12);
+    // Reveal the entire interaction area so none of its buttons straddle the sticky header.
+    const photo = e.target.closest('.home')?.querySelector('.photo');
+    const anchor = photo && window.innerWidth <= 880 ? photo : e.target;
+    window.scrollTo({ top: window.scrollY + anchor.getBoundingClientRect().top - header, behavior: 'instant' });
   }
 }
 </script>

@@ -74,6 +74,12 @@ def checks(page, root, t, scratch):
         verify("渠道批次" in loc(".marketBrief").inner_text(), "首页标明报价批次和核对时间")
         loc(".marketBrief summary").click()
         verify(loc(".briefGrid tbody tr").count() == 10, "展开行情可逐类核对变化")
+        page.set_viewport_size({"width": 390, "height": 890})
+        loc(".marketBrief summary").click()
+        loc(".marketBrief summary").click()
+        expect(loc(".estimate > button")).to_be_in_viewport(ratio=1)
+        page.wait_for_function("""() => document.querySelector('.estimate > button').getBoundingClientRect().top
+              >= document.querySelector('header').getBoundingClientRect().bottom""")
         for width in (320, 390, 768, 1366):
             page.set_viewport_size({"width": width, "height": 840})
             verify(
