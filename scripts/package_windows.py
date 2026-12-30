@@ -126,6 +126,7 @@ def main():
         for name in (
             "server.py",
             "live_prices.py",
+            "public_sources.py",
             "runner.py",
             "childjob.py",
             "sources.py",

@@ -169,6 +169,112 @@ class Tests(unittest.TestCase):
             r = live.query({"source": "channel", "id": key, "cat": "cpu"}, server.ids, server.catalog["date"])
             self.assertIn("error", r["channel"])
 
+    def test_public_model_suffix_revision_and_memory(self):
+        import public_sources as ps
+
+        self.assertEqual(ps.identify("cpu", "酷睿I5-13400F"), "cpu-161fb4102b")
+        self.assertNotEqual(ps.identify("cpu", "酷睿I5-13400"), "cpu-161fb4102b")
+        self.assertIsNone(ps.identify("cpu", "i5 13400F/13600KF"))
+        for variant in [
+            "ATS-RX9070-O12G",
+            "ATS-RX9070GRE-O12G-V2",
+            "二手ATS-RX9070GRE-O12G",
+            "ATS-RX9070GRE-O16G",
+        ]:
+            self.assertNotEqual(ps.identify("gpu", variant), "gpu-dd88b62597")
+        self.assertEqual(ps.identify("gpu", "ATS-RX9070GRE-O12G 黑色三风扇"), "gpu-dd88b62597")
+        self.assertNotEqual(ps.identify("ram", "复仇者 16G DDR4 3200"), "ram-f8b4e2f14c")
+        self.assertNotEqual(ps.identify("mb", "PRIME H610M-K D4 ARGB H+M.2"), "mb-815ac99da5")
+        self.assertIsNone(ps.identify("ssd", "三星990 PRO 1TB/2TB"))
+        self.assertIsNone(ps.identify("hdd", "ST2000DM008 4TB"))
+        self.assertIsNone(ps.identify("hdd", "ST2000DM008 2TB OEM"))
+
+    def test_public_feed_is_data_only(self):
+        import public_sources as ps
+
+        page = '<script src="/data/quotes.abc12345.js"></script>'
+        row = dict(c="显卡", n="ATS-RX9070GRE-O12G 黑色三风扇", p=4550)
+
+        def parse(rows, total=1, html=page):
+            data = dict(updated_at="2024-01-01 12:00:00", parts=rows, total=total)
+            return ps.parse_east(html, lambda _: "window.DJPC_QUOTES = " + json.dumps(data) + ";")
+
+        self.assertTrue(parse([row])["stale"])
+        self.assertEqual(parse([row])["items"][0]["price"], 4550)
+        for p in [False, 0, -1, 3072, 12000, 1.001]:
+            self.assertFalse(parse([{**row, "p": p}])["items"])
+        with self.assertRaises(ValueError):
+            parse([row], total=2)
+        with self.assertRaises(ValueError):
+            parse([row], html=page.replace("/data/", "https://example.org/data/"))
+        with self.assertRaises(ValueError):
+            ps.parse_east(page, lambda _: "window.DJPC_QUOTES = alert(1);")
+
+    def test_public_duplicate_price_or_changed_identity(self):
+        import public_sources as ps
+
+        key = "gpu-dd88b62597"
+        row = dict(candidate=key, title="A", price=4550, link=ps.BUILDER)
+        for ids, items in [
+            (server.ids, [row, dict(row, price=4580)]),
+            ({key: dict(server.ids[key], name="B")}, [row]),
+        ]:
+            self.assertEqual(ps.selected({"items": items}, ids, key)["items"], [])
+
+    def test_public_media_only_single_stick_exact_price(self):
+        import public_sources as ps
+
+        page = (
+            'ZOL<h3><a href="/memory/index1380238.shtml">海盗船复仇者LPX 32GB DDR4 3200 '
+            '<span>单条（32GB）</span></a></h3>参考价：</span><span class="price price-normal">'
+            '<b class="price-sign">￥</b><b class="price-type">910</b></span>'
+        )
+        self.assertEqual(ps.parse_zol(page, "ram")["items"][0]["candidate"], "ram-f8b4e2f14c")
+        for changed in [
+            page.replace("单条（32GB）", "套装（2×16GB）"),
+            page.replace("910", "399-910"),
+            page.replace("3200", "3600"),
+            page.replace("1380238", "1161691"),
+        ]:
+            self.assertFalse(ps.parse_zol(changed, "ram")["items"])
+
+    def test_public_family_cannot_count_as_exact(self):
+        import public_sources as ps
+
+        page = '<title>Tt启航者F4价格_报价</title><dt>参考价：</dt><dd><span class="r-price fc-red" id="nowPrice"><em>￥</em>149</span>'
+        self.assertTrue(ps.parse_special(page, ps.CASE)["items"][0]["family"])
+        with self.assertRaises(ValueError):
+            ps.parse_special(page.replace("F4", "F4 S"), ps.CASE)
+        with self.assertRaises(ValueError):
+            ps.parse_special(page, ps.PROMO)
+
+    def test_public_channel_fallback_must_verify_history(self):
+        import live_prices as lp
+
+        key = "cpu-161fb4102b"
+        day = server.catalog["date"]
+        item = server.ids[key]
+        row = dict(
+            item, date=day, updated_at=server.catalog["updated"], history=[dict(d=day, p=item["price"])]
+        )
+        with (
+            patch.object(lp, "preferred", lp.CHANNEL_HOSTS[0]),
+            patch("sources.fetch", side_effect=[lp.sources.DownloadError("offline"), row]),
+        ):
+            self.assertEqual(lp.direct(item, day)["via"], lp.CHANNEL_HOSTS[1])
+        row["history"][0]["p"] += 1
+        with patch("sources.fetch", return_value=row), self.assertRaises(lp.quality.FeedError):
+            lp.direct(item, day)
+
+    def test_public_offline_and_feed_whitelist(self):
+        import live_prices as lp
+
+        for name in lp.public.EXTRA:
+            with self.assertRaises(ValueError):
+                lp.query({"cat": "cpu", "source": name}, server.ids, server.catalog["date"], offline=True)
+        with self.assertRaises(lp.sources.DownloadError):
+            lp.sources.fetch(host="example.org")
+
     def test_feed_retention_and_projection(self):
         from datetime import date, timedelta
 

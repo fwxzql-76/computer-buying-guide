@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import price_quality as quality
+import public_sources as public
 import sources
 
 # Curated public category starting pages. A card must carry its own product URL.
@@ -322,13 +323,17 @@ def download(url):
         allow_redirects=False,
         headers={"User-Agent": "PickPC/1.2 (educational price comparison)"},
     ) as response:
-        if response.status_code != 200 or "text/html" not in response.headers.get("Content-Type", ""):
+        kind = response.headers.get("Content-Type", "").lower()
+        accepted = ("javascript", "text/plain", "octet-stream") if url.endswith(".js") else ("text/html",)
+        if response.status_code != 200 or not any(s in kind for s in accepted):
             raise ValueError("来源未返回商品页面")
         buf = bytearray()
         for block in response.iter_content(65536):
             if len(buf) + len(block) > 3000000:
                 raise ValueError("来源页面过大")
             buf.extend(block)
+        if url.startswith(public.ZOL + "/") or url == public.CASE:
+            return buf.decode("gb18030", errors="replace")
         return buf.decode("utf8")
 
 
@@ -339,9 +344,19 @@ def fetch(url, refresh=False):
         prev = CACHE.get(url)
         if prev and now - prev[0] < (30 if refresh else TTL):
             return {**prev[1], "cached": True}
-        if url in PENDING:
-            raise ValueError("正在核对同一来源，稍后重试")
-        PENDING[url] = True
+        waiting = PENDING.get(url)
+        if waiting is None:
+            PENDING[url] = threading.Event()
+    if waiting is not None:
+        if not waiting.wait(timeout=25):
+            raise ValueError("同一来源核对超时")
+        with LOCK:
+            ready = CACHE.get(url)
+        if ready and ready is not prev:
+            return {**ready[1], "cached": True}
+        if prev and time.monotonic() - prev[0] < 86400:
+            return {**prev[1], "cached": True, "stale": True}
+        raise ValueError("未能取得新的报价")
     try:
         with LIMIT:
             try:
@@ -349,7 +364,15 @@ def fetch(url, refresh=False):
             except OSError:
                 time.sleep(0.35)
                 text = download(url)
-        if url.startswith(JD + "/"):
+        if url == public.BUILDER:
+            with LIMIT:
+                result = public.parse_east(text, download)
+        elif url.startswith(public.ZOL + "/"):
+            cat = next(c for c in public.PAGES if public.resource("zol", c, None) == url)
+            result = public.parse_zol(text, cat)
+        elif url in (public.CASE, public.PROMO):
+            result = public.parse_special(text, url)
+        elif url.startswith(JD + "/"):
             parser = Retail(url)
             parser.feed(text)
             result = parser.result()
@@ -371,7 +394,7 @@ def fetch(url, refresh=False):
         raise ValueError("来源暂不可用，未采用任何新价格") from exc
     finally:
         with LOCK:
-            PENDING.pop(url, None)
+            PENDING.pop(url).set()
 
 
 def norm(s):
@@ -457,29 +480,60 @@ def supplier(cat, ids, refresh=False):
         rows.append(x)
     if not rows:
         raise ValueError("无该品类报价")
-    return {**block, "items": rows}
+    now = datetime.fromisoformat(quality.stamp()).replace(tzinfo=None)
+    fresh = [
+        r
+        for r in rows
+        if -timedelta(minutes=5) <= now - datetime.fromisoformat(r["updated"]) <= timedelta(hours=72)
+    ]
+    return {**block, "items": fresh or rows, "stale": bool(block.get("stale") or not fresh)}
+
+
+def matching(source, cat, key, ids, force):
+    url = public.resource(source, cat, key)
+    if not url:
+        return {"unsupported": True, "items": []}
+    return public.selected(fetch(url, force), ids, key)
+
+
+CHANNEL_HOSTS = ("diannaobaojia.com", "baojia.xinde8.com", "baojia.yunzhuanmi.com")
+preferred = CHANNEL_HOSTS[0]
 
 
 def direct(item, day):
+    global preferred
+    # These alternate hosts carry the same feed. Never count them as additional sellers.
     with LIMIT:
-        try:
-            raw = sources.fetch(action="item", id=item["id"], attempts=1, timeout=7)
-        except sources.DownloadError:
-            # Retry transient network errors without disabling certificate verification.
-            time.sleep(0.45)
-            raw = sources.fetch(action="item", id=item["id"], attempts=1, timeout=7)
+        first = preferred
+        hosts = [first] + [h for h in CHANNEL_HOSTS if h != first]
+        for host in hosts:
+            try:
+                raw = sources.fetch(action="item", id=item["id"], attempts=1, timeout=4, host=host)
+                break
+            except sources.DownloadError:
+                if host == hosts[-1]:
+                    raise
     quality.check_row(raw, item["cat"])
     quality.verify_time(raw["date"], raw["updated_at"])
     quality.require(
         raw["date"] >= day and all(raw[k] == item[k] for k in ("id", "name", "brand", "cat")),
         "型号或日期不一致",
     )
+    if raw.get("history"):
+        quality.parse_detail(raw, raw, raw["date"])
+    age = datetime.fromisoformat(quality.stamp()).replace(tzinfo=None) - datetime.fromisoformat(
+        raw["updated_at"]
+    )
+    quality.require(age >= -timedelta(minutes=5), "未来时间")
+    preferred = host
     return dict(
+        stale=age > timedelta(hours=72),
+        via=host,
         price=raw["price"] or None,
         stock=raw["ask"],
         updated=raw["updated_at"],
         checkedAt=quality.stamp(),
-        link="https://diannaobaojia.com/p/" + item["id"] + ".html",
+        link="https://" + host + "/p/" + item["id"] + ".html",
         title=item["name"],
     )
 
@@ -564,17 +618,9 @@ def query(payload, ids, day, *, offline=False, container=False):
         raise ValueError("请选择有效品类")
     if key is not None and (not isinstance(key, str) or key not in ids or ids[key]["cat"] != cat):
         raise ValueError("型号已变更，请重新选择")
-    if payload.get("source") == "compare":
-        if not key:
-            raise ValueError("请选择具体配件")
-        result = query({"cat": cat, "id": key, "source": "jd", "refresh": payload.get("refresh")}, ids, day)
-        result.update(
-            query({"cat": cat, "id": key, "source": "supplier", "refresh": payload.get("refresh")}, ids, day)
-        )
-        for source in ("jd", "supplier"):
-            group = result[source]
-            group["items"] = [x for x in group["items"] if x.get("candidate") == key]
-        return result
+    compare = payload.get("source") == "compare"
+    if compare and not key:
+        raise ValueError("请选择具体配件")
     if payload.get("url"):
         if container:
             raise ValueError("商品链接查询仅限本机模式")
@@ -604,17 +650,22 @@ def query(payload, ids, day, *, offline=False, container=False):
     jobs = {"jd": (retailer, cat, ids, None, force), "supplier": (supplier, cat, ids, force)}
     if key:
         jobs["channel"] = (direct, ids[key], day)
+        for provider in public.EXTRA:
+            jobs[provider] = (matching, provider, cat, key, ids, force)
     result = {"cat": cat, "id": key, "ttl": TTL}
     selected = payload.get("source")
-    if selected is not None:
+    if selected is not None and not compare:
         if not isinstance(selected, str) or selected not in jobs:
             raise ValueError("未知报价来源")
         jobs = {selected: jobs[selected]}
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=5) as pool:
         running = {name: pool.submit(fn, *args) for name, (fn, *args) in jobs.items()}
         for name, future in running.items():
             try:
-                result[name] = future.result()
+                block = future.result()
+                if compare and name in ("jd", "supplier"):
+                    block = {**block, "items": [x for x in block["items"] if x.get("candidate") == key]}
+                result[name] = block
             except Exception:
                 result[name] = {"error": "本次未能核实", "items": []}
     return result

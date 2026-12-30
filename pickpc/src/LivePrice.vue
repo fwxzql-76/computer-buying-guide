@@ -5,7 +5,7 @@ import { money, sourceId, clean } from './engine.js';
 import { feed, clockLabel, refresh, busy } from './priceSync.js';
 const p = defineProps({ item: { type: Object, required: true } });
 const emit = defineEmits(['fill']);
-const sources = ['jd', 'supplier', 'channel'];
+import { quoteRows, availableSources, providers } from './priceSources';
 const state = ref({}),
   checking = ref({}),
   input = ref(''),
@@ -25,18 +25,15 @@ let request = 0,
   linkRequest = 0,
   timer,
   delay;
+const matches = computed(() => quoteRows(state.value, id.value));
 const same = computed(() =>
-  sources.slice(0, 2).flatMap((source) =>
-    (state.value[source]?.items || [])
-      .filter((v) => v.candidate === id.value)
-      .map((v) => ({
-        ...v,
-        retail: source === 'jd',
-        provider: source === 'jd' ? '京东' : '金英科技',
-        observed: state.value[source].checkedAt,
-        stale: state.value[source].stale,
-      }))
-  )
+  matches.value.filter((v, i, all) => all.findIndex((x) => x.sourceKey === v.sourceKey) === i)
+);
+const others = computed(() => matches.value.filter((x) => !same.value.includes(x)));
+const missed = computed(() =>
+  Object.entries(providers)
+    .filter(([key]) => state.value[key]?.error || state.value[key]?.stale)
+    .map(([, v]) => v)
 );
 const more = computed(() =>
   [
@@ -60,7 +57,8 @@ async function load(refresh = false) {
   clearTimeout(timer);
   const cat = p.item.cat,
     key = id.value;
-  checking.value = { jd: true, supplier: true, channel: true };
+  const sources = availableSources(cat, key);
+  checking.value = Object.fromEntries(sources.map((k) => [k, true]));
   await Promise.all(
     sources.map(async (source) => {
       try {
@@ -168,12 +166,13 @@ onUnmounted(() => {
         <RefreshCw :class="{ spin: isBusy }" />{{ isBusy ? '核价中' : '重新核价' }}
       </button>
     </div>
-    <p v-if="offline" class="fine">离线模式，仅显示本机渠道记录。联网启动后可查询京东与供货商。</p>
+    <p v-if="offline" class="fine">离线模式，仅显示本机渠道记录。联网启动后可查商家标价和媒体参考价。</p>
     <template v-else>
       <p class="fine" v-if="recordWarning">{{ recordWarning }}</p>
       <div class="quoteRow baseLine">
         <div>
-          <b>电脑报价网</b
+          <a v-if="channel?.link" target="_blank" rel="noreferrer" :href="channel.link"><b>电脑报价网 ↗</b></a
+          ><b v-else>电脑报价网</b
           ><small>{{ channel?.updated?.slice(0, 16) || data.updated.slice(0, 16) }} · 未税渠道价</small>
         </div>
         <strong>{{
@@ -188,11 +187,13 @@ onUnmounted(() => {
         <small class="quoteStamp">{{
           checking.channel
             ? '正在查原条目'
-            : channel?.error || channel?.stale
+            : channel?.error
               ? '未连通 · 保留记录'
-              : channel?.checkedAt
-                ? stamp(channel.checkedAt) + ' 核对'
-                : '本地快照'
+              : channel?.stale
+                ? '旧记录 · 请复核'
+                : channel?.checkedAt
+                  ? stamp(channel.checkedAt) + ' 核对'
+                  : '本地快照'
         }}</small>
       </div>
       <button
@@ -203,22 +204,24 @@ onUnmounted(() => {
       >
         有更新，核对全库后重算
       </button>
-      <article v-for="r in same" :key="r.link" class="quoteRow">
+      <article v-for="r in same" :key="r.sourceKey + r.link" class="quoteRow">
         <div>
           <b>{{ r.provider }} · {{ r.retail ? '公开标价' : r.pack || '供货标价' }}</b>
           <a :title="r.title" :href="r.link" target="_blank" rel="noreferrer"
             >{{ r.title }} <ArrowUpRight
           /></a>
-          <a v-if="r.retail && r.source" class="origin" :href="r.source" target="_blank" rel="noreferrer"
-            >标价出处 · 查看公开商品卡 ↗</a
-          ><small v-if="!r.retail"
-            >{{ r.updated }} 更新 · {{ r.stock }} {{ r.lot > 1 ? ' · 最少 ' + r.lot + ' 件' : '' }}
+          <a v-if="r.source" class="origin" :href="r.source" target="_blank" rel="noreferrer"
+            >标价出处 · {{ r.retail ? '查看公开商品卡' : '查看原始价目表' }} ↗</a
+          >
+          <small v-if="r.note">{{ r.note }}</small>
+          <small v-if="r.updated"
+            >{{ r.updated }} 更新 · {{ r.stock || '库存待核' }}
+            {{ r.lot > 1 ? ' · 最少 ' + r.lot + ' 件' : '' }}
             {{ r.taxed ? ' · 含税 ' + money(r.taxed) : ' · 税费待核' }}</small
           >
         </div>
         <div class="priceCell">
-          <strong>{{ r.price ? money(r.price) : '待询' }}</strong
-          ><small
+          <strong>{{ r.price ? money(r.price) : '待询' }}</strong><small
             v-if="r.previousAt"
             :class="{ rise: r.price > r.previousPrice, fall: r.price < r.previousPrice }"
             :title="stamp(r.previousAt) + ' 读取 ' + money(r.previousPrice)"
@@ -237,22 +240,29 @@ onUnmounted(() => {
           </button>
         </div>
       </article>
+      <details v-if="others.length" class="relatedPrices">
+        <summary>还有 {{ others.length }} 条同来源报价</summary>
+        <a
+          v-for="r in others"
+          class="relatedLink"
+          :key="r.title + r.link"
+          target="_blank"
+          :href="r.source || r.link"
+          rel="noreferrer"
+          ><span
+            >{{ r.provider }} · {{ r.title }}
+            <small>{{ r.updated || stamp(r.observed) }} {{ r.stale ? '旧记录' : '' }}</small></span
+          ><b>{{ money(r.price) }} ↗</b></a
+        >
+      </details>
       <p v-if="item.quantity > 1" class="fine">这里按单条报价，清单中的两条合计另算。</p>
       <p v-if="!isBusy && !same.length" class="fine">
         当前没有能对应这个型号的外部报价。其他型号另列，不能代替本款。
       </p>
       <p class="fine" v-if="!isBusy" role="status">
-        京东{{
-          retail?.stale || retail?.error ? '读取失败' : (retail?.items?.length || 0) + ' 条'
-        }}，金英科技{{
-          shop?.unsupported
-            ? '未覆盖此类'
-            : shop?.stale || shop?.error
-              ? '读取失败'
-              : (shop?.items?.length || 0) + ' 条'
-        }}。{{
-          retail?.cached || shop?.cached ? '含缓存，标注原读取时间。' : ''
-        }}报价按单件展示，京东标价不保证库存、运费和个人优惠。
+        {{
+          missed.length ? '本次未核实：' + missed.join('、') + '。' : ''
+        }}按单件展示，读取时间含缓存。媒体参考价和活动标价请回原页核实。
       </p>
       <div class="checkUrl" v-if="!data.container">
         <input

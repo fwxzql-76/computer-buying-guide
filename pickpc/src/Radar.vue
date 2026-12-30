@@ -239,7 +239,7 @@ onMounted(() => {
     <div class="row pagehead">
       <div>
         <h1>{{ s.sandbox ? '四平台模拟' : '实时查价' }}</h1>
-        <p v-if="!s.sandbox">选中配件，对照渠道、京东和供货商的公开标价。</p>
+        <p v-if="!s.sandbox">选中配件，核对渠道、商家和媒体的公开报价。</p>
       </div>
       <button class="text push" v-if="!s.sandbox" @click="s.sandbox = true">多平台与二手模拟</button>
       <button class="outline push" v-else @click="s.sandbox = false">我的清单与渠道价</button>

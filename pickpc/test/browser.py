@@ -1081,6 +1081,20 @@ def checks(page, root, t, scratch):
             if req.get("url"):
                 route.fulfill(json={"url": link, "product": {"title": "测试商品", "offer": None}})
                 return
+            if req["source"] == "compare":
+                route.fulfill(
+                    json={
+                        "id": req["id"],
+                        "channel": {"link": link, "price": 123, "checkedAt": "2026-12-30T13:21:00+08:00"},
+                        "pc": {
+                            "items": [
+                                dict(link=link, price=99, family=True, candidate=req["id"], pack="系列参考")
+                            ]
+                        },
+                        "jd": {"stale": True, "items": [dict(link=link, price=888, candidate=req["id"])]},
+                    }
+                )
+                return
             row = dict(candidate=req["id"], title="浏览器测试专用", link=link, price=723.25)
             block = dict(checkedAt="2026-12-30T13:21:00+08:00", items=[row] if req["source"] == "jd" else [])
             route.fulfill(json={"id": req["id"], req["source"]: block})
@@ -1092,7 +1106,9 @@ def checks(page, root, t, scratch):
         expect(loc(".liveQuotes article")).to_have_count(1)
         verify(loc(".subRail a").count() == 3, "查价分组只保留三个主入口")
         expect(loc(".liveQuotes")).to_contain_text("重新核价")
-        verify({x["source"] for x in calls} == {"channel", "supplier", "jd"}, "三类来源独立加载")
+        verify(
+            {x["source"] for x in calls} == {"channel", "supplier", "jd", "east", "zol"}, "单品五路独立加载"
+        )
         page.get_by_label("京东商品链接").fill(link)
         click("查链接")
         expect(loc(".linkResult")).to_contain_text("没有可确认的公开价")
@@ -1103,7 +1119,15 @@ def checks(page, root, t, scratch):
         verify(page.get_by_label("报价平台").input_value() == "京东", "确认后只预填报价草稿")
         click("重新核价")
         expect(loc(".liveQuotes")).to_contain_text("重新核价")
-        verify(sum(1 for x in calls if x.get("refresh")) == 3, "手动复查全部来源")
+        verify(sum(1 for x in calls if x.get("refresh")) == 5, "手动复查全部来源")
+        nav("prices")
+        click("联网查整单")
+        expect(loc(".onlineBill")).to_contain_text("重新查整单")
+        expect(loc(".onlineBill")).to_contain_text("外部候选 0 件")
+        verify(
+            loc(".onlineLine .baseQuote").count() > 0 and "系列参考" in loc(".onlineBill").inner_text(),
+            "系列价单列，旧记录和系列价不抬高外部覆盖",
+        )
         verify(not errors, "无脚本和请求错误")
         print("PASS", count, flush=True)
     except Exception:

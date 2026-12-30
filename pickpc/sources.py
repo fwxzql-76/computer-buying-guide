@@ -16,7 +16,10 @@ class DownloadError(FeedError):
     """Sanitized error suitable for the local progress screen."""
 
 
-def fetch(*, timeout=15, attempts=3, client=None, report=None, **params):
+def fetch(*, timeout=15, attempts=3, client=None, report=None, host="diannaobaojia.com", **params):
+    if host not in ("diannaobaojia.com", "baojia.xinde8.com", "baojia.yunzhuanmi.com"):
+        raise DownloadError("非指定渠道")
+    target = BASE if host == "diannaobaojia.com" else "https://" + host + "/api.php?"
     if requests is None:
         raise DownloadError("缺少网络依赖，请安装 requests")
     for attempt in range(1, attempts + 1):
@@ -25,12 +28,15 @@ def fetch(*, timeout=15, attempts=3, client=None, report=None, **params):
         retry = True
         try:
             with (client or requests).get(
-                BASE,
+                target,
                 params=params,
-                timeout=(6, timeout),
+                allow_redirects=False,
+                timeout=(min(6, timeout), timeout),
                 headers={"User-Agent": "PickPC/1.1 (educational local desktop price viewer)"},
             ) as response:
                 response.raise_for_status()
+                if getattr(response, "is_redirect", False) is True:
+                    raise DownloadError("渠道地址已变更")
                 reply = response.json()
             if not isinstance(reply, dict) or not reply.get("ok") or not isinstance(reply.get("data"), dict):
                 raise DownloadError("来源没有返回有效数据，请稍后再试")
