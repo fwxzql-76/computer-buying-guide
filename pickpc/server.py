@@ -29,6 +29,7 @@ import planner
 import price_quality as quality
 import retail
 import sources
+import store_quotes
 from runner import Runner
 
 ROOT = Path(__file__).resolve().parent
@@ -191,6 +192,8 @@ def index():
         return {
             **catalog,
             "sync": state_view(),
+            "merchantAudit": store_quotes.audit(ids),
+            "storeLinks": [k for k in store_quotes.links() if k in ids and store_quotes.active(ids[k])],
             "liveDisabled": OFFLINE or os.getenv("PICKPC_LIVE_QUOTES") == "0",
             "rules": rules,
             "audit": audit,

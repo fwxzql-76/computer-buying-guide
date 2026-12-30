@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import price_quality as quality
 import public_sources as public
 import sources
+import store_quotes
 
 # Curated public category starting pages. A card must carry its own product URL.
 JD = "https://item.jd.com"
@@ -110,6 +111,7 @@ class Retail(HTMLParser):
         self.canonical = ""
         self.text_key = ""
         self.offers = {}
+        self.conflicts = set()
         self.ld = None
         self.direct = []
 
@@ -181,6 +183,13 @@ class Retail(HTMLParser):
         if not amount or not c["title"] or len(c["title"]) > 300:
             return
         sku = c["link"].split("/")[-1][:-5]
+        if sku in self.conflicts:
+            return
+        old = self.offers.get(sku)
+        if old and (old["title"] != c["title"] or old["price"] != amount):
+            self.conflicts.add(sku)
+            del self.offers[sku]
+            return
         self.offers[sku] = dict(link=c["link"], title=c["title"], price=amount, sku=sku, source=self.url)
 
     def result(self):
@@ -192,6 +201,7 @@ class Retail(HTMLParser):
             item = dict(price=self.direct[0], link=self.url, title=self.title[:250], source=self.url)
         return {
             "items": offers,
+            "conflicts": sorted(self.conflicts),
             "product": {"title": self.title.strip()[:250], "link": self.url, "offer": item},
         }
 
@@ -364,7 +374,9 @@ def fetch(url, refresh=False):
             except OSError:
                 time.sleep(0.35)
                 text = download(url)
-        if url == public.BUILDER:
+        if url.startswith(store_quotes.RM):
+            result = store_quotes.parse_market(text)
+        elif url == public.BUILDER:
             with LIMIT:
                 result = public.parse_east(text, download)
         elif url.startswith(public.ZOL + "/"):
@@ -384,7 +396,7 @@ def fetch(url, refresh=False):
             result = {"items": parser.items}
         result.update(checkedAt=quality.stamp(), cached=False)
         with LOCK:
-            if len(CACHE) >= 40:
+            if len(CACHE) >= 96:
                 CACHE.pop(next(iter(CACHE)))
             CACHE[url] = (time.monotonic(), result)
         return result
@@ -650,6 +662,7 @@ def query(payload, ids, day, *, offline=False, container=False):
     jobs = {"jd": (retailer, cat, ids, None, force), "supplier": (supplier, cat, ids, force)}
     if key:
         jobs["channel"] = (direct, ids[key], day)
+        jobs["store"] = (store_quotes.check, ids[key], fetch, force)
         for provider in public.EXTRA:
             jobs[provider] = (matching, provider, cat, key, ids, force)
     result = {"cat": cat, "id": key, "ttl": TTL}

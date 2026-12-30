@@ -275,6 +275,149 @@ class Tests(unittest.TestCase):
         with self.assertRaises(lp.sources.DownloadError):
             lp.sources.fetch(host="example.org")
 
+    def test_merchant_reviewed_map_consistency(self):
+        from urllib.parse import urlsplit
+
+        import store_quotes as sq
+
+        cards = {}
+        for k, entry in sq.links().items():
+            item = server.ids[k]
+            self.assertTrue(sq.active(item))
+            self.assertFalse(sq.active(dict(item, name=item["name"] + " V2")))
+            for rule in entry["offers"]:
+                url = urlsplit(sq.url_for(rule))
+                self.assertIn(url.netloc, {"rmperday.com", "item.jd.com"})
+                self.assertEqual(url.scheme, "https")
+                self.assertRegex(rule["titleHash"], "^[0-9a-f]{64}$")
+                self.assertEqual(cards.setdefault(rule["card"], k), k)
+                self.assertNotIn("price", rule)
+                if rule["site"] == "jd":
+                    self.assertRegex(rule["card"], "^[A-Za-z0-9_-]{22}$")
+                    if rule.get("fallback"):
+                        sq.url_for({**rule, "page": rule["fallback"]})
+                else:
+                    self.assertRegex(rule["card"], "^p_[0-9a-f]{32}$")
+                    self.assertTrue(rule["shop"])
+        audit = sq.audit(server.ids)
+        self.assertTrue(set(audit["models"]) <= set(server.ids))
+        for cat in ("case", "cooler", "psu"):
+            self.assertTrue(any(k.startswith(cat + "-") for k in audit["models"]))
+
+    def test_merchant_named_card_strict_identity_and_age(self):
+        from datetime import datetime, timedelta
+
+        import store_quotes as sq
+
+        now = datetime(2026, 12, 30, 20, 0, tzinfo=sq.quality.ZONE)
+        card = "p_" + "a" * 32
+        v = dict(
+            platform="tb",
+            shop="示例店",
+            sku=card,
+            price=249,
+            observed="2026-12-30 19:00",
+            title="白色 650W",
+            ambiguous=False,
+            spec="",
+            stale=False,
+            url="/out/" + card + "?source=deals",
+        )
+        rule = dict(
+            site="rm",
+            category="psu",
+            query="示例",
+            card=card,
+            shop=v["shop"],
+            titleHash=sq.title_hash(v["title"]),
+        )
+        item = dict(id="psu-demo", price=250)
+
+        def parse(row):
+            text = (
+                '<article class="quote-card"><div class="quote-card-price">¥249 <small>展示价</small></div>'
+                '<div class="quote-card-title">白色 650W</div><div>店铺：示例店</div><div>采集：2026-12-30 19:00</div>'
+                "<input data-product='" + json.dumps(row) + "'></article>"
+            )
+            return sq.parse_market(text)["items"]
+
+        row = parse(v)[0]
+        self.assertEqual(sq.match(rule, row, item, now)["seller"], v["shop"])
+        for kwargs in [
+            dict(ambiguous=True),
+            dict(stale=True),
+            dict(platform="unknown"),
+            dict(shop="未提供"),
+            dict(price=159),
+            dict(spec="多款"),
+        ]:
+            self.assertFalse(parse(dict(v, **kwargs)))
+        for kwargs in [
+            dict(title="黑色 650W"),
+            dict(sku="other"),
+            dict(shop="不同店"),
+            dict(price=0),
+            dict(observed="无日期"),
+        ]:
+            self.assertIsNone(sq.match(rule, dict(row, **kwargs), item, now))
+        for offset in [47, -2]:
+            self.assertIsNone(sq.match(rule, row, item, now + timedelta(hours=offset)))
+
+    def test_merchant_backup_requires_original_product(self):
+        import store_quotes as sq
+
+        item = {"id": "case-demo", "brand": "品牌", "name": "款式", "price": 800}
+        rule = dict(
+            site="jd", page="a" * 22, fallback="b" * 22, card="c" * 22, titleHash=sq.title_hash("白色机箱")
+        )
+        original = sq.url_for(rule)
+        alt = sq.url_for({**rule, "page": rule["fallback"]})
+        card = dict(
+            sku=rule["card"], source=alt, link=sq.JD + rule["card"] + ".html", title="白色机箱", price=789
+        )
+        data = {original: {"items": [], "checkedAt": "first"}, alt: {"items": [card], "checkedAt": "second"}}
+
+        def load(url, refresh):
+            return data[url]
+
+        with patch.object(sq, "links", return_value={"case-demo": dict(item, offers=[rule])}):
+            self.assertEqual(sq.check(item, load)["items"][0]["readAt"], "second")
+            data[original]["conflicts"] = [rule["card"]]
+            self.assertFalse(sq.check(item, load)["items"])
+            data[original]["conflicts"] = []
+            data[alt]["stale"] = True
+            self.assertFalse(sq.check(item, load)["items"])
+            data[alt]["stale"] = False
+            for x in [dict(title="黑色机箱"), dict(source=original), dict(link=original)]:
+                data[alt]["items"] = [dict(card, **x)]
+                self.assertFalse(sq.check(item, load)["items"])
+
+    def test_merchant_conflicting_card_prices_drop(self):
+        from live_prices import Retail
+
+        url = "https://item.jd.com/123456.html"
+        p = Retail(url)
+        p.feed('<title>商品 - 京东</title><link rel="canonical" href="' + url + '">')
+        for price in (399, 699, 399):
+            p.feed(
+                f'<a class="youLikeItem" href="//item.jd.com/999999.html"><h5 title="示例"></h5><span class="takePrice"><i>{price}</i></span></a>'
+            )
+        result = p.result()
+        self.assertEqual(result["conflicts"], ["999999"])
+        self.assertFalse(result["items"])
+
+    def test_merchant_offline_blocks_lookup(self):
+        import live_prices as live
+
+        with patch("store_quotes.check") as checked, self.assertRaises(ValueError):
+            live.query(
+                {"source": "store", "cat": "psu", "id": "psu-e6c252ed29"},
+                server.ids,
+                server.catalog["date"],
+                offline=True,
+            )
+        checked.assert_not_called()
+
     def test_feed_retention_and_projection(self):
         from datetime import date, timedelta
 

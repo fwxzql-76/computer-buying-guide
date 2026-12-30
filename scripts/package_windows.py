@@ -127,6 +127,7 @@ def main():
             "server.py",
             "live_prices.py",
             "public_sources.py",
+            "store_quotes.py",
             "runner.py",
             "childjob.py",
             "sources.py",

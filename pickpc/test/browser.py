@@ -1106,9 +1106,10 @@ def checks(page, root, t, scratch):
         expect(loc(".liveQuotes article")).to_have_count(1)
         verify(loc(".subRail a").count() == 3, "查价分组只保留三个主入口")
         expect(loc(".liveQuotes")).to_contain_text("重新核价")
-        verify(
-            {x["source"] for x in calls} == {"channel", "supplier", "jd", "east", "zol"}, "单品五路独立加载"
-        )
+        expected = {"channel", "supplier", "jd", "east", "zol"}
+        if calls[-1]["id"] in json.loads((ROOT / "data/store_links.json").read_bytes()):
+            expected.add("store")
+        verify({x["source"] for x in calls} == expected, "按型号独立加载来源，绑定商家时增查商品页")
         page.get_by_label("京东商品链接").fill(link)
         click("查链接")
         expect(loc(".linkResult")).to_contain_text("没有可确认的公开价")
@@ -1117,9 +1118,12 @@ def checks(page, root, t, scratch):
         click("填入报价")
         expect(page.get_by_label("商品标价", exact=True)).to_have_value("723.25")
         verify(page.get_by_label("报价平台").input_value() == "京东", "确认后只预填报价草稿")
+        before_refresh = len(calls)
         click("重新核价")
         expect(loc(".liveQuotes")).to_contain_text("重新核价")
-        verify(sum(1 for x in calls if x.get("refresh")) == 5, "手动复查全部来源")
+        verify(
+            {x["source"] for x in calls[before_refresh:] if x.get("refresh")} == expected, "手动复查全部来源"
+        )
         nav("prices")
         click("联网查整单")
         expect(loc(".onlineBill")).to_contain_text("重新查整单")
@@ -1128,6 +1132,27 @@ def checks(page, root, t, scratch):
             loc(".onlineLine .baseQuote").count() > 0 and "系列参考" in loc(".onlineBill").inner_text(),
             "系列价单列，旧记录和系列价不抬高外部覆盖",
         )
+        nav("parts")
+        click("机箱")
+        page.get_by_label("有商家比价记录").check()
+        cards = loc(".catalogrow")
+        expect(cards.first).to_be_visible()
+        verify(
+            cards.count() > 0 and cards.count() == loc(".catalogrow .shopLink button").count(),
+            "商家记录筛选后均有核价入口",
+        )
+        page.set_viewport_size({"width": 390, "height": 844})
+        price_button = loc(".catalogrow .shopLink button").first
+        expect(price_button).to_be_visible()
+        verify(
+            page.evaluate("document.documentElement.scrollWidth <= innerWidth"),
+            "手机商家入口可见，无横向溢出",
+        )
+        start = len(calls)
+        price_button.click()
+        expect(loc(".liveQuotes")).to_contain_text("重新核价")
+        page.wait_for_timeout(900)
+        verify(any(x.get("cat") == "case" for x in calls[start:]), "比价记录会重新查询当前机箱")
         verify(not errors, "无脚本和请求错误")
         print("PASS", count, flush=True)
     except Exception:

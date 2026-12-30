@@ -24,7 +24,9 @@ watch(signature, () => {
 });
 const verified = computed(() => rows.value.filter((x) => x.channel?.price).length);
 const merchant = computed(
-  () => rows.value.filter((x) => x.list?.some((v) => ['jd', 'east', 'supplier'].includes(v.sourceKey))).length
+  () =>
+    rows.value.filter((x) => x.list?.some((v) => ['jd', 'east', 'supplier', 'store'].includes(v.sourceKey)))
+      .length
 );
 const covered = computed(() => rows.value.filter((x) => x.list?.some((v) => !v.family)).length);
 async function check() {
@@ -47,7 +49,7 @@ async function check() {
         });
         if (n !== version) return;
         if (d.id !== row.id) throw new Error('型号已切换');
-        row.error = Object.keys(providers).some((k) => d[k]?.error);
+        row.error = Object.keys(providers).some((k) => d[k]?.error || d[k]?.partial);
         row.aged = Object.keys(providers)
           .filter((k) => d[k]?.stale && !d[k]?.error)
           .map((k) => providers[k]);
@@ -97,9 +99,7 @@ function inspect(item) {
     </div>
     <template v-if="rows.length">
       <p v-if="!running" class="fine">
-        外部同型号候选中，{{ merchant }} 件有零售或供货标价，{{
-          covered - merchant
-        }}
+        外部同型号候选中，{{ merchant }} 件有零售或供货标价，{{ covered - merchant }}
         件仅有媒体或促销参考。系列价不计入。
       </p>
       <p class="fine">每个来源列一条单价，点品类看全部报价，点金额回原页。</p>
@@ -122,7 +122,7 @@ function inspect(item) {
           <small v-else-if="!row.pending">{{ row.channel?.stock || '未核实渠道价' }}</small>
           <a
             v-for="quote in row.list"
-            :key="quote.link"
+            :key="quote.link + (quote.seller || '')"
             target="_blank"
             rel="noreferrer"
             :href="quote.sourceKey === 'east' ? quote.source : quote.link"

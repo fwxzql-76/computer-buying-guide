@@ -27,12 +27,12 @@ let request = 0,
   delay;
 const matches = computed(() => quoteRows(state.value, id.value));
 const same = computed(() =>
-  matches.value.filter((v, i, all) => all.findIndex((x) => x.sourceKey === v.sourceKey) === i)
+  matches.value.filter((v, i, all) => all.findIndex((x) => x.provider === v.provider) === i)
 );
 const others = computed(() => matches.value.filter((x) => !same.value.includes(x)));
 const missed = computed(() =>
   Object.entries(providers)
-    .filter(([key]) => state.value[key]?.error || state.value[key]?.stale)
+    .filter(([key]) => state.value[key]?.error || state.value[key]?.stale || state.value[key]?.partial)
     .map(([, v]) => v)
 );
 const more = computed(() =>
@@ -57,7 +57,7 @@ async function load(refresh = false) {
   clearTimeout(timer);
   const cat = p.item.cat,
     key = id.value;
-  const sources = availableSources(cat, key);
+  const sources = availableSources(cat, key, data.value?.storeLinks);
   checking.value = Object.fromEntries(sources.map((k) => [k, true]));
   await Promise.all(
     sources.map(async (source) => {
@@ -204,7 +204,7 @@ onUnmounted(() => {
       >
         有更新，核对全库后重算
       </button>
-      <article v-for="r in same" :key="r.sourceKey + r.link" class="quoteRow">
+      <article v-for="r in same" :key="r.provider + r.link" class="quoteRow">
         <div>
           <b>{{ r.provider }} · {{ r.retail ? '公开标价' : r.pack || '供货标价' }}</b>
           <a :title="r.title" :href="r.link" target="_blank" rel="noreferrer"
@@ -245,19 +245,27 @@ onUnmounted(() => {
         <a
           v-for="r in others"
           class="relatedLink"
-          :key="r.title + r.link"
+          :key="r.provider + r.title + r.link"
           target="_blank"
           :href="r.source || r.link"
           rel="noreferrer"
           ><span
             >{{ r.provider }} · {{ r.title }}
-            <small>{{ r.updated || stamp(r.observed) }} {{ r.stale ? '旧记录' : '' }}</small></span
+            <small
+              >{{ r.collected || r.updated || stamp(r.observed) }} {{ r.stale ? '旧记录' : '' }}</small
+            ></span
           ><b>{{ money(r.price) }} ↗</b></a
         >
       </details>
+      <p class="fine" v-if="state.store?.checkedAt && !state.store?.items?.length && !isBusy">
+        收录商品本次未通过核对，可能已换款、改名或下架。没有沿用上次价格。
+      </p>
       <p v-if="item.quantity > 1" class="fine">这里按单条报价，清单中的两条合计另算。</p>
       <p v-if="!isBusy && !same.length" class="fine">
         当前没有能对应这个型号的外部报价。其他型号另列，不能代替本款。
+      </p>
+      <p v-if="matches.some((x) => x.seller)" class="fine">
+        店名和展示价来自 RM 比价页，原站可能含推广链接。仅供核对，不自动加入预算。
       </p>
       <p class="fine" v-if="!isBusy" role="status">
         {{

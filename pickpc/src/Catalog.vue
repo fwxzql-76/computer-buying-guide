@@ -54,6 +54,7 @@ const type = ref(''),
   order = ref(market.value ? 'drop' : 'normal'),
   limit = ref(batch.value),
   cap = ref(''),
+  shops = ref(false),
   only = ref(false),
   avail = ref(true),
   rt = ref(false),
@@ -64,6 +65,12 @@ const type = ref(''),
   side = ref(null);
 const category = computed(() => catalog.value.filter((x) => x.cat === s.cat)),
   brandList = computed(() => [...new Set(category.value.map((x) => x.brand))].sort());
+const audit = computed(() => data.value?.merchantAudit);
+function storePage(x) {
+  s.sandbox = false;
+  s.radarId = x.id;
+  go('radar');
+}
 const list = computed(() =>
   category.value
     .filter(
@@ -72,6 +79,7 @@ const list = computed(() =>
         (!avail.value || x.price > 0) &&
         (!cap.value || (x.price > 0 && x.price <= +cap.value)) &&
         (!only.value || x.verified) &&
+        (!shops.value || market.value || audit.value?.models?.[x.id]) &&
         (!type.value || x.brand === type.value) &&
         matchQuery(x, s.search) &&
         (!market.value ||
@@ -99,7 +107,10 @@ const list = computed(() =>
     )
 );
 const delta = (x) => (!x.custom && !x.ask ? x.dated?.delta || 0 : 0);
-watch([type, order, cap, only, avail, mstat, range, () => s.search], () => (limit.value = batch.value));
+watch(
+  [type, order, cap, shops, only, avail, mstat, range, () => s.search],
+  () => (limit.value = batch.value)
+);
 const brandScores = computed(() => {
   const rows = brandList.value
     .map((n) => {
@@ -491,8 +502,13 @@ const family = computed(() =>
         </select>
         <label><input v-model="only" type="checkbox" />有选配规则</label
         ><label v-if="!market"><input type="checkbox" v-model="avail" />仅有价</label
+        ><label v-if="!market && audit?.at"><input type="checkbox" v-model="shops" />有商家比价记录</label
         ><small class="push">{{ list.length }} 条</small>
       </div>
+      <p v-if="shops && !market" class="fine">
+        依据
+        {{ audit?.at?.slice(0, 10) }} 的商家和供货报价记录筛选。列表金额仍按清单口径展示，打开单品后重新查价。
+      </p>
       <div class="surface tablewrap">
         <div v-for="x in list.slice(0, limit)" class="catalogrow" :key="x.id">
           <button class="product" @click="see(x)">
@@ -508,8 +524,16 @@ const family = computed(() =>
               </p>
             </div>
           </button>
-          <div class="brief">
-            <span>{{ x.spec || '参数待补' }}</span><small v-if="x.length"
+          <div class="brief" :class="{ shopLink: shops && !market }">
+            <button
+              v-if="shops && !market"
+              class="text"
+              @click="storePage(x)"
+              :aria-label="(data.liveDisabled ? '查看历史 ' : '查商家价 ') + x.name"
+            >
+              {{ data.liveDisabled ? '查看历史' : '查商家价' }} <ChevronRight />
+            </button>
+            <span v-else>{{ x.spec || '参数待补' }}</span><small v-if="x.length"
               >{{ x.length }} mm · {{ x.pins }}</small
             >
           </div>
@@ -601,5 +625,14 @@ const family = computed(() =>
 }
 .brandLines b {
   color: var(--ink);
+}
+@media (max-width: 720px) {
+  .catalogrow .brief.shopLink {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
 }
 </style>

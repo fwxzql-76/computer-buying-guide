@@ -1,0 +1,786 @@
+{
+  "case-2c417388d3": {
+    "name": "GT502弹药库（白色）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "2hShH3Xs93g2tlNDfuF1mg",
+        "card": "u8h-u6SYEf-pWEJcrXPOlg",
+        "titleHash": "29e41a0bcad804d0096ca7987d75c43b93392af39ba82de21f1b216eade24685",
+        "fallback": "Sh935UvoxPneFqwI7PqDLg"
+      }
+    ]
+  },
+  "case-39a7b94c3a": {
+    "name": "GR801幻世神曲面豪华黑色",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "2hShH3Xs93g2tlNDfuF1mg",
+        "card": "x_swL5WqaosY1YCsosjVrA",
+        "titleHash": "985b0c8402891a9c10c440c7aa2d21356e1b37708b29b34a7c97ed32ffbdcddd",
+        "fallback": "cv4HEiEmZqXUENpzrdOLjA"
+      }
+    ]
+  },
+  "case-4fc10e0df4": {
+    "name": "AP202灵光岛曲面机箱（白色）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "FcmtPGNdZFz_sueH8Z8O-g",
+        "card": "O9DlrbB496OlVgqWMFiXsg",
+        "titleHash": "d0044aba71485d9d01f1a7c02a405288c6c76bc0acf2a2c8340903d19e5668d0"
+      }
+    ]
+  },
+  "psu-4b4ad23f7c": {
+    "name": "航嘉WD500K 金牌 额定500W",
+    "brand": "航嘉",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "979n-fhl_uURyFyrWU9oMw",
+        "card": "DrDJNiDyyBj_KiUlE0sS5g",
+        "titleHash": "71bdef05ada14ecb4957cc7ece9c64c2c27e0cc54636c88011130ce802ef9774",
+        "fallback": "-dipxngrBtLbCEujSfsQKQ"
+      },
+      {
+        "site": "rm",
+        "category": "psu",
+        "query": "航嘉",
+        "card": "p_9b9ace3b0f8c4e5aff0de5249a8e5325",
+        "shop": "航嘉官方旗舰店",
+        "titleHash": "71de40776bb2ba95184d345f314aa222ca0a4dd6feb7f6e9e698a25f4dd4e2af"
+      }
+    ]
+  },
+  "psu-d4ae86fd79": {
+    "name": "长城电源X6金牌全模额定 650W",
+    "brand": "长城",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "979n-fhl_uURyFyrWU9oMw",
+        "card": "0ZsXUb204WZYQyKDxBi9ag",
+        "titleHash": "7ac40640d405a0b35613b24e7ae3f1bbb3893ad173b94cb8c6def45504653915",
+        "fallback": "9a0wgsckrzajAhmYoUZdKg"
+      }
+    ]
+  },
+  "psu-98d99b66ea": {
+    "name": "长城电源X7金牌全模（白）ATX3.1额定 750W",
+    "brand": "长城",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "_A7IwaAeOAlmeQwwz6fxzA",
+        "card": "tUjHadMPyKsY6JS-4oDYBQ",
+        "titleHash": "87514ca90575fa8b59cbc6a218a6814fe0f250da516e53fa2c34ae4824ef086c",
+        "fallback": "fontfz8Rntq8yiG_KwzpJg"
+      }
+    ]
+  },
+  "psu-e6c252ed29": {
+    "name": "长城华夏650HC 铜牌 额定650W 盒装",
+    "brand": "长城",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "979n-fhl_uURyFyrWU9oMw",
+        "card": "S2pbkeXNO61gVgO0sdynkA",
+        "titleHash": "131aa34ee62c2ba272d3b09c33641aaf3bdd25b4ef6040ab3468fce5087bb8e2",
+        "fallback": "_A7IwaAeOAlmeQwwz6fxzA"
+      }
+    ]
+  },
+  "psu-1594d1ca87": {
+    "name": "长城电源X7金牌全模ATX3.1 额定 750W",
+    "brand": "长城",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "-dipxngrBtLbCEujSfsQKQ",
+        "card": "ziC7iephP5d6q7mVxqWxwA",
+        "titleHash": "3f240ae02693eab25751ac2a178fc5ccc67e34443f76a6233b1d313fdff78277",
+        "fallback": "0Rfjzo8z5XgPQLcEkAAlrw"
+      }
+    ]
+  },
+  "psu-1b07704130": {
+    "name": "SFX洛基1000W白金（ATX3.1）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "rrjRjhqquGJD-ZWuECEoSw",
+        "card": "bhj-QtQmAodb_fmiMcstXw",
+        "titleHash": "5147def50fdbf2e33a57f78e8de2fd448175393c29a694bdfd8ce3f077313d9b",
+        "fallback": "VX7VXrz_tgGTiqLfwfogzg"
+      }
+    ]
+  },
+  "psu-e07ea12688": {
+    "name": "SFX洛基850W白金 白色（ATX3.1）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "rrjRjhqquGJD-ZWuECEoSw",
+        "card": "STTj1sTeNj1S7VsA46YoZQ",
+        "titleHash": "f0b91bbb251c0a59c45e1d13a05e4ae5c5c3b7060c29749cc3ad163e7328b0e7",
+        "fallback": "pgJZiLTk3A-jVJYtONhZDQ"
+      }
+    ]
+  },
+  "cooler-1fdbc01b1d": {
+    "name": "酷里奥 P60T【性能版】-B V3 黑色双塔六铜管",
+    "brand": "酷里奥",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "YT2RS7n1aivpQqH33wKvpw",
+        "card": "Umt3fxxC6pPWVc2phLe1VQ",
+        "titleHash": "e4cc5bc44dc889db2e0a1486634c0efef4c40d5ee568c37883140b1f80643eca",
+        "fallback": "6Qc9NCN9SxuOqnp1JnNzTg"
+      }
+    ]
+  },
+  "cooler-6ff9b0b14f": {
+    "name": "瓦尔基里GLA360 黑 LED数显",
+    "brand": "瓦尔基里",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "dW_1z-zw1FEIEwzdv-749Q",
+        "card": "r0OYswC9gELH324_SMzOQw",
+        "titleHash": "24ff905732ec4e419ed493efb20b5809061232b3761cc0a6984e42185538ab50"
+      }
+    ]
+  },
+  "cooler-8b032ffed0": {
+    "name": "酷里奥 B60T【标准版】V2双塔六铜管",
+    "brand": "酷里奥",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "YT2RS7n1aivpQqH33wKvpw",
+        "card": "l_10L54mbfS_WkEUvZnLYQ",
+        "titleHash": "72be560c309773ccbc67a22776b016c325a76cdc97500ad9d8560a0d4c51b179",
+        "fallback": "4_Jo4m-MPlJC6TXd25qPwg"
+      }
+    ]
+  },
+  "cooler-acdea64aec": {
+    "name": "酷里奥 P60T【性能版】-B V2 黑色双塔六铜管",
+    "brand": "酷里奥",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "FYxbZ2d1BHyHlVv9vUZLqQ",
+        "card": "zVeZ7dW_ipwGPbIi9OKP8g",
+        "titleHash": "e8304f1d79e9a6c9fbdf96a848e178fea379e14ea8a6592861b1cb9c4b81628e"
+      }
+    ]
+  },
+  "cooler-697349ecb3": {
+    "name": "酷里奥 B60T CRT WH ARGB【幻彩版】纯白双塔六铜管一体顶盖",
+    "brand": "酷里奥",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "HicHLy7oIwtjt_kMUmfn7Q",
+        "card": "cpC2E2MO6_hI-j_K8VWBLQ",
+        "titleHash": "24c969af1b7ceb59398d71349e26ecc5dd37cffacefd65ece7786bd963416c35"
+      }
+    ]
+  },
+  "cooler-071fe1d3ed": {
+    "name": "瓦尔基里N360 BLACK 黑色 6.67吋曲面屏/MGS防堵滤网",
+    "brand": "瓦尔基里",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "EXJVQ3JAvhXMGBVUXtUoYg",
+        "card": "jvJ-ugjnCAozt1VJ1Zcdbw",
+        "titleHash": "b396337e49b78e3e9593a22e7ed0f1a7d617c42f3b320ff3c770dfcb9888f0d6",
+        "fallback": "5gkIJodmS6umcUPutaMXPw"
+      }
+    ]
+  },
+  "cooler-d2db776236": {
+    "name": "瓦尔基里GLA360 白 LED数显",
+    "brand": "瓦尔基里",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "EXJVQ3JAvhXMGBVUXtUoYg",
+        "card": "oii4WbNS8gfRPrXBzOFrCw",
+        "titleHash": "9dee6d6fb807c137ad3f96169317f2e3ae9ae10d7d3cfb240dd82e6dc44fa41a",
+        "fallback": "7EwcI5IgJBKR-PTXb_VOxg"
+      }
+    ]
+  },
+  "case-cf2b165e5c": {
+    "name": "PA602创意国度",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "1_yi2dH-y6Uk-tKBTV-h1w",
+        "card": "m4aHIWXp7f9jDEYUGWPuBA",
+        "titleHash": "8c98f407b8c1638ef3153bc203e65394eb632fe41747bc2255f7b76d232b1934"
+      }
+    ]
+  },
+  "case-38837a3005": {
+    "name": "PA602创意国度木艺版",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "VMUlRc6tnZnq8kPK7kRq7Q",
+        "card": "GYGKx177fnmafw4Kf-ya0w",
+        "titleHash": "2c697bbca0e92b547ea070f49494c8d57d1687d221e5a39637d02081a2a018c4",
+        "fallback": "1aumb7dvd5GQ--wSfWpn-Q"
+      }
+    ]
+  },
+  "case-bd8c88894e": {
+    "name": "PA401 木艺版",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "VMUlRc6tnZnq8kPK7kRq7Q",
+        "card": "7bzwHRCyhkknh9Xj1ZCLCg",
+        "titleHash": "3369e184c65e3556157169e5c54fa5b75129dce6b84f326c05a31011623d27df",
+        "fallback": "1aumb7dvd5GQ--wSfWpn-Q"
+      }
+    ]
+  },
+  "psu-9144e31141": {
+    "name": "长城电源X8金牌全模 额定 850W",
+    "brand": "长城",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "flh2DV3civcpKtXi9o56NA",
+        "card": "sG7rRfnyP2PKgQnAYjf3nQ",
+        "titleHash": "031ba5e87ac5ea341c0ef48c7e822c6d33526d31fbdbcdc9cd70ded0af29834d",
+        "fallback": "BmWuiuYbB7N8M7NTewhSnQ"
+      }
+    ]
+  },
+  "psu-1aba4bfdd3": {
+    "name": "航嘉WD850K 金牌（850W）",
+    "brand": "航嘉",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "kg_bOfb65481DOpf-gcV2A",
+        "card": "vFXtKGLYZccM7hc5ph2KlQ",
+        "titleHash": "3a6fae55834d9eb68043a198ec98ce00f3838110a6038af16c1741fc9da8aecd",
+        "fallback": "u41AU1-wXBiQfj6TbpapUQ"
+      }
+    ]
+  },
+  "psu-745c6e085c": {
+    "name": "航嘉WD750K金牌（750W）",
+    "brand": "航嘉",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "wLi207dcoa9NtV3KHZE10Q",
+        "card": "i_xo90j378n4glogeSlg8g",
+        "titleHash": "4101b099144da3fd3cc215cdda55fc7db5f07bc303fc75004664d10fd5397c60"
+      }
+    ]
+  },
+  "psu-f303b9d4df": {
+    "name": "航嘉WD650K金牌（650W）",
+    "brand": "航嘉",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "zecLUKnqyuNrRDo-OzivCg",
+        "card": "Cy78Uw_1Iz8Pi2KzUdgc8A",
+        "titleHash": "9360d64f2f54158196683db1ff5f8b49bcbb4d5e15cb08882f16173bd441aedf"
+      }
+    ]
+  },
+  "cooler-ce3b809205": {
+    "name": "瓦尔基里B360W-GT 白色 3.95吋IPS LCD屏显",
+    "brand": "瓦尔基里",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "HWDa0vYKdVp82sf1Gr5PQA",
+        "card": "EXJVQ3JAvhXMGBVUXtUoYg",
+        "titleHash": "48dd54df0cd43ece03d15a3cacf6dfb74a4e3d612d043c5ef758a01b38b1cf18",
+        "fallback": "7EwcI5IgJBKR-PTXb_VOxg"
+      }
+    ]
+  },
+  "cooler-d4a9f46ac4": {
+    "name": "瓦尔基里N360 WHITE 白色 6.67吋曲面屏/MGS防堵滤网",
+    "brand": "瓦尔基里",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "HWDa0vYKdVp82sf1Gr5PQA",
+        "card": "vEbLa1HgKjHz31dqtmAolg",
+        "titleHash": "e8a73001406029c4fb746760a56868c971c0a0626d75fd193dcabc4ee51fe6ff"
+      }
+    ]
+  },
+  "cooler-8a9a840c69": {
+    "name": "瓦尔基里GL360白",
+    "brand": "瓦尔基里",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "HWDa0vYKdVp82sf1Gr5PQA",
+        "card": "tfpI9Ue53RYak-bYMgcxHg",
+        "titleHash": "8dd7384a031fc72a06e651baa1f26c1952abb166423cf3d1c0f5f960ebe238a4"
+      }
+    ]
+  },
+  "case-8f167b65a7": {
+    "name": "航嘉S980龙卷风海景房 白色",
+    "brand": "航嘉",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "cv4HEiEmZqXUENpzrdOLjA",
+        "card": "Ic6UePW7u0UslQLZwHmp1Q",
+        "titleHash": "8a8a7d29e2731d0b1378b7d3f69cd3c5891c28363e0a64baefc0d10fd1998590",
+        "fallback": "Df5uV8NoUtzHNVH_dDq1EA"
+      }
+    ]
+  },
+  "case-ac5cb6c2d7": {
+    "name": "GT502弹药库无界版（无立柱白色）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "Sh935UvoxPneFqwI7PqDLg",
+        "card": "OQfNOe1SQe297KxJz4fwmg",
+        "titleHash": "08777a0fe115fff0d51e79e88029e276b65b9b18b6eadebaa454d3b8e3526664"
+      }
+    ]
+  },
+  "cooler-925cd309d4": {
+    "name": "利民水冷（FN360 黑 ARGB 冰封魔境）",
+    "brand": "利民",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "7lItxNZZmdTkYWldNrIDWA",
+        "card": "4CBtFvvWPYBMZL_xAM3XbQ",
+        "titleHash": "2e5caf76e9486590bcdc094849e9d6eca10790d38a95002b072ccdbf6b56c4aa"
+      }
+    ]
+  },
+  "cooler-a3b51d9555": {
+    "name": "龙神360 三代ARGB EXTREME（白色）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "eG4YB0a82pPhfC6jpBwzfQ",
+        "card": "0bVDG-588k_mIa6egnSQmw",
+        "titleHash": "00bd1c1b4c703f3f23630511621ffe6eb2cdccebdbcf60a702722c94850933b4",
+        "fallback": "OY_vlPj9Lpi0FTlapC9v7A"
+      }
+    ]
+  },
+  "cooler-cdb60a7411": {
+    "name": "龙王四曲面360RGB颜值版四代白色",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "eG4YB0a82pPhfC6jpBwzfQ",
+        "card": "1cp-77H-zdjcvR4JURd_9Q",
+        "titleHash": "95ec25b050a4a5b6c4fe44ac197d23bb4969731eea259a6cfa7df179433dc4a0"
+      }
+    ]
+  },
+  "hdd-8edb8803c8": {
+    "name": "希捷酷鱼 2TB 机械盘 ST2000DM005 5400转",
+    "brand": "希捷",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "5fyP55iBepepdL6qQoaN7g",
+        "card": "i7zTk06VjsAeCbJlsDTNrA",
+        "titleHash": "1dd774e5a4e18fc3ecc8b535f1d8ff487f9b808afb25096f85ef25619d260321",
+        "fallback": "fNvgguBhGcu4lnAw7rAZFQ"
+      }
+    ]
+  },
+  "hdd-b17665d864": {
+    "name": "希捷酷鱼 2TB 机械盘 ST2000DM008 7200转",
+    "brand": "希捷",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "5fyP55iBepepdL6qQoaN7g",
+        "card": "K2GU18bcz5ixuzdE0bSftg",
+        "titleHash": "64a78ba8d787745edd01a12af84ace5b31fcf648acfaafb42e497b29d5e82c03",
+        "fallback": "fNvgguBhGcu4lnAw7rAZFQ"
+      }
+    ]
+  },
+  "hdd-7ccbeab85a": {
+    "name": "希捷酷鱼 4TB 机械盘 ST4000DM004",
+    "brand": "希捷",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "ZF80xBgoX9X34ynkFaWyZg",
+        "card": "Ag8eRka1Va5Zg6P5LZ2Tng",
+        "titleHash": "1f287a40df21e6da48a0a273be8053e7b5a1117d69644ba64853cc18847ea589"
+      }
+    ]
+  },
+  "ssd-554ca47aeb": {
+    "name": "三星 990 EVO PLUS 2T",
+    "brand": "三星",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "Ayr5jjL0rP5NvOEt7A4oqQ",
+        "card": "DA2BIw0uJ6zKVMeJmQa99w",
+        "titleHash": "9a0a80f53307b12e7a9150180f8afe306dff387ff84eeb3d6ce54009a4a7f295",
+        "fallback": "j0s9CjHAjGvdl-Z-Ev7XWA"
+      }
+    ]
+  },
+  "ssd-5451181d2b": {
+    "name": "金士顿NV3 1T NVME",
+    "brand": "金士顿",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "pdtdTdPNjSjlVeHF2oT0IQ",
+        "card": "tpzlGBLmSAQwAmNwsKARGg",
+        "titleHash": "d216c07cf65b646c6fdfb0f140559d7896bd7f2284e08e40caabd81f544e659b",
+        "fallback": "udm6VVz2DUbo49xI2LveGQ"
+      }
+    ]
+  },
+  "mb-291cf5c30b": {
+    "name": "华硕TUF GAMING B760M-PLUS WIFI D4 重炮手（HDMI+DP+type-c+2*M.2 ARGB Z463）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "JGL5Fg9Zl1ZsByEmpMTxeg",
+        "card": "vT_s1TWQc_aV9FDCmci6Wg",
+        "titleHash": "95f7af34fc7fba3a6f3917aa36d1382cec9b353c1b1a69d266bbe11a6d91744c"
+      }
+    ]
+  },
+  "mb-4e8108ee67": {
+    "name": "华硕TUF B760M-PLUS D4 重炮手（HDMI+DP+type-c+2*M.2 ARGB）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "JGL5Fg9Zl1ZsByEmpMTxeg",
+        "card": "HC3EkpS_gtpsV_PFy_brnA",
+        "titleHash": "d90da3e60ee9833eacee01bf3522a9c2573fd11ab261ca7a05f0a26687c8cdd4"
+      }
+    ]
+  },
+  "mb-ffac4dda68": {
+    "name": "华硕TX GAMING B850M WIFI W (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "sGqZX_xAni-4b9o100NZGw",
+        "card": "cqejUhotF_MKVQbrIW4pfw",
+        "titleHash": "24fc1f044e533b0c6fba2ca95c705cbab6d5988bbf99a8bb42bbb3a15dbb25c0"
+      }
+    ]
+  },
+  "mb-4bb9275326": {
+    "name": "华硕B850M AYW GAMING WIFI (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "sGqZX_xAni-4b9o100NZGw",
+        "card": "Nux3vNCp1_0vSiWFwzyYXg",
+        "titleHash": "87457b94b683f05b8d9a886ce012d0b9fac63229d9edbfac9df60443778e7276"
+      }
+    ]
+  },
+  "mb-04f13a801a": {
+    "name": "华硕TUF GAMING B850M-E WIFI (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "sGqZX_xAni-4b9o100NZGw",
+        "card": "JV0I3YwTL65WCfQxO7FahQ",
+        "titleHash": "5a0443a99a8ec869c4003968839a4ac3c8ffd5b3967ffdaec735d7f4e9983254"
+      }
+    ]
+  },
+  "mb-5adab35c84": {
+    "name": "华硕TUF GAMING B850M-PLUS WIFI7 黑色 (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "XqNVtLaH8mMeRBKqCxIXEA",
+        "card": "HfYBcJdz9tgDyVVeVhlPKQ",
+        "titleHash": "a2c597b356ca045a05fa3f046db1c4441cc1ee5ce828ebb6cf4c20e448c4afb6"
+      }
+    ]
+  },
+  "case-ce35744904": {
+    "name": "趣造3",
+    "brand": "先马",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "case",
+        "query": "先马趣造",
+        "card": "p_936d64c069444b6757d9c4ce7e850dd2",
+        "shop": "先马商宝专卖店",
+        "titleHash": "6cc9ddaadefb6e3eef2545804af71ff70f670a27d0416764944ae33db81eaa78"
+      },
+      {
+        "site": "rm",
+        "category": "case",
+        "query": "先马趣造",
+        "card": "p_e8b49c08d082186de3363de86d56f922",
+        "shop": "铁哥们电脑科技",
+        "titleHash": "aeaecdf441e79bc8566045cfcd7a9ff0fc6c36de2d255f3593094615697cee40"
+      }
+    ]
+  },
+  "case-8abb7cce52": {
+    "name": "TT 海景房钢影透 S 黑色",
+    "brand": "TT",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "case",
+        "query": "TT",
+        "card": "p_e09e3e049db2c06a83519456255c7397",
+        "shop": "北达正方数码专营店",
+        "titleHash": "45265a26a72371369f72dfd3677ac5378ab20b9af6216bfef6d9269f704cc071"
+      }
+    ]
+  },
+  "cooler-1ac821449c": {
+    "name": "利民风冷/FC140 BLACK（黑 双塔五热管 无光）",
+    "brand": "利民",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "air_cooling",
+        "query": "FC140",
+        "card": "p_1fec9c8c2e72162192f4be99016890ff",
+        "shop": "THERMALRIGHT炫世雨航专卖店",
+        "titleHash": "ee8a5a11d21063e142562d08e36a3776cdd23fca40ee69b13245210146e8eb80"
+      }
+    ]
+  },
+  "cooler-cadb60787d": {
+    "name": "利民风冷/FC140 WHITE（白 双塔五热管 无光）",
+    "brand": "利民",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "air_cooling",
+        "query": "FC140",
+        "card": "p_ba5a57e8abf84b241204205404b4d300",
+        "shop": "THERMALRIGHT炫世雨航专卖店",
+        "titleHash": "74ace0a975cd21a8226c4afa66e50e94a31d7d015061c7bba55024259a6a5229"
+      }
+    ]
+  },
+  "hdd-77b350226a": {
+    "name": "希捷酷狼 8TB NAS盘 ST8000VN004",
+    "brand": "希捷",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "hdd",
+        "query": "酷狼",
+        "card": "p_a6567d0bf73a504244d442bbaa83ac4c",
+        "shop": "宏达电子配件",
+        "titleHash": "c05c826cf7dd3bac7a4f1ff022ee7ae9f81d16c636c8cc40ee2e0e767dd77725"
+      }
+    ]
+  },
+  "hdd-2d96327e0c": {
+    "name": "希捷酷狼 4TB NAS盘 ST4000VN006",
+    "brand": "希捷",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "hdd",
+        "query": "酷狼",
+        "card": "p_72c0766a6c965f2195170fbe7bea7bbe",
+        "shop": "莱希移动硬盘在线网店",
+        "titleHash": "c1ef2115a4bf319e2d42e62eea7f389fdb0e03f0d96ece0fd528d62b2f3b91a5"
+      },
+      {
+        "site": "rm",
+        "category": "hdd",
+        "query": "酷狼",
+        "card": "p_c49244072da36d8fa993db0b6f908158",
+        "shop": "固态硬盘NAS存储店",
+        "titleHash": "4d32a4393e712483bf19cc94120d204df02209dcd02ff4bdc191cabe5c680047"
+      }
+    ]
+  },
+  "hdd-667717630d": {
+    "name": "希捷酷鹰 4TB 监控盘 ST4000VX015",
+    "brand": "希捷",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "hdd",
+        "query": "酷鹰",
+        "card": "p_6a3601b48e1a966c051b961e8888e780",
+        "shop": "恒存智联硬盘批发",
+        "titleHash": "36a397e1bae29bfcbd7e8c81ebb76167397776cbc42825f4eaf654908f08e0fd"
+      },
+      {
+        "site": "rm",
+        "category": "hdd",
+        "query": "酷鹰",
+        "card": "p_7b7c1637aab38869ef0443a19cc94cd6",
+        "shop": "IT数码配件",
+        "titleHash": "36a397e1bae29bfcbd7e8c81ebb76167397776cbc42825f4eaf654908f08e0fd"
+      }
+    ]
+  },
+  "cpu-e80278f716": {
+    "name": "R5-7500F不带集显",
+    "brand": "AMD AM5",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "cpu",
+        "query": "7500F",
+        "card": "p_c83cd9498ec61b1462c9bb28d1a62168",
+        "shop": "冉嘉科技电脑超市 南京实体店",
+        "titleHash": "f4b39b9bf02234ed3767d4b258d424e645d5f0d4360116e67ef59296c2974200"
+      }
+    ]
+  },
+  "cpu-82c5cd50cc": {
+    "name": "R7-9700X集显",
+    "brand": "AMD AM5",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "cpu",
+        "query": "9700X",
+        "card": "p_c5575e60e1f8f330cbb67916bc9f31ce",
+        "shop": "天猫国际自营全球超级店",
+        "titleHash": "db25ae943415167db8f74fbcbbcd461c7cf087acc1fc1478bcb00ae31564a940"
+      }
+    ]
+  },
+  "monitor-a988f4bd1f": {
+    "name": "AG276UZD",
+    "brand": "",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "monitor",
+        "query": "AOC",
+        "card": "p_c2b2b3be6529980915b629e26d5635fa",
+        "shop": "AOC旗舰店",
+        "titleHash": "a8433707eb9c4dfe0b872d586adb8a8cd44bfbf22d094ed2c02777fb78dd4acb"
+      }
+    ]
+  },
+  "monitor-475a1139b1": {
+    "name": "AGP327UZD",
+    "brand": "",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "monitor",
+        "query": "AOC",
+        "card": "p_904601a0e54d58d1de5eea861961c701",
+        "shop": "AOC旗舰店",
+        "titleHash": "3660a03930b973dbf49a15c9b69f3f4b7eb92135d187a04a26482593ff172b88"
+      }
+    ]
+  },
+  "ssd-e0bef1cbca": {
+    "name": "三星 990Pro 2T",
+    "brand": "三星",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "ssd",
+        "query": "990PRO",
+        "card": "p_fe5a76567963d76805940afc1ceeda90",
+        "shop": "三星讯州专卖店",
+        "titleHash": "26f0bda7f4b960af3e4ab2d587c463a2bfdd920d8097d4dfaff12693c0491724"
+      },
+      {
+        "site": "rm",
+        "category": "ssd",
+        "query": "990PRO",
+        "card": "p_d272f05e08cf6e14ee960b94a5177a6a",
+        "shop": "极配DIY硬件",
+        "titleHash": "a7a69aa248bb1b530b5976bd02391140c93262a23a74ec194e57e349f23ec208"
+      }
+    ]
+  },
+  "ssd-db1a96683f": {
+    "name": "三星990 PRO 4TB PCIe4.0",
+    "brand": "三星",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "ssd",
+        "query": "990PRO",
+        "card": "p_3d41b18d35cb47287c6f3bccdf42dd2a",
+        "shop": "三星存储旗舰店",
+        "titleHash": "76a500683f4d9ed1007ecdd20f4556428b80669c269e3746dcc6ca54ca44969b"
+      },
+      {
+        "site": "rm",
+        "category": "ssd",
+        "query": "990PRO",
+        "card": "p_f844a2b0f5fe4cafc951679f0536607c",
+        "shop": "三星存储官方企业店",
+        "titleHash": "9e29e901984d41c5507cb1e3c8a1f3354a45ec5254329dac5fa25d506502694f"
+      }
+    ]
+  },
+  "mb-b20027335f": {
+    "name": "华硕B850M AYW GAMING OC WIFI7 W (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "motherboard",
+        "query": "B850M",
+        "card": "p_32405cad85ed01fa42b0b8819f4cff54",
+        "shop": "玄诚电脑",
+        "titleHash": "e1ca99a788dbebcc2253d1025e904c0652fe0320e0a693d66190b05d76df04e5"
+      }
+    ]
+  }
+}
