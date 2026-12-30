@@ -1,6 +1,8 @@
 # 装机雷达
 
-[课程答辩材料](course/README.md)　[演示视频（5 分 25 秒）](https://github.com/fwxzql-76/computer-buying-guide/releases/download/course-8ca3e53/Radar-demo-1080p.mp4)　[完整课程预览包](https://github.com/fwxzql-76/computer-buying-guide/releases/download/course-8ca3e53/Radar-course-preview.zip)　[答辩投影版](course/04_答辩投影备用.pdf)　[课程报告](course/05_课程报告打印版.pdf)
+[第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-g09-offline)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
+
+> 新版为公开脱敏待补录包，解压后从 video 目录启动麦克风录制工具。旧版视频有合成旁白，不能用作本次提交。
 
 输入预算和用途，选一台装得下、买得起的电脑。也可以直接上传商家报价，检查型号、兼容性和预算，再比较多花 2,000 元能换来什么。
 
