@@ -1,6 +1,6 @@
 # 装机雷达
 
-[第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-g09-offline)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
+[第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-74e94ea)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
 
 > 新版为公开脱敏待补录包，解压后从 video 目录启动麦克风录制工具。旧版视频有合成旁白，不能用作本次提交。
 
@@ -12,7 +12,7 @@
 
 [三分钟入门](新手体验说明.md)　[离线图文指南](快速体验.html)　[三份可导入清单](docs/examples/README.md)　[完整手册](docs/USER_GUIDE.md)　[课堂操作卡](docs/CLASSROOM.md)　[架构设计](docs/DESIGN.md)　[验收记录](docs/TEST_REPORT.md)
 
-[逐项验收表](docs/REVIEW_MATRIX.md)　[51 款详情抽查](docs/source-check.json)　[离线简报示例](docs/examples/market.html)
+[工作台改版与核价说明](docs/STUDIO.md)　[历史覆盖统计](docs/COVERAGE.md)　[逐项验收表](docs/REVIEW_MATRIX.md)　[51 款详情抽查](docs/source-check.json)　[离线简报示例](docs/examples/market.html)
 
 ## 从需求到下单前核价
 
