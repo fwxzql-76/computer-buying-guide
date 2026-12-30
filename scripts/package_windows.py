@@ -128,6 +128,7 @@ def main():
             "live_prices.py",
             "public_sources.py",
             "store_quotes.py",
+            "batch_prices.py",
             "runner.py",
             "childjob.py",
             "sources.py",

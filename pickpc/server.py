@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+import batch_prices
 import hardware
 import live_prices
 import planner
@@ -799,6 +800,11 @@ class Page(BaseHTTPRequestHandler):
             if self.path == "/api/close":
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return self.send_data({"ok": True})
+            if self.path == "/api/batch-prices":
+                disabled = CONTAINER or OFFLINE or os.getenv("PICKPC_LIVE_QUOTES") == "0"
+                with book_lock:
+                    book = catalog
+                return self.send_data(batch_prices.batch.request(b.get("action"), book, disabled))
             if self.path == "/api/live-prices":
                 with book_lock:
                     current, batch = ids, catalog["date"]

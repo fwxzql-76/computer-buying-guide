@@ -17,20 +17,26 @@ export function quoteRows(data, id) {
         .map((v) => ({
           ...v,
           sourceKey: v.market === 'jd' ? 'jd' : source,
-          provider: v.market === 'jd' ? '京东' : v.market === 'tb' ? '淘宝 / 天猫 · ' + v.seller : provider,
+          provider:
+            v.market === 'jd'
+              ? '京东'
+              : v.market === 'tb'
+                ? '淘宝 / 天猫 · ' + v.seller
+                : v.market === 'pdd'
+                  ? '拼多多 · ' + v.seller
+                  : provider,
           retail: source === 'jd' || v.market === 'jd',
           observed: v.readAt || group.checkedAt,
           stale: !!(group.error || group.stale),
-          note:
-            v.market === 'tb'
-              ? 'RM 采集于 ' + v.collected + ' · 下单前核对规格、运费与优惠'
-              : source === 'zol'
-                ? '参考价，更新时间未知'
-                : source === 'promo'
-                  ? '促销条件和有效期待核'
-                  : source === 'pc'
-                    ? '不作为黑色款的确认价'
-                    : '',
+          note: ['pdd', 'tb'].includes(v.market)
+            ? 'RM 采集于 ' + v.collected + ' · 下单前核对规格、运费与优惠'
+            : source === 'zol'
+              ? '参考价，更新时间未知'
+              : source === 'promo'
+                ? '促销条件和有效期待核'
+                : source === 'pc'
+                  ? '不作为黑色款的确认价'
+                  : '',
         }))
     })
     .sort((a, b) => Number(a.stale) - Number(b.stale))

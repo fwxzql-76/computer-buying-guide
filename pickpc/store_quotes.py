@@ -56,10 +56,41 @@ def active(item):
     return bool(entry and all(entry[k] == item[k] for k in ("name", "brand")))
 
 
+CATEGORIES = {
+    "psu",
+    "case",
+    "air_cooling",
+    "liquid_cooling",
+    "cpu",
+    "motherboard",
+    "monitor",
+    "memory",
+    "ssd",
+    "hdd",
+    "gpu",
+}
+
+
+def catalog_url(category, platform, page=1):
+    if (
+        category not in CATEGORIES
+        or platform not in ("tb", "pdd")
+        or type(page) is not int
+        or not 1 <= page <= 50
+    ):
+        raise ValueError("未知平台、类别或页码")
+    params = {"category": category, "fresh": 1, "platform": platform}
+    if page > 1:
+        params["page"] = page
+    return RM + urlencode(params)
+
+
 def url_for(rule):
     if rule["site"] == "jd" and UID.fullmatch(rule["page"]):
         return JD + rule["page"] + ".html"
     if rule["site"] == "rm":
+        if "pageNo" in rule:
+            return catalog_url(rule["category"], rule["platform"], rule["pageNo"])
         return RM + urlencode({"category": rule["category"], "kw": rule["query"], "fresh": 1})
     raise ValueError("未知报价来源")
 
@@ -67,6 +98,8 @@ def url_for(rule):
 def parse_market(text):
     """Use only the public, named listing; never visit affiliate redirects."""
     items = []
+    scanned = {"tb": 0, "pdd": 0}
+    no_seller = {"tb": 0, "pdd": 0}
     for article in text.split('<article class="quote-card">')[1:]:
         article = article.split("</article>", 1)[0]
         raw = re.search(r"data-product='([^']+)'", article)
@@ -74,9 +107,13 @@ def parse_market(text):
             continue
         try:
             v = json.loads(html.unescape(raw[1]))
+            if v.get("platform") not in scanned:
+                continue
+            scanned[v["platform"]] += 1
+            if not v["shop"].strip() or "未提供" in v["shop"]:
+                no_seller[v["platform"]] += 1
             if (
-                v["platform"] != "tb"
-                or v["ambiguous"] is not False
+                v["ambiguous"] is not False
                 or v["stale"] is not False
                 or v["spec"]
                 or not quality.valid_price(v["price"])
@@ -100,11 +137,18 @@ def parse_market(text):
             ):
                 continue
             items.append(
-                dict(sku=uid[1], title=v["title"], price=v["price"], shop=v["shop"], observed=v["observed"])
+                dict(
+                    platform=v["platform"],
+                    sku=uid[1],
+                    title=v["title"],
+                    price=v["price"],
+                    shop=v["shop"],
+                    observed=v["observed"],
+                )
             )
         except (ValueError, TypeError, KeyError, AttributeError):
             continue
-    return {"items": items}
+    return {"items": items, "scanned": scanned, "noSeller": no_seller}
 
 
 def match(rule, row, item, now):
@@ -118,7 +162,7 @@ def match(rule, row, item, now):
         if row.get("link") != JD + rule["card"] + ".html" or row.get("source") != url_for(rule):
             return None
         return dict(row, candidate=item["id"], market="jd", pack="公开商品卡")
-    if row.get("shop") != rule["shop"]:
+    if row.get("platform") != rule.get("platform", "tb") or row.get("shop") != rule["shop"]:
         return None
     try:
         ts = datetime.strptime(row["observed"], "%Y-%m-%d %H:%M").replace(tzinfo=quality.ZONE)
@@ -130,7 +174,7 @@ def match(rule, row, item, now):
         candidate=item["id"],
         title=row["title"],
         price=row["price"],
-        market="tb",
+        market=row["platform"],
         seller=row["shop"],
         link=url_for(rule) + "#:~:text=" + quote(row["title"], safe=""),
         collected=row["observed"],

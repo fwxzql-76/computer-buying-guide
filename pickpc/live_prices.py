@@ -413,9 +413,9 @@ def norm(s):
     return re.sub(r"\s+", "", s).upper()
 
 
-def retailer(cat, ids, link=None, refresh=False):
+def retailer(cat, ids, link=None, refresh=False, read=None):
     url = product_url(link) if link else JD + "/product/" + START[cat] + ".html"
-    data = fetch(url, refresh)
+    data = (read or fetch)(url, refresh)
     results = []
     ref = {
         r.get("ref"): k
@@ -456,11 +456,11 @@ def retailer(cat, ids, link=None, refresh=False):
     return {**data, "items": results, "product": product}
 
 
-def supplier(cat, ids, refresh=False):
+def supplier(cat, ids, refresh=False, read=None):
     if cat not in DEPTS:
         return {"items": [], "unsupported": True}
     url = JY + DEPTS[cat]
-    block = fetch(url, refresh)
+    block = (read or fetch)(url, refresh)
     refs = json.loads((ROOT / "data/crosscheck.json").read_bytes())["rows"]
     rows = []
     for raw in block["items"]:

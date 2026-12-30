@@ -782,5 +782,843 @@
         "titleHash": "e1ca99a788dbebcc2253d1025e904c0652fe0320e0a693d66190b05d76df04e5"
       }
     ]
+  },
+  "monitor-3f3d190785": {
+    "name": "VG249QM5A",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "monitor",
+        "platform": "tb",
+        "pageNo": 1,
+        "card": "p_249af1d7fe7953082f7b5120440a4fe8",
+        "shop": "ASUS华硕旗舰店",
+        "titleHash": "d8116f69f8d09a8ba3bbdb9d05b7e62f984aa6cda7b143554c013584f9192e20"
+      },
+      {
+        "site": "jd",
+        "page": "i40-EGzUNF2XpNDxF5lCLg",
+        "card": "PDatVmBuCWmTaRNv2laP7w",
+        "titleHash": "71f135b45eae7c9df69d30f1cf06d1ab3f67fd5eb0fd98a8fbed89f41dba4662",
+        "fallback": "ruVs9qwwcsfKQzwcWGsOrA"
+      }
+    ]
+  },
+  "monitor-2917e741e4": {
+    "name": "VG27AQ5A",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "i40-EGzUNF2XpNDxF5lCLg",
+        "card": "k4meP-G0AlDOPw_MSZ11TA",
+        "titleHash": "c865af5d2c0d4fe7ac95386e2c3789ceac6c98f0d76e94b72a14bd3441c234bf"
+      }
+    ]
+  },
+  "monitor-1eb0627cc7": {
+    "name": "VG27AQL5A",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "monitor",
+        "platform": "tb",
+        "pageNo": 1,
+        "card": "p_2ea63d8af74282be9a9cca658f231926",
+        "shop": "ASUS华硕旗舰店",
+        "titleHash": "213a334669f0722ad53b7666e2047e1a910472291d394cd6dc98aa8c929572ef"
+      }
+    ]
+  },
+  "monitor-096e7728ca": {
+    "name": "VG27AQM5A",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "VzCWoGYm-2h6WLl9di87bg",
+        "card": "MsvQGBVbfSwEAa1_BYSAQg",
+        "titleHash": "442cd9445cd917c69efe7923d95005a525d29e25455da89e0e8c16fa4ac5aa30",
+        "fallback": "9BzjjbctsfL1WJtn3xqSzA"
+      }
+    ]
+  },
+  "monitor-d6002b9898": {
+    "name": "VG27AQML5A",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "VzCWoGYm-2h6WLl9di87bg",
+        "card": "A3wdg-2c3n_fZGJScVxScA",
+        "titleHash": "de21082a6ca89eac85926915148f5cedfe32421c192e42cc94591bdb347e5d6d",
+        "fallback": "9BzjjbctsfL1WJtn3xqSzA"
+      }
+    ]
+  },
+  "monitor-837cc707a2": {
+    "name": "XG27ACMES",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "ruVs9qwwcsfKQzwcWGsOrA",
+        "card": "e3_QKTfX3G4xkynQE8NhTA",
+        "titleHash": "2215a3358fc930848dac9dce1c415ba0ab2e98ec269222ea3688174ce5002c78"
+      }
+    ]
+  },
+  "monitor-9a2381f927": {
+    "name": "XG27ACMES-W",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "d3AXcSJ7foBgvg2pIFqSAA",
+        "card": "vEdeAUHJ6eaXJ8-4Iag69w",
+        "titleHash": "d4955bc2ae39e946b5c28b9fc8bc1fb644179df1df88fe12d453962ee71a595c"
+      }
+    ]
+  },
+  "monitor-37924e6689": {
+    "name": "XG27ACMEG",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "DzrSQDBXF569K92GnQoCSA",
+        "card": "-IuNtOcaf0Hw1oCMqlYzLQ",
+        "titleHash": "0ee015d88c56d2d4c3d06ad95f28daae2baaa3ded42619c1377c0024ab5ba4d6",
+        "fallback": "PPRGbDZsEerff_UpF72Juw"
+      }
+    ]
+  },
+  "monitor-d926dbec0b": {
+    "name": "XG27ACMEG-W",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "99WhZm1PseDNWWV5ygCQbw",
+        "card": "koIiULkp5tadKzDJMi_lcQ",
+        "titleHash": "fe608aa2fb52e61303534baab340c5cb6523d89952c74a5c55085a36b729bb6e"
+      }
+    ]
+  },
+  "monitor-2a6764e8da": {
+    "name": "XG27UCSR",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "VzCWoGYm-2h6WLl9di87bg",
+        "card": "ddDj-KVeEp51wEkpTmepvQ",
+        "titleHash": "800bfbd77f309eb9fe28c812db4a419fe62839d728b2d74437fb0e37e3102aa8",
+        "fallback": "d3AXcSJ7foBgvg2pIFqSAA"
+      }
+    ]
+  },
+  "monitor-ee9bf28dd6": {
+    "name": "XG27UCG",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "0BkU-F3ZxYFmGeYn-lNzVg",
+        "card": "fZXjNJ6wLecHibdNNQZC0Q",
+        "titleHash": "6309d9f2cefcf8dc9637073f024bcdbd4dd7a3087ee64cb77edae6fd806a6f62"
+      }
+    ]
+  },
+  "monitor-111bd7a8b9": {
+    "name": "XG27UCGR",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "0BkU-F3ZxYFmGeYn-lNzVg",
+        "card": "FEC2QUik5jgRt5XA_m-y4w",
+        "titleHash": "735fae2319cd7fc8de892017c6b0bd256414bbbfd5abe04cd8cf068a6db6cc87",
+        "fallback": "20QuSZjvGZyQcP_6iT14Pg"
+      }
+    ]
+  },
+  "monitor-9059af8e8a": {
+    "name": "XG27UCGR-W",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "0BkU-F3ZxYFmGeYn-lNzVg",
+        "card": "uOQDpW97pyOKdS9PPTT4Uw",
+        "titleHash": "da546dd3d1e1dc249c7e5d5a209a43aeaf1432b1ee9e4b2c6fbd263af450defb"
+      }
+    ]
+  },
+  "monitor-f13ce14310": {
+    "name": "XG27AQDMES",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "monitor",
+        "platform": "tb",
+        "pageNo": 1,
+        "card": "p_16a3c94d3fc4fcf976aa7817236140dc",
+        "shop": "ASUS华硕旗舰店",
+        "titleHash": "62606e5059f8dfe54ae6cd075ecb372eed4716709308883900420d1221012d3b"
+      },
+      {
+        "site": "jd",
+        "page": "0BkU-F3ZxYFmGeYn-lNzVg",
+        "card": "7dMnHR-ycJrQivSgEJIV_w",
+        "titleHash": "fbaaeacf8b1066746df9de6c83dc41957278590e92eca3d82466307746df6e27",
+        "fallback": "20QuSZjvGZyQcP_6iT14Pg"
+      }
+    ]
+  },
+  "monitor-58d5ce9c07": {
+    "name": "XG27ACDNG",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "99WhZm1PseDNWWV5ygCQbw",
+        "card": "t8_sJ_HJVYOERasBmKy-mw",
+        "titleHash": "f9165fe5a22c6c6a483a042251e29e458bf18b887fa436e3e4c22fbcedfbc685"
+      }
+    ]
+  },
+  "monitor-c4b5708db5": {
+    "name": "XG27UQDMS",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "20QuSZjvGZyQcP_6iT14Pg",
+        "card": "UTRAW7xxWt-0ImJjvsDW2A",
+        "titleHash": "c92cf3ad38efb19124f0729fbcd358fc3c5d2fdccc61736680ded8b6a58bbd59"
+      }
+    ]
+  },
+  "monitor-2210b166a3": {
+    "name": "XG259CMS",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "VzCWoGYm-2h6WLl9di87bg",
+        "card": "tHd8bbEiJfxO2VPVt3y5Iw",
+        "titleHash": "dd6e51a47cea6b86bc64a7d0d2c2e6e710a6bea36aaf777177aec93ac89dfb9d"
+      }
+    ]
+  },
+  "monitor-97cf05037f": {
+    "name": "XG259QNSR",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "monitor",
+        "platform": "tb",
+        "pageNo": 1,
+        "card": "p_3c2c8f78ac2feb443060ec7634528f43",
+        "shop": "ASUS华硕旗舰店",
+        "titleHash": "0235c251eab51d4dc6d3617e4152e23eece8b1f90278a76bce36037c997b0817"
+      }
+    ]
+  },
+  "monitor-9e95e81731": {
+    "name": "HKC V2719Q",
+    "brand": "HKC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "oEeIxg9jtz3Jdrnpyz638w",
+        "card": "KRc9Bk83r_hVDXLwkiiIgw",
+        "titleHash": "da0436963f966a30a20a57d074b2ee5c6de3d62de26d7714d1a126f8fa00e553",
+        "fallback": "pnEseMifXH8Pjhzs5g6VrQ"
+      }
+    ]
+  },
+  "monitor-1ee82a7c02": {
+    "name": "HKC T2752U",
+    "brand": "HKC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "Lux2Z5JtbbyBo0w5JQVVOA",
+        "card": "qY7YU9rY60lp07vkdU6GLQ",
+        "titleHash": "2f77dfea9276ed3a442b1c9a5c04fca388b49dc1bb7a9fa9a5dc3c16b0cf5044",
+        "fallback": "Znrm7U4PIOuW6x_6XzrPfQ"
+      }
+    ]
+  },
+  "monitor-dbd102ef7d": {
+    "name": "HKC SG27QC",
+    "brand": "HKC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "oEeIxg9jtz3Jdrnpyz638w",
+        "card": "dz8FgtjsgU5xiJ9CmbPvrg",
+        "titleHash": "3f354c518355e7ef91ceae1d09c5df607bce875434928ba7e8448c284def8dc6",
+        "fallback": "Lux2Z5JtbbyBo0w5JQVVOA"
+      }
+    ]
+  },
+  "monitor-bf7c713090": {
+    "name": "G24H2 经典版",
+    "brand": "HKC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "kZJcUsR9vHoYgCOxjSFqLA",
+        "card": "kdm2nIp3bkQM-iDjK01FNQ",
+        "titleHash": "ce80f9430484505915c71c499a9e50b5427f6764895913a28cb52c1e80a4740d",
+        "fallback": "pnEseMifXH8Pjhzs5g6VrQ"
+      }
+    ]
+  },
+  "monitor-42398bb570": {
+    "name": "猎鹰27Q275",
+    "brand": "HKC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "-cpg4gtAA7b6fXr9j2b-oQ",
+        "card": "rO0RVWKAtnwp4Lni7e53OQ",
+        "titleHash": "6537d184c76e94b4f6fa7e543204432199fba1549a1cc3030eecd72d2deb1cd4"
+      }
+    ]
+  },
+  "monitor-5c76f6a8b5": {
+    "name": "AOC Q27B30S3",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "igaGmHpEJqp41Yc29TC_bQ",
+        "card": "jjdoUtn6OfXEgqBmON0Kvw",
+        "titleHash": "03f50c3114e1ad32c537cc61d8d07b3be66bdb250932497adfadaadb90f82be1"
+      }
+    ]
+  },
+  "monitor-eb6804166e": {
+    "name": "AOC Q25G40SE",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "kZJcUsR9vHoYgCOxjSFqLA",
+        "card": "yb3Gfu8JBNcpunRdTOikAQ",
+        "titleHash": "2972a4d67392e4f14be1c8a37b5e98044644949e905435c5ddd77fbd917a9c8f",
+        "fallback": "Dg0MeMg2f9EJgjPQ5Yp5_w"
+      }
+    ]
+  },
+  "monitor-3b70db5019": {
+    "name": "AOC Q27G50F",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "-cpg4gtAA7b6fXr9j2b-oQ",
+        "card": "or-Ox6bjk2BCTeYxKzgUEA",
+        "titleHash": "2296e03bd2eb5b6ce42e6a8ac8a228faa0e02b82110333b35de92466c648c1c2"
+      }
+    ]
+  },
+  "monitor-072585c1eb": {
+    "name": "AOC Q27G40ZE",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "kZJcUsR9vHoYgCOxjSFqLA",
+        "card": "PHtFo6NK9ORrG9k9jSJ2Ug",
+        "titleHash": "0e2c5b5ea27299bdd615f06dffd15f794cc037d8027e98856ae781a882a518ab"
+      }
+    ]
+  },
+  "monitor-bf363b41d3": {
+    "name": "AOC Q27G40ZE/WS白",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "-cpg4gtAA7b6fXr9j2b-oQ",
+        "card": "SiacNzOVnEnAwXK_WEMlkA",
+        "titleHash": "dcef8092ebfba360370b909bcb68fcf8693c90de1a89886a2ddb5df1320bc300",
+        "fallback": "d3AXcSJ7foBgvg2pIFqSAA"
+      }
+    ]
+  },
+  "monitor-dae52936c4": {
+    "name": "AOC Q27G4SL/WS白",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "monitor",
+        "platform": "tb",
+        "pageNo": 1,
+        "card": "p_fd933bea95eaac0e5c06e90c6b2ba71b",
+        "shop": "AOC旗舰店",
+        "titleHash": "18fe926ad731540f611fe503805444f0be9dd24cec25b45dc5bbe2ce5313655a"
+      },
+      {
+        "site": "jd",
+        "page": "Dg0MeMg2f9EJgjPQ5Yp5_w",
+        "card": "nAPZ7UgCy_NfOJ9JblrCVw",
+        "titleHash": "f95a403e8a678a84c98b7dc93109e418e6f866df68f992702a8ccd4a69c479fa",
+        "fallback": "kZJcUsR9vHoYgCOxjSFqLA"
+      }
+    ]
+  },
+  "monitor-c0f2678d38": {
+    "name": "AOC Q27G4K",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "ihYESOlHiLjA3ncrbDoQdw",
+        "card": "kZJcUsR9vHoYgCOxjSFqLA",
+        "titleHash": "f028522b5a84a1387d64d6e21c32e966428427fba4e04f08e0e797c7bda197f6"
+      }
+    ]
+  },
+  "monitor-66afd7ee1c": {
+    "name": "AOC U27G4/WS白",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "20QuSZjvGZyQcP_6iT14Pg",
+        "card": "kIHPadteSgwA7OZkhgx2hA",
+        "titleHash": "519af4be0b28ac5800c9dabaa9494411c8666be76c5f163d4ee26b04f2a96244"
+      }
+    ]
+  },
+  "monitor-9295b5788f": {
+    "name": "AOC Q27G4ZDP/WS",
+    "brand": "AOC",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "PPRGbDZsEerff_UpF72Juw",
+        "card": "6MfHTRtFObil9KSx1LRmAg",
+        "titleHash": "d41ca294a968d816813af6f3758860e7ccdaeff192d990194703f1de402ee1f1"
+      }
+    ]
+  },
+  "monitor-bc0a5824ea": {
+    "name": "AG275QSW白",
+    "brand": "",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "Dg0MeMg2f9EJgjPQ5Yp5_w",
+        "card": "GhrUf3br7mPwzp7rc5UQIw",
+        "titleHash": "53c64ddbeb5e2ace444a94587d228d34c42622f20600a2372de2e5dec10bc930"
+      }
+    ]
+  },
+  "monitor-a3d8085cdc": {
+    "name": "AG277UX",
+    "brand": "",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "20QuSZjvGZyQcP_6iT14Pg",
+        "card": "w6bWAesjaAh9WUVtLBqc8A",
+        "titleHash": "9ccbe94a2c4c411767de0bbd3adbf6898788622c27a93d2b632660760d3cd61d"
+      }
+    ]
+  },
+  "gpu-bb34afc276": {
+    "name": "影驰RTX5060TI魔刃OC 8G （三风扇）",
+    "brand": "影驰",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "JbIX-2sg3JnEkjbFVjHuBw",
+        "card": "lRtmAGIm5zwqltK1nnHGsA",
+        "titleHash": "dcf64bdcc92b215d59ba9788f221ec3297f384f53da505dfad46e73c48492897"
+      }
+    ]
+  },
+  "gpu-1aae233fd4": {
+    "name": "影驰RTX5060魔刃NEO OC （三风扇） 8G",
+    "brand": "影驰",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "yHsmqZudFcfzXb1pRG83Bg",
+        "card": "IzzEtd02bGP3TXTW-LCpHA",
+        "titleHash": "f0825634080c45b8d7cb74269d2b76f0429f965333e6421dad74e60a91731c29"
+      }
+    ]
+  },
+  "gpu-a8e6086e2e": {
+    "name": "华硕ROG-ASTRAL-RTX5080-O16G-GAMINGROG 夜神",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "Be0KQMBOkakzzJmogipHKQ",
+        "card": "MFNQrG3rav0vbgAvohaF5A",
+        "titleHash": "aef818da9c7f9e46ad8fb90d2b3749b4e64d376c60c79f3bd7150b6b29e43bad",
+        "fallback": "AY2gpAm4QBoQgE2ZLN6wNQ"
+      }
+    ]
+  },
+  "gpu-a23f9ff1f6": {
+    "name": "华硕PRIME-RTX5070TI-O16G大师三风扇",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "Be0KQMBOkakzzJmogipHKQ",
+        "card": "pql4z6v3N7E1hFSSmGqd9A",
+        "titleHash": "eab7b0bec9f85995ac0af011f73b47262841da6d02061e96b3ed6e595f6dae21",
+        "fallback": "TNKGvB3mA5O7BTj77tCl4g"
+      }
+    ]
+  },
+  "gpu-59ea059df9": {
+    "name": "华硕PRIME-RTX5060TI-O16G大师三风扇",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "NabPfU9mnBl-vJMD2WNr8A",
+        "card": "OrF5ldQzZG3ZLXAAb8t4Fw",
+        "titleHash": "f795492b2f255498df06a3c6c5c7f1689a00536e40153f96fbfc9985eace1cb8"
+      }
+    ]
+  },
+  "gpu-ed880053d4": {
+    "name": "七彩虹5070 Ultra OC 12GB 三风扇 黑",
+    "brand": "七彩虹",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "0Q2nOF2x-GfAC7weTwXYnA",
+        "card": "ArGr5wrOF5iTK7b__ahH9A",
+        "titleHash": "344998bb2d77c1a023467803af6d250bf985979b3fcbc5382e11a3f76c04f909"
+      }
+    ]
+  },
+  "gpu-6b5536de52": {
+    "name": "七彩虹5060 ULTRA W OC 8GB 白色 三风扇",
+    "brand": "七彩虹",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "JbIX-2sg3JnEkjbFVjHuBw",
+        "card": "ivpHnqJqKfMUtPGVxPmOFA",
+        "titleHash": "980190cfbea6cb72293cfdca694f2c7d9cea7fb4e2eb421b4fdacf33c778f8c2",
+        "fallback": "yHsmqZudFcfzXb1pRG83Bg"
+      }
+    ]
+  },
+  "mb-db8b480ac6": {
+    "name": "华硕TUF GAMING B550M-PLUS(WIFI) II (D4)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "1z1CC_Dg4st3Etb1wjT5Cg",
+        "card": "akJyPH5o0EnBeSaO2AGP8A",
+        "titleHash": "d6baf5949f88da2f45a2c2900b0de1672388610d0c317e1359fb276d32010c59",
+        "fallback": "g7O5TMBsuolseemBVtiAiw"
+      }
+    ]
+  },
+  "mb-9fe30054b8": {
+    "name": "微星A520M-A PRO (D4)",
+    "brand": "微星",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "motherboard",
+        "platform": "tb",
+        "pageNo": 1,
+        "card": "p_3d06caa41cae46e56f5456af5dcb77d9",
+        "shop": "科灵电脑硬件专营店",
+        "titleHash": "fb2d6b7c08db0cdf2470498b9910d0a56c8871c0dfcda2493f9c8c5c46791f0b"
+      }
+    ]
+  },
+  "mb-9a390665a5": {
+    "name": "华硕Z790-P WIFI（D5 HDMI+DP+type-c+3*M.2 ARGB）",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "9KsQ8xF5lkg6ei81427EtQ",
+        "card": "7YhIHz16e-fK8lEzCnH8Gw",
+        "titleHash": "956c45d3c91d62c604ed27392bb4de6c6e97aca16d840a19c9ac0942070c0013"
+      }
+    ]
+  },
+  "mb-f5b9addd35": {
+    "name": "华硕TUF GAMING Z890-PLUS WIFI (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "TQmdG5ReCUgEACfF4uq_Dw",
+        "card": "5cR2eQM6MBwCt6ur7zCBxA",
+        "titleHash": "ead9a619ca3114789f323c8cd2061ccf7b1886d4eb9a2f09b07606a9a8b094ed"
+      }
+    ]
+  },
+  "mb-0814533270": {
+    "name": "华硕PRIME B650M-R (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "c9bheT9-FnQNq9okbJdIlA",
+        "card": "1hbtcz6DZjTHHoHwXBMhJg",
+        "titleHash": "ae3d8dc75471a4a1fc52cac2161cbd1bad96c81daa51f9f2e22072a787fd7aa7"
+      }
+    ]
+  },
+  "mb-abf56f5e7e": {
+    "name": "微星MPG Z890 EDGE TI WIFI 刀锋 (D5)",
+    "brand": "微星",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "motherboard",
+        "platform": "tb",
+        "pageNo": 1,
+        "card": "p_e55a87a68e269f386cb9cc5fd0aa9bae",
+        "shop": "精渔",
+        "titleHash": "b64e1d73e02d8ef11990c3c6f35ac924ed2815b63deb1722eb6ebe256c170987"
+      }
+    ]
+  },
+  "mb-4225663fc6": {
+    "name": "技嘉B650M AORUS ELITE AX ICE冰雕 (D5)",
+    "brand": "技嘉",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "WttNgxUMTXmdDPyvCcmiNg",
+        "card": "DPT8s7fcQ0nF4IdnkpVCKg",
+        "titleHash": "69aa0af9365d6191d77bf582a284f5a10e25a07b5da1e5a780918be10a9961dc"
+      }
+    ]
+  },
+  "mb-f04a1e16e1": {
+    "name": "微星B650M GAMING PLUS WIFI (D5)",
+    "brand": "微星",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "DAjQkh65djvxYlA_O0UeXQ",
+        "card": "rRsNcfoaldoiDpPsu-QfjA",
+        "titleHash": "f608fe46cce9552065b2e7a804b703c3093691e4e8f3efe9c4d1973631f52069"
+      }
+    ]
+  },
+  "mb-e2e79210f2": {
+    "name": "华硕TUF GAMING X870-PLUS WIFI (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "sqLsvohupU5o9677FvpptA",
+        "card": "ezxJ4ePu5Gq88NwgJwpHVA",
+        "titleHash": "27583efb0c2b0f49a5a00d8ee9ec2bec0023c7b00c9c4135537aef2d813bb0e8"
+      }
+    ]
+  },
+  "mb-d758087020": {
+    "name": "华硕ROG STRIX X870-A GAMING WIFI S (D5)",
+    "brand": "华硕",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "sqLsvohupU5o9677FvpptA",
+        "card": "MEVGg9ukOyS6PfFzpizr0Q",
+        "titleHash": "26edc72640363edc77aaa2d3835c9e20ebba209ab9f1b2ce8ab5aac325fe1392",
+        "fallback": "hXMK34jKjWaEUm0CpRyVMA"
+      }
+    ]
+  },
+  "ssd-8a4033c48b": {
+    "name": "雷克沙NM790 PCIE4.0 1TB",
+    "brand": "雷克沙",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "si-ELp9Kr6HJUPYmILs8IA",
+        "card": "w3vRyXaSlrcRAjU6RnktXQ",
+        "titleHash": "7f2e1f3ee54b3f5f91e3b9dfde15302b8e4e8b0362a74d17148aea0133346f31"
+      }
+    ]
+  },
+  "ssd-273d552b21": {
+    "name": "宏碁 N3500系列（1TB） NVMe PCIe 3.0",
+    "brand": "宏碁",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "i5atpHdbtLQxVwGTAH3DHQ",
+        "card": "G6A8At1k0tIzTtI85vvF8A",
+        "titleHash": "5c8301717414d89deb4c49ded2c107f8de4f853d25b95298cd015ab600ccc725"
+      }
+    ]
+  },
+  "ssd-fab53c28ff": {
+    "name": "宏碁掠夺者 GM7系列（1TB） NVMe PCIe 4.0",
+    "brand": "宏碁",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "ssd",
+        "platform": "tb",
+        "pageNo": 1,
+        "card": "p_0fe768ca3011fa2a4e19b810227050eb",
+        "shop": "识货数码补贴商城",
+        "titleHash": "3e6acb0f227517eb07357e7805e8c2f195cef41e4d821a5fd566635cc4517068"
+      }
+    ]
+  },
+  "ssd-174cb1feb5": {
+    "name": "致态TiPro9000 1T",
+    "brand": "致态",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "ssd",
+        "platform": "tb",
+        "pageNo": 2,
+        "card": "p_836991e7e138329f40c9a67708802efb",
+        "shop": "电脑配件 同城上门装机 数码移动存储",
+        "titleHash": "077ac237ba5d62e1e5087e713eff1a4977dfe80a52bb1835db381261f6b93e03"
+      }
+    ]
+  },
+  "ssd-25f77e0c3f": {
+    "name": "致态TiPro9000 4T",
+    "brand": "致态",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "xyT2VJ-k6kLQ_JiKxi4LrA",
+        "card": "LKHdinWbfqx6bhQqPbBTTA",
+        "titleHash": "208920eacf61b0b68b82a93d7a6297365eff0c5cbe39b5856441ad8507457821"
+      }
+    ]
+  },
+  "ssd-f15a8c2501": {
+    "name": "致钛 Ti600 500G",
+    "brand": "致态",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "OTPPt69ht28ddpkRcoeYlA",
+        "card": "Qg08CkDzt6KmtOVhUW6Lhg",
+        "titleHash": "56d5aa12c0c33d67acdb0d537f0a65303593504c9bac48c06fdd90b70f655945"
+      }
+    ]
+  },
+  "ssd-75361583ca": {
+    "name": "致态Ti600 2T",
+    "brand": "致态",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "FG57UNGaFOeg-iAtBtvhBA",
+        "card": "NuRf9_t7LbQd9efFVcqrbA",
+        "titleHash": "6d406782164edc459b5412ec0215ddc824da3a3c2fa61fae6fe41602a00e34f1",
+        "fallback": "zXQh2BlYSEHy6dnRIjS1EQ"
+      }
+    ]
+  },
+  "ssd-845e3e887e": {
+    "name": "致态Ti600 4T",
+    "brand": "致态",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "__MieElSa5ngUtp4ZT-sjQ",
+        "card": "ReQk4PivHmclD54MUXV4Gg",
+        "titleHash": "7550396dc2d9468e36cce143e55495c5d6915bf6eae0989662698d45dc463acc"
+      }
+    ]
+  },
+  "ssd-9a2664ecea": {
+    "name": "致态TI PLUS 7100S 1TB",
+    "brand": "致态",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "xyT2VJ-k6kLQ_JiKxi4LrA",
+        "card": "nVpEdhyCIiiyVQv-Xyt1uA",
+        "titleHash": "84fc1a18d22019b834ce9336cf05bca206a50e49ce4ecf73fdee680c42766b55",
+        "fallback": "7ijYReihDcnqbg-qZnvZFQ"
+      }
+    ]
+  },
+  "ssd-8fc2a1d1c2": {
+    "name": "致态TI PLUS 7100S 2TB",
+    "brand": "致态",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "guKb66icn_a1U5XVua4UVw",
+        "card": "mdAi-ZrC8t8jTgtKZYpSsA",
+        "titleHash": "c6e93d9ae73fd0620b8741df344197bf58a9919e3d424e672491423b4089361e"
+      }
+    ]
+  },
+  "cpu-147fd2a40f": {
+    "name": "Ultra 7 270K PLUS",
+    "brand": "Intel Ultra",
+    "offers": [
+      {
+        "site": "rm",
+        "category": "cpu",
+        "platform": "tb",
+        "pageNo": 7,
+        "card": "p_3e341d67f18c629ec824c779ec25a3ca",
+        "shop": "intel英特尔旗舰店",
+        "titleHash": "359248c09f06e6a984560a86f80bca6df70c49f3226ff5a8982e5734205434e9"
+      }
+    ]
+  },
+  "ram-f8a56fe5fe": {
+    "name": "金士顿台式机8G3200",
+    "brand": "金士顿",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "7izhQOrA9QxbAFoe0BkWgA",
+        "card": "oC19uVXza7kCx5u_vMKNpg",
+        "titleHash": "bb1b7e42a6f630d258ad7c032d06a2ef299d3bb170276c3c97da2cc057c5618c",
+        "fallback": "aXvb3gT72t2m1PA2UuXAJA"
+      }
+    ]
+  },
+  "ram-f06c0806bf": {
+    "name": "金士顿台式机16G3200",
+    "brand": "金士顿",
+    "offers": [
+      {
+        "site": "jd",
+        "page": "Oua7XqbHpiFyDTaIUQN_Vg",
+        "card": "-LcFWG6vDIO8Iyq2OT1q7A",
+        "titleHash": "857acb35b70a1c1855c424b44b53a5b9e09c214248bcbacc2f05cbd7174cb93a"
+      }
+    ]
   }
 }

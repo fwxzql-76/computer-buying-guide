@@ -418,6 +418,125 @@ class Tests(unittest.TestCase):
             )
         checked.assert_not_called()
 
+    def test_batch_deduplicates_and_keeps_checked_time(self):
+        from threading import Event
+
+        import batch_prices as bp
+
+        calls = []
+
+        def fetch(url, _force):
+            calls.append(url)
+            return dict(items=[], checkedAt="before", cached=True, scanned={"pdd": 3}, noSeller={"pdd": 2})
+
+        run = bp.Round(Event(), fetch)
+        with ThreadPoolExecutor(4) as pool:
+            values = list(pool.map(run.read, ["https://example.org/a"] * 5))
+        self.assertEqual((len(calls), run.scanned["pdd"], run.no_seller["pdd"], run.cached), (1, 3, 2, 1))
+        self.assertTrue(all(v["checkedAt"] == "before" for v in values))
+
+    def test_batch_platform_binding_and_pages(self):
+        from datetime import datetime
+
+        import store_quotes as st
+
+        rule = dict(
+            site="rm",
+            platform="pdd",
+            category="psu",
+            pageNo=1,
+            shop="示例",
+            titleHash=st.title_hash("型号"),
+            card="p_" + "a" * 32,
+        )
+        row = dict(
+            platform="pdd",
+            sku=rule["card"],
+            title="型号",
+            price=320,
+            shop="示例",
+            observed="2026-12-30 10:00",
+        )
+        item = dict(id="test", price=325)
+        now = datetime(2026, 12, 30, 10, 1, tzinfo=st.quality.ZONE)
+        self.assertIn("platform=pdd", st.url_for(rule))
+        self.assertEqual("pdd", st.match(rule, row, item, now)["market"])
+        self.assertIsNone(st.match(rule, dict(row, platform="tb"), item, now))
+        for kwargs in (
+            {"category": "//example.org"},
+            {"platform": "x"},
+            {"pageNo": True},
+            {"pageNo": 0},
+            {"pageNo": 51},
+        ):
+            with self.assertRaises(ValueError):
+                st.url_for(dict(rule, **kwargs))
+
+    def test_batch_disabled_or_stopped_does_not_contact_source(self):
+        from threading import Event
+
+        import batch_prices as bp
+
+        job = bp.Batch()
+        with self.assertRaises(ValueError):
+            job.request("start", server.catalog, True)
+        with self.assertRaises(ValueError):
+            job.request("unexpected", server.catalog, False)
+        stop = Event()
+        stop.set()
+        with patch.object(bp.live, "fetch") as f, self.assertRaises(bp.Interrupted):
+            bp.measure(server.catalog, stop=stop)
+        f.assert_not_called()
+        self.assertFalse(job.request("status", server.catalog, False)["running"])
+
+    def test_batch_does_not_replace_success_after_cancellation(self):
+        import batch_prices as bp
+
+        batch = bp.Batch()
+        previous = {"catalog": server.catalog["updated"]}
+        batch.status = dict(running=True, report=previous, offers={"id": []})
+        self.assertNotIn("report", batch.request("stop", server.catalog, False))
+        batch.run(server.catalog)
+        self.assertEqual(batch.status["report"], previous)
+        self.assertIn("停止", batch.status["message"])
+        self.assertNotIn("report", batch.request("status", dict(updated="other"), False))
+
+    def test_batch_counts_products_once_and_rejects_price_conflicts(self):
+        import batch_prices as bp
+
+        row = next(x for x in server.catalog["items"] if x["cat"] == "cpu")
+        key = row["id"]
+
+        def sample(amount):
+            return dict(
+                candidate=key,
+                title="样本",
+                price=amount,
+                link="https://item.jd.com/123456.html",
+                seller=None,
+                market="jd",
+                readAt="time",
+            )
+
+        def fetch(*args):
+            return dict(items=[], checkedAt="time", scanned={"pdd": 1}, noSeller={"pdd": 1})
+
+        with (
+            patch.object(bp.live, "START", {"cpu": "example"}),
+            patch.object(bp.live, "retailer", return_value=dict(items=[sample(300)], checkedAt="time")),
+            patch.object(bp.live, "supplier", return_value=dict(items=[], checkedAt="time")),
+            patch.object(bp.stores, "active", return_value=True),
+            patch.object(bp.stores, "check") as product,
+        ):
+            for price, expected in [(300, 1), (320, 0)]:
+                product.return_value = dict(items=[sample(price)], checkedAt="time")
+                result, proof = bp.measure(dict(items=[row], updated="test"), fetch=fetch)
+                self.assertEqual(len(proof), expected)
+                self.assertEqual(result["platformUnion"], expected)
+                self.assertEqual(result["platforms"]["pdd"]["matched"], 0)
+                self.assertEqual(result["classes"]["cpu"]["shopOrSupply"], expected)
+                self.assertEqual(result["classes"]["cpu"]["external"], expected)
+
     def test_feed_retention_and_projection(self):
         from datetime import date, timedelta
 

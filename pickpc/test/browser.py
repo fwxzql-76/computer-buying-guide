@@ -1068,6 +1068,7 @@ def checks(page, root, t, scratch):
         def enable_lookup(route):
             response = route.fetch()
             payload = response.json()
+            page_catalog.append(payload["updated"])
             payload.update(liveDisabled=False, container=False)
             payload["sync"]["offline"] = False
             route.fulfill(response=response, json=payload)
@@ -1099,6 +1100,43 @@ def checks(page, root, t, scratch):
             block = dict(checkedAt="2026-12-30T13:21:00+08:00", items=[row] if req["source"] == "jd" else [])
             route.fulfill(json={"id": req["id"], req["source"]: block})
 
+        def fake_batch(route):
+            if route.request.post_data_json.get("action") == "status":
+                return route.fulfill(json={"running": False})
+            key = "case-test"
+            report = dict(
+                catalog=page_catalog[0],
+                finished="2026-12-30T23:55:00+08:00",
+                merchantModels={key: ["jd"]},
+                platformUnion=1,
+                pages=2,
+                cached=0,
+                failed=0,
+                platforms={
+                    "jd": {"matched": 1, "cards": 2},
+                    "pdd": {"matched": 0, "cards": 5, "missingShop": 4},
+                },
+            )
+            route.fulfill(
+                json=dict(
+                    running=False,
+                    report=report,
+                    offers={
+                        key: [
+                            dict(
+                                provider="jd",
+                                title="浏览器核价样例",
+                                url=link,
+                                price=135,
+                                read=report["finished"],
+                            )
+                        ]
+                    },
+                )
+            )
+
+        page_catalog = []
+        page.route(root + "api/batch-prices", fake_batch)
         page.route(endpoint, enable_lookup)
         page.route(root + "api/live-prices", fake_live)
         nav("radar")
@@ -1153,6 +1191,26 @@ def checks(page, root, t, scratch):
         expect(loc(".liveQuotes")).to_contain_text("重新核价")
         page.wait_for_timeout(900)
         verify(any(x.get("cat") == "case" for x in calls[start:]), "比价记录会重新查询当前机箱")
+        nav("parts")
+        click("机箱")
+        click("全库批量核价")
+        expect(loc(".scan")).to_contain_text("三平台合计 1 款")
+        click("拼多多 0 款")
+        verify("4 条缺少店名" in loc(".scan").inner_text(), "样本缺店名不能计作拼多多已核实价格")
+        click("京东 1 款")
+        loc(".scan details summary").click()
+        expect(loc(".scan .offer")).to_have_count(1)
+        verify(
+            page.evaluate("document.documentElement.scrollWidth <= innerWidth"),
+            "手机批量核价可筛选平台且不越界",
+        )
+        with page.expect_download() as receipt:
+            click("导出核价记录")
+        saved_report = json.loads(receipt.value.path().read_bytes())
+        verify(
+            set(saved_report) == {"report", "offers"} and "desk" not in saved_report,
+            "只导出公开批次和来源报价",
+        )
         verify(not errors, "无脚本和请求错误")
         print("PASS", count, flush=True)
     except Exception:

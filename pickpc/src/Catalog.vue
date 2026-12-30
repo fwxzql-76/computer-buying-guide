@@ -1,4 +1,5 @@
 <script setup>
+import BatchCheck from './BatchCheck.vue';
 import { mainstream } from './segments.js';
 const includeOther = ref(false);
 import { stableLabel, moved } from './market.js';
@@ -65,7 +66,12 @@ const type = ref(''),
   side = ref(null);
 const category = computed(() => catalog.value.filter((x) => x.cat === s.cat)),
   brandList = computed(() => [...new Set(category.value.map((x) => x.brand))].sort());
-const audit = computed(() => data.value?.merchantAudit);
+const batchReport = ref(null);
+const audit = computed(() =>
+  batchReport.value?.catalog === data.value?.updated
+    ? { at: batchReport.value.finished, models: batchReport.value.merchantModels }
+    : data.value?.merchantAudit
+);
 function storePage(x) {
   s.sandbox = false;
   s.radarId = x.id;
@@ -274,6 +280,20 @@ const family = computed(() =>
         {{ market ? '返回全部配件' : '查看本类涨跌' }}
       </button>
     </div>
+    <BatchCheck
+      v-if="!market && !rank && !brands && !data.liveDisabled && !data.container"
+      @finished="(r) => (batchReport = r)"
+      @filter="
+        shops = true;
+        avail = false;
+        type = '';
+        only = false;
+        cap = '';
+        s.search = '';
+        range = '';
+        controls = true;
+      "
+    />
     <template v-if="brands">
       <div class="grid2 alignStart">
         <div class="surface">
