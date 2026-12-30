@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import hashlib
 import os
 import re
 import shutil
@@ -30,6 +31,22 @@ def run(*args):
 def validate_paths(paths):
     issues = []
     links = 0
+    # Only reviewed course binaries may bypass UTF-8 decoding. Release assets
+    # are published separately and are never needed for a source checkout.
+    binaries = {
+        name for name in paths
+        if name.startswith("course/") and Path(name).suffix in {".pptx", ".docx", ".pdf", ".jpg"}
+    }
+    manifest = "course/materials.sha256"
+    if binaries or manifest in paths:
+        expected = [
+            hashlib.sha256((ROOT / name).read_bytes()).hexdigest() + "  " + name.removeprefix("course/")
+            for name in sorted(binaries) if (ROOT / name).is_file()
+        ]
+        if manifest not in paths or not (ROOT / manifest).is_file() or (
+            (ROOT / manifest).read_text("utf-8").splitlines() != expected
+        ):
+            issues.append("check course documents and hashes: " + manifest)
     for name in paths:
         p = ROOT / name
         if not p.exists():
@@ -41,7 +58,7 @@ def validate_paths(paths):
             re.IGNORECASE,
         ):
             issues.append("private file " + name)
-        if p.suffix in {".png", ".webp"}:
+        if name in binaries or p.suffix in {".png", ".webp"}:
             continue
         content = p.read_text("utf-8-sig")
         if re.search(r"(?m)^(?:<<<<<<< |>>>>>>> )", content):

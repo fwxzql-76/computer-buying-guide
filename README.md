@@ -1,5 +1,7 @@
 # 装机雷达
 
+[课程答辩材料](course/README.md)　[演示视频（5 分 25 秒）](https://github.com/fwxzql-76/computer-buying-guide/releases/download/course-8ca3e53/Radar-demo-1080p.mp4)　[完整课程预览包](https://github.com/fwxzql-76/computer-buying-guide/releases/download/course-8ca3e53/Radar-course-preview.zip)　[答辩投影版](course/04_答辩投影备用.pdf)　[课程报告](course/05_课程报告打印版.pdf)
+
 输入预算和用途，选一台装得下、买得起的电脑。也可以直接上传商家报价，检查型号、兼容性和预算，再比较多花 2,000 元能换来什么。
 
 **从仓库根目录的 [启动装机雷达.cmd](启动装机雷达.cmd) 进入融合版。** 默认打开 [本机网站](http://127.0.0.1:8456/)。端口占用时会自动换到空闲地址，请用启动窗口给出的网址。同一份程序重复启动会复用该地址。首次使用请先按下方步骤准备环境。

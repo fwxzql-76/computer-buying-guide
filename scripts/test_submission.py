@@ -137,6 +137,25 @@ class Submission(unittest.TestCase):
                 pkg.safe_link(url)
         self.assertIsNone(pkg.clean_path("pickpc/.env.example"))
 
+    def test_course_materials_must_match_reviewed_files(self):
+        folder = self.directory / "course"
+        folder.mkdir()
+        doc = folder / "答辩.pptx"
+        doc.write_bytes(bytes([255, 0, 1]))
+        manifest = folder / "materials.sha256"
+        digest = hashlib.sha256(doc.read_bytes()).hexdigest()
+        manifest.write_text(f"{digest}  {doc.name}\n", encoding="utf8")
+        entries = {"course/答辩.pptx", "course/materials.sha256"}
+        with patch.object(project_check, "ROOT", self.directory):
+            project_check.validate_paths(entries)
+            with self.assertRaises(SystemExit):
+                project_check.validate_paths(entries - {"course/答辩.pptx"})
+            doc.write_bytes(b"changed")
+            with self.assertRaises(SystemExit):
+                project_check.validate_paths(entries)
+            with self.assertRaises(SystemExit):
+                project_check.validate_paths(entries - {"course/materials.sha256"})
+
     def test_group_required_for_final_and_no_overwrite(self):
         self.assertEqual(
             pkg.archive_name(False, "03", "小组示例"), "03_小组示例_装机雷达.zip"
