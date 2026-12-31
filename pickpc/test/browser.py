@@ -27,6 +27,10 @@ def checks(page, root, t, scratch):
         print(count, desc, flush=True)
 
     def click(n):
+        if n in ("第二份报价", "来源与覆盖", "持有成本", "现在买还是等"):
+            if not page.get_by_role("button", name=n, exact=True).first.is_visible():
+                group = "更多工具" if n in ("第二份报价", "来源与覆盖") else "更多分析"
+                page.get_by_role("button", name=group + " +", exact=True).click()
         page.get_by_role("button", name=n, exact=True).first.click()
 
     def loc(q):
@@ -351,6 +355,10 @@ def checks(page, root, t, scratch):
         graph.press("Enter")
         last_day = loc("main select").first.locator("option:checked").inner_text()
         verify(
+            "持平" in loc("main").inner_text() and "变动 ¥0" not in loc("main").inner_text(),
+            "同日回放显示持平",
+        )
+        verify(
             last_day != first_day and last_day in graph.get_attribute("aria-valuetext"),
             "方向键与回车可选择另一条价格记录",
         )
@@ -366,6 +374,7 @@ def checks(page, root, t, scratch):
                 "窄屏图表字号与两端提示 " + key,
             )
         page.set_viewport_size({"width": 1440, "height": 900})
+        verify(not loc("#simMore").is_visible(), "新手默认收起长期成本分析")
         click("持有成本")
         verify("每天" in loc("main").inner_text(), "持有成本")
         click("现在买还是等")

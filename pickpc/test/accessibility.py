@@ -69,6 +69,10 @@ def audit(page, root):
                 elif name == "主流涨跌榜":
                     page.locator(".marketBrief summary").click()
                 else:
+                    if name in ("第二份报价", "来源与覆盖", "持有成本", "现在买还是等"):
+                        if not page.get_by_role("button", name=name, exact=True).first.is_visible():
+                            label = "更多工具" if route == "prices" else "更多分析"
+                            page.get_by_role("button", name=label + " +", exact=True).click()
                     page.get_by_role("button", name=name, exact=True).first.click()
             if entry.endswith("模拟"):
                 expect(page.locator(".offers button")).to_have_count(4)

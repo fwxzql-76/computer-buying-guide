@@ -29,6 +29,7 @@ import RetailBook from './RetailBook.vue';
 import StorePlanner from './StorePlanner.vue';
 
 const tab = ref(s.priceTab || 0);
+const toolsOpen = ref(desk.expert || [1, 3].includes(tab.value));
 const plannerOpened = ref(tab.value === 2);
 watch(tab, (v) => {
   if (v === 2) plannerOpened.value = true;
@@ -125,28 +126,22 @@ const archiveCount = computed(() =>
           >
         </p>
       </div>
-      <button class="outline push backBench" @click="go('build')">回工作台 <ArrowRight /></button>
-    </div>
-    <div class="row priceRoute">
-      <button
-        class="text"
-        @click="
-          s.sandbox = false;
-          go('radar');
-        "
-      >
-        单件查价
-      </button>
-      <button class="text" @click="go('check')">检查商家报价单</button>
       <button
         v-if="!s.guide && ledger.lines.length"
-        class="text push"
+        class="primary push saveQuote"
         @click="
           go('build');
           if (s.page === 'build') s.panel = 'save';
         "
       >
         核对后保存配置
+      </button>
+      <button
+        class="outline backBench"
+        :class="{ push: s.guide || !ledger.lines.length }"
+        @click="go('build')"
+      >
+        回工作台 <ArrowRight />
       </button>
     </div>
     <div class="tabs pills row">
@@ -163,11 +158,32 @@ const archiveCount = computed(() =>
       >
         {{ title }}
       </button>
-      <div class="sourceTools push">
-        <button class="text" :aria-pressed="tab === 1" @click="tab = 1">第二份报价</button
-        ><button class="text" :aria-pressed="tab === 3" @click="tab = 3">来源与覆盖</button>
-      </div>
+      <button
+        class="morePricing"
+        :aria-expanded="toolsOpen"
+        aria-controls="extraPricing"
+        @click="toolsOpen = !toolsOpen"
+      >
+        更多工具 {{ toolsOpen ? '−' : '+' }}
+      </button>
     </div>
+    <div class="row priceRoute" id="extraPricing" v-show="toolsOpen">
+      <button class="text" :aria-pressed="tab === 1" @click="tab = 1">第二份报价</button>
+      <button class="text" :aria-pressed="tab === 3" @click="tab = 3">来源与覆盖</button>
+      <button
+        class="text"
+        @click="
+          s.sandbox = false;
+          go('radar');
+        "
+      >
+        单件查价
+      </button>
+      <button class="text" @click="go('check')">检查商家报价单</button>
+    </div>
+    <p v-if="!toolsOpen && [1, 3].includes(tab)" class="fine">
+      {{ tab === 1 ? '正在查看第二份报价' : '正在查看来源与覆盖' }}
+    </p>
     <div class="dateline" v-if="tab !== 2 && tab !== 4">
       <div>
         <span class="signal"></span>电脑报价网 · {{ data.updated.slice(0, 16) }} 更新
@@ -483,28 +499,23 @@ const archiveCount = computed(() =>
   font-size: var(--t-sm);
   min-height: 32px;
 }
-.sourceTools {
-  display: flex;
-  gap: 12px;
-}
-.priceDesk .tabs .sourceTools .text {
-  font-size: var(--t-sm);
-  min-height: 32px;
-  width: auto;
-  padding: 4px;
-  background: transparent;
-  border: none;
-  color: var(--mute);
-}
-.priceDesk .tabs .sourceTools [aria-pressed='true'] {
-  color: var(--signal);
+.priceRoute button[aria-pressed='true'] {
   text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 700;
+}
+.priceDesk .tabs .morePricing {
+  margin-left: auto;
 }
 @media (max-width: 700px) {
-  .priceDesk .tabs .sourceTools {
-    grid-column: 1/-1;
-    justify-content: flex-end;
-    margin: 0;
+  .priceDesk .tabs .morePricing,
+  .priceDesk .saveQuote {
+    margin-left: 0;
+  }
+  .priceDesk .saveQuote {
+    font-size: var(--t-sm);
+    min-height: 38px;
+    padding: 6px 12px;
   }
 }
 

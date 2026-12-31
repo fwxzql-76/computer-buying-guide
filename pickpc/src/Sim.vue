@@ -41,7 +41,9 @@ import {
   rawURL,
 } from './engine';
 import { profileLabels, metric, landmarks, verdict, opportunity, explainTrade } from './decision.js';
-const tabs = ['预算变化', '预算压力测试', '历史回放', '持有成本', '现在买还是等'];
+const tabs = ['预算变化', '预算压力测试', '历史回放'];
+const advanced = ['持有成本', '现在买还是等'];
+const detailsOpen = ref(desk.expert || advanced.includes(s.simTab));
 import { gameUpgrade } from './selection.js';
 function selectTab(t) {
   if (t === '预算压力测试') go('stress');
@@ -181,6 +183,15 @@ const waitFields = {
       >
         {{ t }}
       </button>
+      <button :aria-expanded="detailsOpen" aria-controls="simMore" @click="detailsOpen = !detailsOpen">
+        更多分析 {{ detailsOpen ? '−' : '+' }}
+      </button>
+    </div>
+    <div v-show="detailsOpen" class="row optionalAnalysis" id="simMore">
+      <button class="text" v-for="t in advanced" :aria-pressed="s.simTab === t" @click="selectTab(t)">
+        {{ t }}
+      </button>
+      <small>估算长期用电、转售价与等待降价的成本</small>
     </div>
     <div class="disclaimer simTerms">
       {{ data.date }} · 渠道参考价 / 未税 / 非最终售价，已有件不计入采购成本。{{
@@ -498,6 +509,22 @@ const waitFields = {
   </div>
 </template>
 <style scoped>
+.optionalAnalysis {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+.optionalAnalysis button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 700;
+}
+.optionalAnalysis button {
+  min-height: 36px;
+}
+.optionalAnalysis small {
+  color: var(--ink-2);
+}
 .decisionSteps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -594,17 +621,13 @@ const waitFields = {
   }
   .simSections {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 5px;
   }
   .simSections button {
-    grid-column: span 2;
-    padding: 6px 1px;
     min-height: 38px;
     font-size: var(--t-sm);
-  }
-  .simSections button:nth-last-child(-n + 2) {
-    grid-column: span 3;
+    padding: 6px 2px;
   }
   .simTerms {
     font-size: var(--t-sm);
