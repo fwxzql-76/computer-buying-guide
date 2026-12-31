@@ -39,6 +39,9 @@ function finishGuide() {
   go('build');
   if (s.page === 'build' && !s.panel) s.panel = 'save';
 }
+// The catalog uses different initial controls per legacy view. Other routes
+// reuse the component instance whenever they share an implementation.
+const viewKey = computed(() => (['parts', 'market', 'brands', 'rank'].includes(s.page) ? s.page : undefined));
 const panelPages = {
   coverage: defineAsyncComponent(() => import('./Coverage.vue')),
   prices: defineAsyncComponent(() => import('./PriceCheck.vue')),
@@ -132,16 +135,15 @@ onMounted(() => {
           "
         >
           <Search /></button
-        ><button
+        ><span
           v-if="data"
           class="feedBeacon"
+          role="status"
           :class="pulse[0]"
-          @click="go('setup')"
-          :title="'核对 ' + clockLabel(feed.checkedAt) + ' · 同步设置'"
+          :title="'最近核对 ' + clockLabel(feed.checkedAt)"
           :aria-label="pulse[1] + '，报价同步状态'"
+          ><i class="feedDot" />{{ pulse[1] }}</span
         >
-          <i class="feedDot" />{{ pulse[1] }}
-        </button>
         <button @click="desk.dark = !desk.dark" aria-label="切换明暗模式">
           <Sun v-if="desk.dark" /><Moon v-else /></button
         ><button @click="go('saved')" class="savedbtn" title="我的清单" aria-label="我的清单">
@@ -204,8 +206,8 @@ onMounted(() => {
       <button class="text push" @click="s.guide = false">结束引导</button>
     </div>
     <Transition :name="'nav-' + s.navDir"
-      ><KeepAlive :include="['Checkup', 'Learn']" :max="2"
-        ><component :is="panelPages[s.page]" :key="s.page" /></KeepAlive
+      ><KeepAlive :include="['Checkup', 'Learn', 'Catalog']" :max="6"
+        ><component :is="panelPages[s.page]" :key="viewKey" /></KeepAlive
     ></Transition>
   </main>
   <div v-else class="max page">

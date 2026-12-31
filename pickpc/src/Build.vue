@@ -88,10 +88,15 @@ function chooseTab(t) {
     window.scrollTo(0, 0);
   }
 }
-if (s.mobileTarget) {
-  mobileTab.value = s.mobileTarget;
-  s.mobileTarget = '';
-}
+watch(
+  () => s.page,
+  (page) => {
+    if (!['auto', 'build'].includes(page)) return;
+    mobileTab.value = s.mobileTarget || (page === 'auto' ? 'needs' : 'list');
+    s.mobileTarget = '';
+  },
+  { immediate: true }
+);
 const Rig = defineAsyncComponent(() => import('./Rig.vue'));
 const list = computed(() => [
   ...base,
@@ -120,6 +125,13 @@ function onUse(i) {
 }
 const repairVisible = ref(false);
 const trial = shallowRef(null);
+watch(
+  () => s.page,
+  () => {
+    trial.value = null;
+    budgetOpen.value = false;
+  }
+);
 const viewParts = computed(() => trial.value || (s.previewIds ? decode(s.previewIds) : parts.value));
 const budgetOpen = ref(false),
   hovered = ref(''),
@@ -198,6 +210,27 @@ watch(
 );
 const saving = computed(() => choose(front.value, +o.budget, 1));
 const fastest = computed(() => choose(front.value, +o.budget, 2));
+function keepDrive() {
+  const previous = result.value?.storageUpgrade?.before;
+  if (!previous || s.edit || own.value.ssd || locks.value.ssd) return;
+  remember();
+  locks.value.ssd = previous.id;
+  note('已锁定原固态硬盘，解锁后可继续自动扩容');
+}
+const compareGpu = computed(() => {
+  const next = fastest.value?.parts.gpu,
+    current = parts.value.gpu;
+  if (o.use !== 0 || !next || !current || next.chip === current.chip) return '';
+  const change = (field) => {
+    const a = current[field]?.[o.res],
+      b = next[field]?.[o.res];
+    if (!(a > 0 && b > 0)) return '';
+    return a + ' → ' + b;
+  };
+  const raster = change('fps'),
+    ray = change('rt');
+  return [raster && '普通 ' + raster, ray && '光追 ' + ray].filter(Boolean).join('，');
+});
 const gain = computed(() => {
   if (!fastest.value || !result.value) return '';
   const g = fastest.value.parts.gpu,
@@ -730,18 +763,35 @@ const reasons = computed(() => {
               {{ budgetOpen ? '收起' : '调策略' }}<ChevronDown />
             </button>
           </div>
-          <div v-if="!s.edit && result && o.budget - amount > o.budget * 0.08" class="surplus">
-            <b>还可用 {{ money(o.budget - amount) }}</b>
-            <p>
+          <div
+            v-if="!s.edit && result && (result.storageUpgrade || o.budget - amount > o.budget * 0.08)"
+            class="surplus"
+          >
+            <strong v-if="result.storageUpgrade">固态从 2 TB 升至 {{ parts.ssd.gb / 1000 }} TB</strong>
+            <b v-else>还可用 {{ money(o.budget - amount) }}</b>
+            <p v-if="result.storageUpgrade">
+              保留处理器和显卡，扩容多花 {{ money(result.storageUpgrade.extra) }}。
+            </p>
+            <p v-else>
               {{
-                o.style === 0
-                  ? '均衡档允许比最高效用低 1.5 分，优先省钱。'
-                  : '当前策略已满足约束，不必花完预算。'
+                o.style === 0 ? '均衡档在接近最高综合分的方案中优先省钱。' : '已满足当前条件，可保留余款。'
               }}
             </p>
+            <div v-if="o.style !== 2 && fastest?.cost > amount && compareGpu" class="gpuDelta">
+              <b>{{ fastest.parts.gpu.code }} · 再花 {{ money(round(fastest.cost - amount)) }}</b>
+              <p>
+                显卡综合基准（FPS）<br />{{ compareGpu
+                }}<template v-if="fastest.parts.ssd.gb < parts.ssd.gb"
+                  >，固态降至 {{ fastest.parts.ssd.gb / 1000 }} TB</template
+                >。
+              </p>
+            </div>
             <div class="row">
               <button v-if="o.style !== 2 && fastest?.cost > amount" @click="fast(2)">
-                优先性能 · {{ money(fastest.cost) }} {{ fastest.parts.gpu?.code }}
+                优先性能 · {{ money(fastest.cost) }} {{ compareGpu ? '' : fastest.parts.gpu?.code }}
+              </button>
+              <button v-if="result.storageUpgrade" @click="keepDrive">
+                锁定 2 TB，省 {{ money(result.storageUpgrade.extra) }}
               </button>
               <button v-if="!o.monitor" @click="invest('monitor', true)">含显示器</button>
               <button v-if="parts.ssd?.gb < 4000" @click="invest('ssd', parts.ssd.gb < 2000 ? 2000 : 4000)">
@@ -799,6 +849,10 @@ const reasons = computed(() => {
             <p>
               {{ needs.join(' · ') }}。已比较 {{ front.combos.toLocaleString() }} 个剪枝后的组合，最低可行成本
               {{ money(minimum) }}。
+            </p>
+            <p v-if="result?.storageUpgrade">
+              游戏均衡档保留原有核心配件。可用预算足够、硬盘未锁定且翻倍扩容差价不超过原方案总价的 15%
+              时，优先增加游戏安装空间。扩容不计入帧率。
             </p>
             <p v-if="parts.gpu">
               {{ gpuShare }}。{{ parts.gpu.length }} mm 卡长在 {{ parts.case.limit }} mm 的上限内，理论余量

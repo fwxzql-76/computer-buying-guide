@@ -11,9 +11,24 @@ function jump(key) {
 }
 </script>
 <template>
-  <div class="subRail" v-if="group && group.label !== '个人'">
+  <div class="subRail" v-if="group">
     <div class="max">
-      <div role="navigation" :aria-label="group.label + '分组导航'">
+      <div class="crumbs" role="navigation" aria-label="当前位置">
+        <a href="#home" @click.prevent="go('home')">首页</a>
+        <ChevronRight aria-hidden="true" /><span>{{ group.label }}</span>
+        <template v-if="group.label === '个人'"
+          ><ChevronRight aria-hidden="true" /><strong aria-current="page">{{
+            group.links[s.page]
+          }}</strong></template
+        >
+        <span class="pathEnd" v-else> / {{ group.links[parentPage(s.page)] }}</span>
+      </div>
+      <div
+        v-if="group.label !== '个人'"
+        class="subTabs"
+        role="navigation"
+        :aria-label="group.label + '分组导航'"
+      >
         <a
           v-for="(name, key) in group.links"
           :key="key"

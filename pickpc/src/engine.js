@@ -725,8 +725,17 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
     for (const k of Object.keys(parts)) if (!parts[k]) delete parts[k]
     return { parts, cost, u }
   })
+  // Storage utility saturates at 2 TB. Keep separately validated larger drives
+  // available for a second pass, without changing the CPU/GPU frontier.
+  const storageOptions =
+    o.use === 0 && !locks.ssd && !own.ssd && !reuse.ssd
+      ? groups.ssd
+          .filter((x) => x.gb >= 4000 && !x.bulk && !x.jump && !x.used)
+          .sort((a, b) => a.price - b.price || b.gb - a.gb)
+      : []
   return {
     list,
+    storageOptions,
     combos,
     reason: !combos ? '没有同时满足接口、供电、空间及锁定条件的组合。试试解锁配件或放宽品牌限制。' : '',
   }
@@ -737,7 +746,16 @@ export function choose(f, budget, mode = 0) {
   if (!viable.length) return null
   const best = viable.at(-1),
     loss = [1.5, 9, 0, 1][mode] ?? 1.5
-  return viable.find((x) => x.u >= best.u - loss)
+  const selected = viable.find((x) => x.u >= best.u - loss)
+  if (mode !== 0 || !f.storageOptions?.length || selected.parts.ssd?.gb !== 2000) return selected
+  const before = selected.parts.ssd
+  const drive = f.storageOptions.find((x) => x.gb >= 2 * before.gb)
+  if (!drive) return selected
+  const extra = addPrice(drive.price, -before.price)
+  const cost = addPrice(selected.cost, extra)
+  // Do not move down a CPU or GPU tier, or charge over 15% extra for capacity.
+  if (cost > budget || extra <= 0 || extra > selected.cost * 0.15) return selected
+  return { ...selected, cost, parts: { ...selected.parts, ssd: drive }, storageUpgrade: { before, extra } }
 }
 
 // Only matched rows with sufficient metadata contribute to the known part of a score.

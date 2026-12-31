@@ -166,6 +166,23 @@ def initialize():
             quality.validate_series(points, bundled["date"], current=base_rows[key])
             if key in ids:
                 history[key] = dict(points)
+        if matched and audit["archive"]:
+            # A local feed supersedes the bundled observation for its entire day.
+            # Never revive a sold-out product or overwrite a later local correction.
+            conn.execute("BEGIN IMMEDIATE")
+            observed_days = {d for (d,) in conn.execute("SELECT day FROM feed")}
+            conn.executemany(
+                "INSERT OR IGNORE INTO prices(id,day,price) VALUES(?,?,?)",
+                (
+                    (key, day, value)
+                    for key, points in archive.items()
+                    for day, value in points
+                    if day not in observed_days
+                    and key in ids
+                    and all(base_rows[key][k] == ids[key][k] for k in ("brand", "cat", "name"))
+                ),
+            )
+            conn.commit()
         for k, d, p in conn.execute("select id,day,price from prices"):
             if k in ids and quality.valid_date(d) and d < catalog["date"] and quality.valid_price(p):
                 # Archived observations take priority over unversioned legacy data.
@@ -383,7 +400,15 @@ def set_auto(value):
 def audit_trail():
     with db() as conn:
         rows = conn.execute("SELECT content FROM quote_checks ORDER BY seq DESC LIMIT 30").fetchall()
-    return {"events": [json.loads(row[0]) for row in rows]}
+        record = conn.execute("SELECT content FROM price_state WHERE name='scheduler'").fetchone()
+        try:
+            status = json.loads(record[0]) if record else None
+        except (ValueError, TypeError):
+            status = None
+    return {
+        "events": [json.loads(row[0]) for row in rows],
+        "schedule": status if isinstance(status, dict) else None,
+    }
 
 
 def finish_sync(error=None, **fields):

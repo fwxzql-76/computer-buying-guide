@@ -33,11 +33,14 @@ import {
 import { cats, names, money, round, scenes, benefit, cost, rawURL } from './engine';
 const opened = ref(false),
   recentChecks = ref([]),
+  lastSchedule = ref(null),
   checkMessage = ref('');
 async function readChecks() {
   if (!opened.value) return;
   try {
-    recentChecks.value = (await api('sync-log')).events;
+    const audit = await api('sync-log');
+    recentChecks.value = audit.events;
+    lastSchedule.value = audit.schedule;
     checkMessage.value = recentChecks.value.length ? '' : '尚未发起本机核价。随包快照的核对时间见上方。';
   } catch {
     checkMessage.value = '暂时无法读取本机核价记录。';
@@ -333,10 +336,15 @@ function saveCopy(b) {
         <p role="status">{{ sync }}</p>
         <details class="syncLog" @toggle="opened = $event.target.open">
           <summary>本机核价记录</summary>
+          <p v-if="lastSchedule" class="fine">
+            Windows 任务上次执行 {{ clockLabel(lastSchedule.time) }} · {{ lastSchedule.message }}，批次
+            {{ lastSchedule.batch }}。
+          </p>
           <p class="fine">{{ checkMessage || '最近 30 次，时间按北京时间显示。只记录核价结果。' }}</p>
           <article v-for="(entry, i) in recentChecks" :key="i">
             <strong
-              >{{ clockLabel(entry.finished) }} · {{ entry.mode === 'auto' ? '自动' : '手动' }} ·
+              >{{ clockLabel(entry.finished) }} ·
+              {{ entry.mode === 'scheduled' ? '计划任务' : entry.mode === 'auto' ? '自动' : '手动' }} ·
               {{ entry.state === 'ok' ? '完成' : '失败' }}</strong
             >
             <p class="fine">

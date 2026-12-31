@@ -21,6 +21,41 @@ test('三个预算档展示不同取舍，优先性能受上限限制', () => {
   assert.ok(peak.cost >= 18000 && peak.cost <= 20000)
   assert.deepEqual(conflicts(peak.parts, initial).errors, [])
 })
+test('游戏均衡档加预算带来有效扩容，锁定和已有件不变', () => {
+  const low = choose(f, 15000),
+    high = choose(f, 20000),
+    peak = choose(f, 20000, 2)
+  assert.equal(low.cost, 14919)
+  assert.equal(high.cost, 16869)
+  assert.equal(low.parts.ssd.gb, 2000)
+  assert.equal(high.parts.ssd.gb, 4000)
+  assert.equal(high.storageUpgrade.extra, 1890)
+  for (const key of ['cpu', 'gpu', 'ram']) assert.equal(low.parts[key].id, high.parts[key].id)
+  assert.equal(peak.parts.gpu.code, 'RTX 5070 Ti 16GB')
+  assert.ok(peak.parts.gpu.rt[1] > high.parts.gpu.rt[1])
+  assert.deepEqual(conflicts(high.parts, initial).errors, [])
+  const lock = { ssd: low.parts.ssd.id }
+  for (const own of [{}, lock]) {
+    const x = choose(frontier(items, initial, lock, own), 20000)
+    assert.equal(x.parts.ssd.id, lock.ssd)
+    assert.ok(!x.storageUpgrade)
+  }
+  assert.equal(choose(f, 8000).cost, 7629)
+  assert.ok(!choose(f, 20000, 1).storageUpgrade)
+  const office = choose(frontier(items, { ...initial, use: 1 }), 20000)
+  assert.ok(!office.storageUpgrade)
+})
+test('只有扩容可负担时才启用，稳态预算和已选件不被改写', () => {
+  const fixed = {
+    list: [{ cost: 10000, u: 10, parts: { ssd: { price: 1400, gb: 2000 } } }],
+    storageOptions: [{ price: 2900, gb: 4000 }],
+  }
+  assert.equal(choose(fixed, 11499.99).cost, 10000)
+  assert.equal(choose(fixed, 11500).cost, 11500)
+  assert.equal(fixed.list[0].parts.ssd.gb, 2000)
+  fixed.storageOptions[0].price = 2900.01
+  assert.equal(choose(fixed, 20000).cost, 10000)
+})
 test('加价优先显卡综合基准，同帧优先低价，非游戏不改排序', () => {
   const pc = choose(f, 8000).parts
   const next = gameUpgrade(f.list, pc, 10000, initial)

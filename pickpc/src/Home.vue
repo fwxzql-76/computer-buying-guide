@@ -156,7 +156,8 @@ const hotspots = [
               <strong><Money :value="result.cost" /></strong>
               <small
                 >{{ preview.cpu.code }} · {{ preview.gpu?.code || '核显'
-                }}<span class="estimateRam"> · {{ preview.ram.capacity }}&nbsp;GB</span></small
+                }}<span class="estimateRam"> · {{ preview.ram.capacity }}&nbsp;GB</span
+                ><span v-if="result.storageUpgrade"> · {{ preview.ssd.gb / 1000 }} TB</span></small
               >
             </div>
             <div v-else class="estimateInfo">

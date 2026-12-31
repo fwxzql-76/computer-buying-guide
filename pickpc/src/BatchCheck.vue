@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onActivated, onDeactivated, ref } from 'vue';
 import { api, data, s } from './state';
 import { names, money } from './engine';
 const emit = defineEmits(['finished', 'filter']);
@@ -56,6 +56,16 @@ function save() {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 onMounted(() => request());
+onActivated(() => {
+  if (stop) {
+    stop = false;
+    request();
+  }
+});
+onDeactivated(() => {
+  stop = true;
+  clearTimeout(timer);
+});
 onBeforeUnmount(() => {
   stop = true;
   clearTimeout(timer);
@@ -97,9 +107,7 @@ onBeforeUnmount(() => {
       </div>
       <p class="fine">
         三平台合计 {{ report.platformUnion }} 款，已去重。总数另含装机商和供货价。共读
-        {{ report.pages }} 页，含 {{ report.cached }} 页缓存，{{
-          report.failed
-        }}
+        {{ report.pages }} 页，含 {{ report.cached }} 页缓存，{{ report.failed }}
         页未连通。零匹配只表示本轮没有通过核验的报价。
       </p>
       <p v-if="platform !== 'all'" class="fine" role="status">

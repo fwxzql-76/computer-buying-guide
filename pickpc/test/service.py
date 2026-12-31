@@ -99,6 +99,8 @@ class Tests(unittest.TestCase):
             }
 
         with server.db() as c:
+            baseline = c.execute("select count(*) from prices").fetchone()[0]
+            self.assertGreater(baseline, 0)
             a = block(now - timedelta(hours=1), 899.99)
             live.remember_public(c, a)
             live.remember_public(c, a)
@@ -106,7 +108,7 @@ class Tests(unittest.TestCase):
             live.remember_public(c, b)
             self.assertEqual(b["jd"]["items"][0]["previousPrice"], 899.99)
             self.assertEqual(c.execute("select count(*) from public_quote").fetchone()[0], 2)
-            self.assertEqual(c.execute("select count(*) from prices").fetchone()[0], 0)
+            self.assertEqual(c.execute("select count(*) from prices").fetchone()[0], baseline)
             self.assertEqual(c.execute("select count(*) from retail_observation").fetchone()[0], 0)
             err = {"id": key, "jd": {"error": "网络中断"}}
             live.restore_public(c, err)
@@ -537,6 +539,70 @@ class Tests(unittest.TestCase):
                 self.assertEqual(result["classes"]["cpu"]["shopOrSupply"], expected)
                 self.assertEqual(result["classes"]["cpu"]["external"], expected)
 
+    def test_scheduled_daily_check_respects_user_and_uses_catalog_only(self):
+        from datetime import datetime, timedelta
+
+        from scripts import daily_sync
+
+        now = datetime.now(server.quality.ZONE).replace(hour=12, minute=5)
+        if now.date().isoformat() <= server.catalog["date"]:
+            now = datetime.fromisoformat(server.catalog["date"]).replace(
+                hour=12, tzinfo=server.quality.ZONE
+            ) + timedelta(days=1)
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        today = now.date().isoformat()
+        new = {**server.catalog, "date": today, "updated": today + " 11:01:02", "checkedAt": now.isoformat()}
+        with (
+            patch.dict(server.os.environ, {"PICKPC_AUTO_SYNC": "1"}),
+            patch.object(daily_sync, "datetime", Clock),
+            patch.object(server, "datetime", Clock),
+            patch.object(server.quality, "stamp", return_value=now.isoformat()),
+            patch("sources.catalog", return_value=new) as fetch,
+            patch("sources.history", side_effect=AssertionError("no detail reads")),
+        ):
+            server.set_auto(False)
+            self.assertEqual(daily_sync.run(scheduled=True), 0)
+            fetch.assert_not_called()
+            server.set_auto(True)
+            self.assertEqual(daily_sync.run(scheduled=True), 0)
+            self.assertEqual(daily_sync.run(scheduled=True), 0)
+            self.assertEqual(fetch.call_count, 1)
+            self.assertEqual(server.audit_trail()["schedule"]["message"], "已有当天报价")
+            self.assertEqual(server.catalog["date"], today)
+            with server.db() as conn:
+                self.assertEqual(
+                    conn.execute("select count(*) from prices where day=?", (today,)).fetchone()[0],
+                    sum(not i["ask"] for i in new["items"]),
+                )
+
+    def test_verified_archive_bootstrap_and_gap_repair(self):
+        doc = server.catalog
+        key = next(x["id"] for x in doc["items"] if not x["ask"])
+        with server.db() as c:
+            expected = server.load("receipt.json")["archive"]["points"]
+            self.assertEqual(c.execute("select count(*) from prices").fetchone()[0], expected)
+            self.assertEqual(
+                c.execute("select count(*) from prices where day=?", (doc["date"],)).fetchone()[0],
+                sum(not x["ask"] for x in doc["items"]),
+            )
+            c.execute("delete from prices where id=? and day=?", (key, doc["date"]))
+        server.initialize()
+        with server.db() as c:
+            self.assertEqual(c.execute("select count(*) from prices").fetchone()[0], expected)
+            c.execute("update prices set price=123 where id=? and day=?", (key, doc["date"]))
+        server.initialize()
+        with server.db() as c:
+            self.assertEqual(
+                c.execute("select price from prices where id=? and day=?", (key, doc["date"])).fetchone()[0],
+                123,
+            )
+            self.assertEqual(c.execute("select count(*) from feed").fetchone()[0], 0)
+
     def test_feed_retention_and_projection(self):
         from datetime import date, timedelta
 
@@ -546,6 +612,8 @@ class Tests(unittest.TestCase):
         first = doc["items"][0]
         day = date.fromisoformat(doc["date"])
         with server.db() as conn:
+            # Simulate a pre-upgrade local DB containing only the two old observations.
+            conn.execute("DELETE FROM prices")
             for age in [399, 400]:
                 key = str(day - timedelta(days=age))
                 conn.execute("INSERT INTO feed VALUES (?,?)", (key, b"bad"))
