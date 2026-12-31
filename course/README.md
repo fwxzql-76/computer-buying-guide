@@ -1,6 +1,6 @@
 # 装机雷达课程答辩
 
-**[第 09 组线下答辩材料](g09/README.md)**　[下载新版脱敏待录包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-74e94ea)。请按新规使用麦克风录制，正式交给老师时使用本地实名版。以下为早期工作记录，旧视频使用合成旁白，不能提交。
+**[第 09 组线下答辩材料](g09/README.md)**　[下载新版脱敏待录包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-39142e5)。[预览带中文字幕的无声画面](https://github.com/fwxzql-76/computer-buying-guide/releases/download/review-d142159/09-Radar-Preview-NoAudio-1080p.mp4)。请按新规使用麦克风录制，正式交给老师时使用本地实名版。以下为早期工作记录，旧视频使用合成旁白，不能提交。
 
 ## 历史预览版
 
