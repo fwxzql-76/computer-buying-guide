@@ -2,7 +2,7 @@
 
 [网页评估修订与复验](../../docs/WEB_REVIEW.md)。当前网站已更新，报告、幻灯片与 23 段录制素材使用原有离线案例和当时的 474 项基线。最新测试随网站另附。
 
-**线下答辩，待补录。** [下载第 09 组工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-review-576e546)。请选择 Assets 中标明“公开脱敏，待补录”的文件。GitHub 自动生成的 Source code 仅供查看项目源码。
+**线下答辩，待补录。** [下载第 09 组工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-web-1231)。请选择 Assets 中标明“公开脱敏，待补录”的文件。GitHub 自动生成的 Source code 仅供查看项目源码。
 
 公开包不含成员姓名、学号或真人录音。线下答辩按最新通知提交一份 5 至 10 分钟的演示视频，需要真人使用麦克风录音。旧版的合成旁白不能用于正式提交。
 

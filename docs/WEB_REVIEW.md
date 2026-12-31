@@ -23,6 +23,12 @@
 
 [需求识别](review-missed.png)　[手机确认框](review-phone.png)　[个人报价预览](review-price.png)　[待核清单](review-grade.png)　[整单核价](review-bill.png)
 
+## 移动端补测
+
+[首次 Linux 构建](https://github.com/fwxzql-76/computer-buying-guide/actions/runs/52984608985)在 390 像素宽度发现「我的电脑」页面的旧机升级按钮有遮挡。将标题和按钮固定为两列，说明文字独立放在下方。新增点击区域测试，检查 44 像素最小高度及上沿、中心和下沿是否可点。原有 axe 检查继续运行。
+
+[修订代码](https://github.com/fwxzql-76/computer-buying-guide/commit/460302fa14290088548a10dc20fb6fbf0db7a63b)　[390 像素窄屏实录](review-device.png)
+
 ## 复测方法与限制
 
 - [逐项结果](review-verification.json)与[运行方式](TEST_REPORT.md)。浏览器断言包含同一流程在不同视口的检查，不能按断言数量推算真实用户数。

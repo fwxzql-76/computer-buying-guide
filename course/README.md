@@ -2,7 +2,7 @@
 
 [网页评估修订与复验](../docs/WEB_REVIEW.md)。当前网站已更新，报告、幻灯片与 23 段录制素材使用原有离线案例和当时的 474 项基线。最新测试随网站另附。
 
-**[第 09 组线下答辩材料](g09/README.md)**　[下载新版脱敏待录包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-review-576e546)。[预览带中文字幕的无声画面](https://github.com/fwxzql-76/computer-buying-guide/releases/download/course-09-audit-2a6b0db/09-Radar-Preview-NoAudio-1080p.mp4)。请按新规使用麦克风录制，正式交给老师时使用本地实名版。以下为早期工作记录，旧视频使用合成旁白，不能提交。
+**[第 09 组线下答辩材料](g09/README.md)**　[下载新版脱敏待录包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-web-1231)。[预览带中文字幕的无声画面](https://github.com/fwxzql-76/computer-buying-guide/releases/download/course-09-audit-2a6b0db/09-Radar-Preview-NoAudio-1080p.mp4)。请按新规使用麦克风录制，正式交给老师时使用本地实名版。以下为早期工作记录，旧视频使用合成旁白，不能提交。
 
 ## 历史预览版
 
