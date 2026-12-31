@@ -551,6 +551,19 @@ def checks(page, root, t, scratch):
             "清单覆盖的3、7、14天连续性独立展示",
         )
         click("全库")
+        page.set_viewport_size({"width": 1280, "height": 800})
+        verify(
+            loc(".coverageGrid").evaluate("e => e.scrollWidth <= e.clientWidth + 1"),
+            "1280 像素桌面完整显示厂商与全部品类",
+        )
+        page.set_viewport_size({"width": 390, "height": 844})
+        verify(
+            loc(".coverageGrid").evaluate(
+                "e => e.scrollWidth > e.clientWidth && document.documentElement.scrollWidth <= innerWidth"
+            ),
+            "手机端仅厂商表内部横滚",
+        )
+        page.set_viewport_size({"width": 1366, "height": 840})
         page.get_by_label("按厂商查询").fill("蓝宝石")
         expect(loc(".coverageGrid tbody tr")).to_have_count(1)
         verify("蓝宝石" in loc(".coverageGrid tbody").inner_text(), "无数据厂商保留缺口")

@@ -406,10 +406,21 @@ button:not(:disabled):active {
 }
 .coverageGrid th,
 .coverageGrid td {
-  padding: 8px 12px;
+  min-width: 5.5em;
+  padding: 8px clamp(4px, 0.45vw, 10px);
+  text-align: center;
   border-bottom: 1px solid var(--line);
 }
+.coverageGrid th:first-child {
+  max-width: 11em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
 .coverageGrid td button {
+  padding-inline: 3px;
+  min-width: 36px;
+  font-variant-numeric: tabular-nums;
   font: var(--t-sm) var(--font-num);
 }
 .trail {

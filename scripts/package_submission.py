@@ -222,7 +222,7 @@ def guide(rev, preview, has_installer, has_video):
             "docs 中有需求、设计、测试、用户手册、部署、分工核对和价格证据。命令行检查入口为 scripts/verify.py。",
             "公开行情保留日期与来源。个人清单、密钥、检测报告和本机数据库未打包。",
             "",
-            "提交包校验.json 记录了每个文件的 SHA-256。可在源码目录运行 python scripts/package_submission.py --check 外层压缩包路径。",
+            "提交包校验.json 记录了每个文件的 SHA-256。可在源码目录运行 python scripts/package_submission.py --check-legacy 外层压缩包路径。",
         ]
     )
     return ("\r\n".join(lines) + "\r\n").encode("utf-8-sig")
@@ -340,6 +340,222 @@ def create(directory, preview, group, team, installer, video):
     return dest
 
 
+COURSE = "09_阮如意_电脑diy选购自助系统"
+ROOTS = {
+    "src",
+    "docs",
+    "database",
+    "tests",
+    "defense",
+    "video",
+    "config.example",
+    "README.md",
+}
+MOVIE = f"video/{COURSE}_演示视频.mp4"
+SILENT = "video/画面底片_无声待补录.mp4"
+KIT = {SILENT, "video/开始录制.cmd", "video/录制说明.md"} | {
+    f"video/recorder/{f}"
+    for f in (
+        "index.html",
+        "manifest.json",
+        "segments.json",
+        "提交说明.txt",
+        "recorder.py",
+    )
+}
+REPORT = f"defense/答辩报告/{COURSE}_"
+DOCS = ("REQUIREMENTS.md", "DESIGN.md", "TEST_REPORT.md", "DEPLOY.md", "USER_GUIDE.md")
+COPIES = {
+    "database/schema.sql": "pickpc/schema.sql",
+    "database/real-prices.sql": "docs/real-prices.sql",
+    "database/market-ledger.sql": "docs/market-ledger.sql",
+    "config.example/docker.env.example": ".env.example",
+    "config.example/pickpc.env.example": "pickpc/.env.example",
+    "tests/pickpc/test/browser.py": "pickpc/test/browser.py",
+    "tests/scripts/test_submission.py": "scripts/test_submission.py",
+    "tests/audit-verification.json": "docs/audit-verification.json",
+}
+SECRET = re.compile(
+    rb"(?i)gh[pousr]_[\w]{24,}|github_pat_[\w]{35,}|sk-[\w-]{24,}|"
+    rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|Bearer [\w.-]{25,}|"
+    rb"(?:api[_-]?key|password|token|secret)[\"']?\s*[:=]\s*[\"']?(?!secrets\.token_)[\w+/.-]{16,}"
+)
+
+
+def check_layout(names, kit):
+    ensure(
+        {n.split("/")[0] for n in names} == ROOTS,
+        "根目录应恰好包含 README.md 与七个规定目录",
+    )
+    ensure(
+        "README.md" in names and not any(n.startswith("README.md/") for n in names),
+        "README.md 应为文件",
+    )
+    ensure(
+        {n for n in names if n.startswith("video/")} == (KIT if kit else {MOVIE}),
+        "录制包与正式视频不可混用。正式包 video/ 只能放命名正确的真人演示 MP4。",
+    )
+    required = (
+        {f"src/{n}" for n in REQUIRED} | {f"docs/{n}" for n in DOCS} | set(COPIES)
+    )
+    required.update(
+        (
+            "tests/TEST_REPORT.md",
+            "src/frontend/src/main.tsx",
+            "src/backend/src/server.mjs",
+            "src/pickpc/src/main.js",
+            "src/pickpc/dist/index.html",
+        )
+    )
+    required.update(
+        REPORT + n
+        for n in (
+            "答辩报告.docx",
+            "答辩报告.pdf",
+            "答辩演示文档.pptx",
+            "答辩演示文档.pdf",
+        )
+    )
+    ensure(not required - names, "缺少 " + ", ".join(sorted(required - names)))
+    for n in names:
+        ensure(
+            not re.search(
+                r"(?i)(?:^|/)(?:~|\.(?:DS_Store|env$)|录音草稿|个人清单)|演示视频链接|"
+                r"\.(?:wav|m4a|webm|mp3|bak|tmp|zip|7z|rar|db-.+|sqlite3?-.+)$",
+                n,
+            )
+            and (not n.lower().endswith(".mp4") or n in {MOVIE, SILENT}),
+            "请移出草稿或附件 " + n,
+        )
+
+
+def check_movie(path, kit, ffmpeg=None):
+    encoder = ffmpeg or shutil.which("ffmpeg")
+    if not encoder:
+        import os
+
+        local = (
+            Path(os.getenv("LOCALAPPDATA", Path.home()))
+            / "PC-Radar-Voice/runtime/ffmpeg.exe"
+        )
+        ensure(local.is_file(), "请先安装 FFmpeg 或使用 --ffmpeg 指定路径")
+        encoder = str(local)
+    args = [
+        encoder,
+        "-hide_banner",
+        "-nostdin",
+        "-xerror",
+        "-i",
+        str(path),
+        "-map",
+        "0:v:0",
+    ]
+    if not kit:
+        args += ["-map", "0:a:0", "-af", "volumedetect"]
+    proc = subprocess.run(
+        args + ["-f", "null", "-"], check=False, stderr=subprocess.PIPE, timeout=360
+    )
+    log = proc.stderr.decode("utf8", "replace")
+    info = log.split("Stream mapping:")[0]
+    ensure(
+        proc.returncode == 0 and "Input #0, mov,mp4" in info,
+        "MP4 解码失败或缺少音视频轨",
+    )
+    dur = re.search(r"Duration: (\d+):(\d+):([\d.]+)", info)
+    size = re.search(r"Video: h264[^\n]*? (\d{2,5})x(\d{2,5})[ ,]", info)
+    ensure(
+        dur and 300 <= int(dur[1]) * 3600 + int(dur[2]) * 60 + float(dur[3]) <= 600,
+        "视频需为 5 至 10 分钟",
+    )
+    ensure(
+        size and int(size[1]) <= 1920 and int(size[2]) <= 1080,
+        "请导出 H.264，最高 1920×1080",
+    )
+    if kit:
+        ensure("Audio:" not in info, "待录底片应无音轨")
+    else:
+        level = re.search(r"mean_volume:\s*(-?\d+(?:\.\d+)?) dB", log)
+        ensure(level and float(level[1]) > -55, "音轨无声或音量过低，请重新录制")
+
+
+def check_course(path, *, kit=False, ffmpeg=None):
+    ensure(path.name == COURSE + ".zip", "请使用课程规定的压缩包名称")
+    prefix = COURSE + "/"
+    with zipfile.ZipFile(path) as z:
+        entries = index_files(z, 2_000_000_000)
+        for name in z.namelist():
+            ensure(name.startswith(prefix), "外层文件夹应与压缩包同名")
+            rel = name[len(prefix) :]
+            ensure(not rel or rel.split("/")[0] in ROOTS, "发现额外目录")
+            ensure(
+                kit or not rel.startswith("video/") or rel in ("video/", MOVIE),
+                "正式包禁止录音草稿",
+            )
+        names = {n[len(prefix) :] for n in entries}
+        check_layout(names, kit)
+
+        def read(n):
+            return z.read(prefix + n)
+
+        for a, b in COPIES.items():
+            ensure(read(a) == read("src/" + b), "副本与源码不一致 " + a)
+        for n in names:
+            ensure(
+                entries[prefix + n].file_size > 0 or n.endswith("__init__.py"),
+                "空文件 " + n,
+            )
+            if n.endswith((".docx", ".pptx")):
+                with zipfile.ZipFile(io.BytesIO(read(n))) as parts:
+                    main = (
+                        "word/document.xml"
+                        if n.endswith(".docx")
+                        else "ppt/presentation.xml"
+                    )
+                    ensure(
+                        main in parts.namelist() and parts.testzip() is None,
+                        "Office 文件损坏",
+                    )
+                    for item in parts.namelist():
+                        if item.endswith((".xml", ".rels")):
+                            ensure(
+                                not SECRET.search(parts.read(item)), "文档疑含密钥 " + n
+                            )
+            elif n.endswith(".pdf"):
+                pdf = read(n)
+                ensure(pdf.startswith(b"%PDF-") and b"%%EOF" in pdf[-1024:], "无效 PDF")
+            elif not n.endswith((".mp4", ".png", ".jpg", ".woff2", ".webp")):
+                ensure(not SECRET.search(read(n)), "疑含密钥，请检查 " + n)
+        if kit:
+            manifest = json.loads(read("video/recorder/manifest.json"))
+            tracked = manifest["files"]
+            ensure(set(tracked) == names - KIT - {"README.md"}, "待录清单文件不完整")
+            for n, digest in tracked.items():
+                ensure(
+                    hashlib.sha256(read(n)).hexdigest() == digest, "待录文件变化 " + n
+                )
+            ensure(
+                archive_hash(z, entries[prefix + SILENT]) == manifest["video"],
+                "待录底片不一致",
+            )
+        else:
+            ensure(
+                "公开脱敏版" not in read("README.md").decode("utf8"), "请使用本地实名版"
+            )
+        with tempfile.TemporaryDirectory() as tmp:
+            movie = Path(tmp) / "video.mp4"
+            with (
+                z.open(prefix + (SILENT if kit else MOVIE)) as stream,
+                movie.open("wb") as target,
+            ):
+                shutil.copyfileobj(stream, target)
+            check_movie(movie, kit, ffmpeg)
+    print(
+        "待录包校验通过，不能提交"
+        if kit
+        else "结构与解码通过，仍需本人确认实名、分工、真人原声与音画同步"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="目标目录，请使用仓库外路径")
@@ -350,11 +566,32 @@ def main():
         "--installer", type=Path, help="同一提交构建的 Windows 离线体验包"
     )
     parser.add_argument("--video-url", help="可供评阅的演示链接")
-    parser.add_argument("--check", type=Path, help="只核验已生成的预览或课程 zip")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--check", type=Path, help="检查第09组正式线下提交包")
+    group.add_argument("--check-workkit", type=Path, help="检查第09组待录工具包")
+    group.add_argument("--check-legacy", type=Path, help="仅核对历史预览格式")
+    parser.add_argument("--ffmpeg", help="解码器可执行文件路径")
     args = parser.parse_args()
-    if args.check:
-        verify(args.check)
+    if args.check or args.check_workkit:
+        try:
+            check_course(
+                args.check or args.check_workkit,
+                kit=bool(args.check_workkit),
+                ffmpeg=args.ffmpeg,
+            )
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            zipfile.BadZipFile,
+            subprocess.TimeoutExpired,
+        ) as exc:
+            parser.error(str(exc))
+    elif args.check_legacy:
+        verify(args.check_legacy)
     elif args.out:
+        if not args.preview or args.video_url:
+            parser.error("旧格式仅供 --preview 验收。正式提交请使用实名录制工具。")
         create(
             args.out,
             args.preview,

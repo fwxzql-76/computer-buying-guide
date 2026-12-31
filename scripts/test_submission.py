@@ -190,5 +190,71 @@ class Submission(unittest.TestCase):
                 )
 
 
+class OfflineCourse(unittest.TestCase):
+    def setUp(self):
+        self.files = {
+            "README.md",
+            pkg.MOVIE,
+            "tests/TEST_REPORT.md",
+            "src/frontend/src/main.tsx",
+            "src/backend/src/server.mjs",
+            "src/pickpc/src/main.js",
+            "src/pickpc/dist/index.html",
+        } | set(pkg.COPIES)
+        self.files.update("src/" + n for n in pkg.REQUIRED)
+        self.files.update("docs/" + n for n in pkg.DOCS)
+        self.files.update(
+            pkg.REPORT + n
+            for n in (
+                "答辩报告.docx",
+                "答辩报告.pdf",
+                "答辩演示文档.pptx",
+                "答辩演示文档.pdf",
+            )
+        )
+
+    def test_final_layout(self):
+        pkg.check_layout(self.files, False)
+
+    def test_recording_is_not_submission(self):
+        kit = (self.files - {pkg.MOVIE}) | pkg.KIT
+        pkg.check_layout(kit, True)
+        with self.assertRaises(ValueError):
+            pkg.check_layout(kit, False)
+
+    def test_extra_files(self):
+        for n in [
+            "old/README.md",
+            "src/个人清单.json",
+            "video/旁白.wav",
+            "src/录音草稿/a",
+            "docs/演示视频链接.txt",
+        ]:
+            with self.subTest(n=n), self.assertRaises(ValueError):
+                pkg.check_layout(self.files | {n}, False)
+
+    def test_required_sources(self):
+        for n in (
+            pkg.MOVIE,
+            pkg.REPORT + "答辩报告.docx",
+            "database/schema.sql",
+            "tests/audit-verification.json",
+        ):
+            with self.subTest(n=n), self.assertRaises(ValueError):
+                pkg.check_layout(self.files - {n}, False)
+
+    def test_secrets(self):
+        for n in (
+            "src/.env",
+            "docs/cache.db",
+            "src/a.sqlite3",
+            "src/.venv/info",
+            "src/.baiduyun.uploading.cfg",
+        ):
+            with self.assertRaises(ValueError):
+                pkg.clean_path(n)
+        self.assertTrue(pkg.SECRET.search(b"api_key=" + b"z" * 24))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

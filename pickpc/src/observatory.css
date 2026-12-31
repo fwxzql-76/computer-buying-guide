@@ -1,4 +1,6 @@
-.dark .hero .casepic {mask-image:radial-gradient(ellipse at 55% 50%,black 37%,transparent 76%)}
+.dark .hero .casepic {
+  mask-image: radial-gradient(ellipse 56% 63% at 54% 50%, black 51%, var(--shade-strong) 73%, transparent 100%);
+}
 .dark .hero .photo:before {background:linear-gradient(90deg,var(--hero-surface),transparent 36%)}
 .photo .caption {
   gap: 10px;
