@@ -1,8 +1,10 @@
 # 装机雷达
 
-[第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-audit-2a6b0db)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
+[第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-review-576e546)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
 
 > 新版为公开脱敏待补录包，解压后从 video 目录启动麦克风录制工具。旧版视频有合成旁白，不能用作本次提交。
+
+[网页评估复验与操作截图](docs/WEB_REVIEW.md)　[本轮测试明细](docs/review-verification.json)
 
 输入预算和用途，选一台装得下、买得起的电脑。也可以直接上传商家报价，检查型号、兼容性和预算，再比较多花 2,000 元能换来什么。
 

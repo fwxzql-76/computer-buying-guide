@@ -1,5 +1,11 @@
 # 装机雷达验收记录
 
+## 网页评估复验 · 2026-12-31
+
+[功能提交 576e546](https://github.com/fwxzql-76/computer-buying-guide/commit/576e5465b5085ec4e1a8e21c504d0c21e4f7e011) 的 [491 项逐项结果](review-verification.json)覆盖模拟后端 7、选配业务 148、本机服务 64、采集 10、打包 11、浏览器 251。运行命令与下方一致。另用 axe-core 在 72 个状态扫描，自动判定违规 0 项，41 项仍需人工判断。
+
+[报告十二项复现过程、预期与实际结果](WEB_REVIEW.md)。重点见否定语义和双重否定、模糊型号、个人价空模板和应用预览、筛选重置、预算上下限、键盘弹窗、按型号核对日期及持平状态。以下各节为历史基线，不重复相加。
+
 ## 线下提交与界面复验 · 2026-12-31
 
 [代码 2a6b0db](https://github.com/fwxzql-76/computer-buying-guide/commit/2a6b0db0bd1b9b572299d5f151f8fbace9f8242e) 在 Windows 运行 `py -3 -B scripts/verify.py --standalone --browser --accessibility`。[逐项结果](audit-verification.json)共 474 项通过，含模拟后端 7、业务逻辑 143、本机服务 64、采集 10、打包 11、浏览器断言 239。另扫 72 个无障碍状态，自动判定违规为零，41 项待人工判断。下方保留历史基线，不重复相加。
