@@ -173,12 +173,33 @@ export function inventory(data, custom = {}) {
     x.dated = datedChange(row, data.date, data.history?.[row.id])
     x.review = reviewLevel(row, x.dated)
     x.jump = !!x.review
+    if (r?.derived) {
+      const points = data.history?.[row.id] || []
+      const last = points.at(-1)
+      x.auto = !!(
+        r.minimumDays &&
+        r.expectedBrand === row.brand &&
+        r.expectedSpec === row.spec &&
+        verified &&
+        row.price > 0 &&
+        !row.ask &&
+        !x.used &&
+        new Set(points.filter(([d, p]) => d <= data.date && Number.isFinite(p) && p > 0).map(([d]) => d))
+          .size >= r.minimumDays &&
+        last?.[0] === data.date &&
+        last?.[1] === row.price
+      )
+    }
     if (x.jump || x.bulk) x.auto = false
     x.short =
       x.code && x.cat === 'cpu'
         ? x.code
         : x.name
-            .replace(/（.*?）/g, '')
+            .replace(/（([^）]*)）/g, (_, text) =>
+              ['ssd', 'hdd'].includes(x.cat) && /^\d+\s*[TG]B?$/i.test(text.trim())
+                ? ' ' + text.trim() + ' '
+                : ''
+            )
             .replace(/(双|三)风扇.*$/, '')
             .replace(/盒包|集显|台式机/g, '')
             .trim()
@@ -268,13 +289,13 @@ export function parseWish(s) {
   const hz = t.match(/(60|75|100|120|144|165|180|200|240|360)\s*hz/)
   if (hz) o.monitorHz = +hz[1]
   const disk = t.replace(hdd?.[0] || '', '').match(/(?:^|\D)([124])\s*t(?:b|\b|固态|硬盘)/),
-    m = t.match(/(?:内存|ram)\s*(16|32|64)\s*g|(16|32|64)\s*g(?:b)?\s*内存/),
+    m = t.match(/(?:内存|\bram)\s*(16|24|32|48|64)\s*g|(16|24|32|48|64)\s*g(?:b)?\s*内存/),
     v = t.match(/显存\s*(8|12|16|24|32|48)\s*g|(8|12|16|24|32|48)\s*g(?:b)?\s*显存/),
     fps = t.match(/(\d{2,3})\s*(帧|fps)/)
   if (disk) o.ssd = +disk[1] * 1000
   if (m) o.ram = +(m[1] || m[2])
   else {
-    const bareRam = t.match(/(?:^|[ ,、+])(16|32|64)\s*gb?(?=\s*[,、+]|$)/)
+    const bareRam = t.match(/(?:^|[ ,、+])(16|24|32|48|64)\s*gb?(?=\s*[,、+]|$)/)
     if (bareRam && !/(?:rtx|rx|gtx|显卡|显存|[na]\s*卡|50[5-9]0|40[6-9]0)/.test(t)) o.ram = +bareRam[1]
   }
   if (v) o.vram = +(v[1] || v[2])
@@ -400,7 +421,15 @@ export function conflicts(c, o = {}) {
     warnings.push('散热器标称内存净空 ' + h.ramClearance + ' mm。内存更高时，请核对风扇上移后的整塔高度。')
   if (b?.psuLimit && p) warnings.push('机箱电源限长 ' + b.psuLimit + ' mm，请核对电源本体与模组线折弯空间。')
   if (h?.radiator) warnings.push('冷排按顶部安装筛选，需核对厚度、主板散热装甲和内存避让。')
-  if (v(m, r) && !supportsMemory(m, r)) fail(['mb', 'ram'], '内存容量或所需插槽数超出主板已知上限。')
+  if (v(m, r) && !supportsMemory(m, r))
+    fail(
+      ['mb', 'ram'],
+      r.derived && [24, 48].includes(r.capacity)
+        ? '请换用已核对插槽数、单槽容量至少 48 GB 的 DDR5 主板。'
+        : '内存容量或所需插槽数超出主板已知上限。'
+    )
+  if (r?.derived && [24, 48].includes(r.capacity))
+    warnings.push('24 / 48 GB 单条内存请先核对主板 BIOS 与内存支持清单，标称频率不保证能开启。')
   if (r?.quantity === 2)
     warnings.push(
       '64 GB 按两条同型号 32 GB 计算。请核实同批次、主板插槽、CPU 及内存兼容表，不能保证超频稳定。'
@@ -512,7 +541,9 @@ function skyline(list) {
   return ok
 }
 const supportsMemory = (m, r) =>
-  (!m.maxRam || r.capacity <= m.maxRam) && (!m.dimm || m.dimm >= (r.kit || r.quantity === 2 ? 2 : 1))
+  (!(r.derived && [24, 48].includes(r.capacity)) || (m.ddr === 5 && m.dimm > 0 && m.maxRam / m.dimm >= 48)) &&
+  (!m.maxRam || r.capacity <= m.maxRam) &&
+  (!m.dimm || m.dimm >= (r.kit || r.quantity === 2 ? 2 : 1))
 export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
   if (
     (o.ram > 32 || locks.ram?.endsWith('-x2') || reuse.ram?.endsWith('-x2')) &&

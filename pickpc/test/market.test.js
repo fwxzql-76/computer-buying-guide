@@ -32,7 +32,7 @@ test('不把三个报价日说成连续三个自然日，单日不判涨跌', ()
     ['2026-12-24', 89],
     ['2026-12-30', 89],
   ]
-  assert.equal(stableLabel(x, v), '连续 2 次同价')
+  assert.equal(stableLabel(x, v), '近 2 个报价日同价')
   assert.equal(stableLabel({ ...x, dated: null }, v.slice(-1)), '仅 1 个报价日')
   assert.ok(!moved(x, { a: v }, { date: '2026-12-30' }, 'week'))
   assert.ok(moved(x, { a: [['2026-12-24', 90], ...v.slice(-1)] }, { date: '2026-12-30' }, 'week'))

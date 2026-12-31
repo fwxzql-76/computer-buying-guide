@@ -15,6 +15,32 @@ from capture_prices import audit, pq, read, sources
 
 
 class CaptureTests(unittest.TestCase):
+    def test_supplement_merges_real_points_without_filling_gaps(self):
+        from supplement_history import merge
+
+        item = self.record["cpu"]
+        raw = dict(
+            item, date=self.doc["date"], updated_at=self.doc["updated"], history=[dict(d="2025-12-28", p=91)]
+        )
+        evidence = {
+            "from": "https://diannaobaojia.com/api.php?action=item&id=cpu-abcd",
+            "checked": "2026-01-02T12:00:00+08:00",
+            "data": raw,
+        }
+        value, proof = merge(self.doc, self.hist, [evidence])
+        self.assertEqual(proof["cpu-abcd"]["added"], ["2025-12-28"])
+        self.assertEqual(len(value["cpu-abcd"]), 3)
+        self.assertEqual(len(self.hist["cpu-abcd"]), 2)
+        self.assertEqual(merge(self.doc, value, [evidence])[0], value)
+        for change in [
+            dict(name="其他型号"),
+            dict(spec="另一规格"),
+            dict(price=98),
+            dict(history=[dict(d="2026-01-01", p=50)]),
+        ]:
+            with self.assertRaises(ValueError):
+                merge(self.doc, self.hist, [dict(evidence, data=dict(raw, **change))])
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="price-check ")
         self.addCleanup(tmp.cleanup)

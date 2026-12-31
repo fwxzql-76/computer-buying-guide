@@ -498,7 +498,7 @@ const reasons = computed(() => {
         <div class="two">
           <label class="column"
             >内存<select v-model="o.ram" @change="modify">
-              <option v-for="n in [16, 32, 64]" :value="n">{{ n }} GB</option>
+              <option v-for="n in [16, 24, 32, 48, 64]" :value="n">{{ n }} GB</option>
             </select></label
           ><label class="column"
             >固态<select v-model="o.ssd" @change="modify">
@@ -506,6 +506,9 @@ const reasons = computed(() => {
             </select></label
           >
         </div>
+        <small v-if="[24, 48].includes(o.ram)" class="fine"
+          >容量为下限。24 / 48 GB 新单条仅匹配已知单槽容量充足的 DDR5 主板，购买前请核对 BIOS。</small
+        >
         <small v-if="o.ram === 64" class="fine">同型号 32 GB 内存按两条计价，需核对插槽与同批次。</small>
         <details class="gapTop" :open="!!(o.hdd || o.cooler || o.minM2 || o.monitor)">
           <summary>扩展存储、散热和屏幕</summary>

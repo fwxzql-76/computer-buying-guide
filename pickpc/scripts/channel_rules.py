@@ -80,6 +80,69 @@ def profile(row, day):
         )
 
 
+# Only enable narrow desktop families. A channel attribute alone cannot certify
+# a board's power delivery, connector count or the form factor of an unknown SSD.
+def review_entry(row, spec, points, day):
+    name = row["name"].upper()
+    rule = dict(spec, auto=False)
+    if row["ask"] or not row["price"] or spec["sourceName"] != row["name"]:
+        return rule
+    eligible = False
+    proof = None
+    if row["cat"] == "ram" and spec["capacity"] >= 16:
+        # Require a named desktop line, single module and consistent speed, generation and capacity.
+        families = {
+            "金百达": r"^金百达 (?:银爵|黑刃无灯|星刃无灯|刃灯条|星刃灯条)",
+            "宏碁": r"^(银翼|冰刃)",
+            "金士顿": r"^超级野兽",
+            "佰维": r"^佰维 时空行者DW100",
+        }
+        speed = re.match(r"DDR([45]) (\d{4})\b", row["spec"].upper())
+        eligible = bool(
+            row["brand"] in families
+            and re.match(families[row["brand"]], name)
+            and not re.search(r"2RX|注册|笔记本|ECC|专用|套装|服务器|[×*]", name)
+            and speed
+            and int(speed[1]) == spec["ddr"]
+            and speed[2] in name
+            and int(speed[2]) <= (6400 if spec["ddr"] == 5 else 4000)
+            and all(int(d) == spec["ddr"] for d in re.findall(r"DDR([45])", name))
+        )
+        rule["white"] = bool(re.search(r"白色|\(白\)|（白）", name) and not re.search(r"黑|银/", name))
+    if row["cat"] == "ssd" and spec["gb"] >= 500:
+        series = re.search(r"(GM7|GM9000|N3500|N5000S?|N7000|N8000)系列", name)
+        if series and row["brand"] == "宏碁" and "NVME" in name:
+            model = series[1]
+            gen = 5 if model == "GM9000" else 3 if model == "N3500" else 4
+            unit = str(spec["gb"] // 1000) + "TB" if spec["gb"] % 1000 == 0 else str(spec["gb"]) + "GB"
+            eligible = row["spec"].upper() == f"{unit} / PCIE {gen}.0"
+            if model == "N5000S":
+                proof = "https://www.acerstorage.cn/u_file/fileUpload/2026-03/27/Acer%20V6.0.pdf#page=9"
+            if model == "GM7":
+                proof = "https://www.predatorstorage.com/products/pcie-m-2-ssd/predator-gm7-ps5-gaming-ssd/"
+            if model == "GM9000":
+                proof = "https://www.predatorstorage.cn/products/id-25.html"
+        elif row["brand"] in {"泽域", "金泰克"} and "M2 NVME" in name and row["spec"].endswith("/ NVMe"):
+            eligible = True
+    if row["cat"] == "hdd":
+        eligible = bool(re.fullmatch(r"希捷酷狼 (4TB NAS盘 ST4000VN006|8TB NAS盘 ST8000VN004)", name))
+    if not eligible:
+        if spec.get("auto"):
+            rule["evidence"] = "待核接口或型号边界，仅供手选"
+        return rule
+    dated = {d: p for d, p in points if d <= day and p > 0}
+    rule.update(expectedSpec=row["spec"], expectedBrand=row["brand"], minimumDays=14)
+    if proof:
+        rule["vendorRef"] = proof
+    rule["auto"] = len(dated) >= 14 and dated.get(day) == row["price"]
+    rule["evidence"] = (
+        "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修"
+        if rule["auto"]
+        else "当前价或累计 14 个有价日未满足，仅供手选"
+    )
+    return rule
+
+
 def rebuild():
     quotes = json.loads((DATA / "quotes.json").read_bytes())
     history = json.loads((DATA / "history.json").read_bytes())
@@ -87,10 +150,7 @@ def rebuild():
     out = {k: v for k, v in old.items() if v.get("derived") != EXTRACTOR}
     for row in quotes["items"]:
         if row["id"] not in out and (result := profile(row, quotes["date"])):
-            if result["auto"] and len(history.get(row["id"], [])) < 14:
-                result["auto"] = False
-                result["evidence"] = "渠道规格，记录不足 14 个报价日，仅供手选"
-            out[row["id"]] = result
+            out[row["id"]] = review_entry(row, result, history.get(row["id"], []), quotes["date"])
     return out
 
 

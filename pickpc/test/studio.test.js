@@ -25,11 +25,11 @@ test('游戏均衡档加预算带来有效扩容，锁定和已有件不变', ()
   const low = choose(f, 15000),
     high = choose(f, 20000),
     peak = choose(f, 20000, 2)
-  assert.equal(low.cost, 14919)
+  assert.equal(low.cost, 14889)
   assert.equal(high.cost, 16869)
   assert.equal(low.parts.ssd.gb, 2000)
   assert.equal(high.parts.ssd.gb, 4000)
-  assert.equal(high.storageUpgrade.extra, 1890)
+  assert.equal(high.storageUpgrade.extra, 1920)
   for (const key of ['cpu', 'gpu', 'ram']) assert.equal(low.parts[key].id, high.parts[key].id)
   assert.equal(peak.parts.gpu.code, 'RTX 5070 Ti 16GB')
   assert.ok(peak.parts.gpu.rt[1] > high.parts.gpu.rt[1])

@@ -5134,11 +5134,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-dbf232f860.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / 16G",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14
  },
  "ram-e843b512c3": {
   "sourceName": "冰刃16G 6000 C28灯条黑",
@@ -5146,11 +5149,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-e843b512c3.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / 16G",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14
  },
  "ram-ba8336b216": {
   "sourceName": "超级野兽 16G 6000 C30 EXPO",
@@ -5158,11 +5164,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-ba8336b216.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL30 / 16G",
+  "expectedBrand": "金士顿",
+  "minimumDays": 14
  },
  "ram-49fba2e1ed": {
   "sourceName": "超级野兽 16G 6400 C32",
@@ -5170,11 +5179,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-49fba2e1ed.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6400 / CL32 / 16G",
+  "expectedBrand": "金士顿",
+  "minimumDays": 14
  },
  "ram-970cfbd19c": {
   "sourceName": "科赋 DDR4 8G 4000 海力士 C19",
@@ -5194,11 +5206,14 @@
   "ddr": 5,
   "kit": false,
   "white": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-de0f31ce54.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL28 / 24G",
+  "expectedBrand": "佰维",
+  "minimumDays": 14
  },
  "ram-726fbfe99b": {
   "sourceName": "海力士16G DDR4 2133（2Rx4 PC4-2133P）",
@@ -5278,11 +5293,14 @@
   "ddr": 4,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-45f25d5430.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR4 3600 / CL18 / 16G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-6a6f3e1719": {
   "sourceName": "金百达 银爵16G DDR5 4800Hz 镁光/三星C40",
@@ -5290,11 +5308,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-6a6f3e1719.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 4800 / CL40 / 16G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-ffc2f46389": {
   "sourceName": "金百达 银爵8G DDR5 6000Hz 海力士M/C36",
@@ -5318,7 +5339,10 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-7138028e62.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "当前价或累计 14 个有价日未满足，仅供手选",
+  "expectedSpec": "DDR5 6000 / CL36 / 16G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-9cccfc4c04": {
   "sourceName": "金百达 星刃无灯16G DDR5 6000Hz 海力士A/C28(黑/白)",
@@ -5326,11 +5350,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-9cccfc4c04.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL28 / 16G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-73338e570a": {
   "sourceName": "金百达 星刃无灯24G DDR5 6000Hz 国产长鑫/C36(黑/白)",
@@ -5338,11 +5365,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-73338e570a.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL36 / 24G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-bdc2d47699": {
   "sourceName": "金百达 星刃无灯24G DDR5 6000Hz 海力士M/C36(黑)",
@@ -5350,11 +5380,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-bdc2d47699.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL36 / 24G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-9d1095d841": {
   "sourceName": "金百达 星刃无灯48G DDR5 6400Hz 海力士M/C32(黑)",
@@ -5366,7 +5399,10 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-9d1095d841.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "当前价或累计 14 个有价日未满足，仅供手选",
+  "expectedSpec": "DDR5 6400 / CL32 / 48G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-05eb0491ff": {
   "sourceName": "金百达 星刃无灯16G DDR5 8000Hz 海力士A/C36(黑/白)",
@@ -5385,7 +5421,7 @@
   "capacity": 24,
   "ddr": 5,
   "kit": false,
-  "white": false,
+  "white": true,
   "auto": false,
   "derived": "channel-v1",
   "observed": "2026-12-30",
@@ -5410,11 +5446,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-30af6cfc40.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL36 / 24G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-16080d2590": {
   "sourceName": "金百达 刃灯条16G DDR5 6000Hz 海力士M/C36(黑/白)",
@@ -5422,23 +5461,29 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-16080d2590.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL36 / 16G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-4153ba6d94": {
   "sourceName": "金百达 刃灯条48G DDR5 6000Hz 海力士M/C36(白)",
   "capacity": 48,
   "ddr": 5,
   "kit": false,
-  "white": false,
-  "auto": false,
+  "white": true,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-4153ba6d94.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL36 / 48G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-89104f2768": {
   "sourceName": "金百达 刃灯条16G DDR5 6000Hz 海力士A/C28(黑/白)",
@@ -5450,7 +5495,10 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-89104f2768.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "当前价或累计 14 个有价日未满足，仅供手选",
+  "expectedSpec": "DDR5 6000 / CL28 / 16G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ram-1d6a81dc36": {
   "sourceName": "金百达 星刃灯条48G DDR5 6000Hz 海力士M/C28(黑)",
@@ -5458,11 +5506,14 @@
   "ddr": 5,
   "kit": false,
   "white": false,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ram-1d6a81dc36.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "DDR5 6000 / CL28 / 48G",
+  "expectedBrand": "金百达",
+  "minimumDays": 14
  },
  "ssd-2fc211791a": {
   "sourceName": "映泰M760 NVMe 256G",
@@ -5482,7 +5533,7 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-5faba3ec42.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "ssd-c5e6fc8d9c": {
   "sourceName": "雷克沙NM620 NVMe 256G",
@@ -5492,7 +5543,7 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-c5e6fc8d9c.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "ssd-599445943c": {
   "sourceName": "威刚 S20 256G NVME",
@@ -5522,37 +5573,46 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-d13b692a27.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "ssd-bc5013adcc": {
   "sourceName": "泽域固态512G M2 NVME",
   "gb": 512,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-bc5013adcc.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "512GB / NVMe",
+  "expectedBrand": "泽域",
+  "minimumDays": 14
  },
  "ssd-a09cb50b64": {
   "sourceName": "泽域固态1TB M2 NVME",
   "gb": 1000,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-a09cb50b64.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "1TB / NVMe",
+  "expectedBrand": "泽域",
+  "minimumDays": 14
  },
  "ssd-a77de4e624": {
   "sourceName": "金泰克固态1TB M2 NVME",
   "gb": 1000,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-a77de4e624.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "1TB / NVMe",
+  "expectedBrand": "金泰克",
+  "minimumDays": 14
  },
  "ssd-207fea0ad6": {
   "sourceName": "宏碁掠夺者 GM6系列（1TB） NVMe PCIe 4.0",
@@ -5568,21 +5628,29 @@
   "sourceName": "宏碁掠夺者 GM7系列（512GB） NVMe PCIe 4.0",
   "gb": 512,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-7ddf55e07d.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "512GB / PCIe 4.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14,
+  "vendorRef": "https://www.predatorstorage.com/products/pcie-m-2-ssd/predator-gm7-ps5-gaming-ssd/"
  },
  "ssd-fab53c28ff": {
   "sourceName": "宏碁掠夺者 GM7系列（1TB） NVMe PCIe 4.0",
   "gb": 1000,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-fab53c28ff.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "1TB / PCIe 4.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14,
+  "vendorRef": "https://www.predatorstorage.com/products/pcie-m-2-ssd/predator-gm7-ps5-gaming-ssd/"
  },
  "ssd-e00b25efbf": {
   "sourceName": "宏碁掠夺者 GM9000HS系列（1TB） NVMe PCIe 5.0",
@@ -5598,21 +5666,29 @@
   "sourceName": "宏碁掠夺者 GM9000系列（2TB） NVMe PCIe 5.0",
   "gb": 2000,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-bd76764f19.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "2TB / PCIe 5.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14,
+  "vendorRef": "https://www.predatorstorage.cn/products/id-25.html"
  },
  "ssd-1cbe83cc26": {
   "sourceName": "宏碁掠夺者 GM9000系列（4TB） NVMe PCIe 5.0",
   "gb": 4000,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-1cbe83cc26.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "4TB / PCIe 5.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14,
+  "vendorRef": "https://www.predatorstorage.cn/products/id-25.html"
  },
  "ssd-68e020bc20": {
   "sourceName": "宏碁 N3500系列（256GB） NVMe PCIe 3.0",
@@ -5622,17 +5698,20 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-68e020bc20.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "ssd-d072e7e2a9": {
   "sourceName": "宏碁 N3500系列（512GB） NVMe PCIe 3.0",
   "gb": 512,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-d072e7e2a9.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "512GB / PCIe 3.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14
  },
  "ssd-273d552b21": {
   "sourceName": "宏碁 N3500系列（1TB） NVMe PCIe 3.0",
@@ -5642,7 +5721,10 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-273d552b21.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "当前价或累计 14 个有价日未满足，仅供手选",
+  "expectedSpec": "1TB / PCIe 3.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14
  },
  "ssd-94b82044d8": {
   "sourceName": "宏碁 N5000S系列（500GB） NVMe PCIe 4.0",
@@ -5652,37 +5734,51 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-94b82044d8.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "当前价或累计 14 个有价日未满足，仅供手选",
+  "expectedSpec": "500GB / PCIe 4.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14,
+  "vendorRef": "https://www.acerstorage.cn/u_file/fileUpload/2026-03/27/Acer%20V6.0.pdf#page=9"
  },
  "ssd-ce40b871d0": {
   "sourceName": "宏碁 N5000系列（1TB） NVMe PCIe 4.0TLC颗粒",
   "gb": 1000,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-ce40b871d0.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "1TB / PCIe 4.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14
  },
  "ssd-a171e01320": {
   "sourceName": "宏碁 N5000S系列（2TB） NVMe PCIe 4.0",
   "gb": 2000,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-a171e01320.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "2TB / PCIe 4.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14,
+  "vendorRef": "https://www.acerstorage.cn/u_file/fileUpload/2026-03/27/Acer%20V6.0.pdf#page=9"
  },
  "ssd-9331b95303": {
   "sourceName": "宏碁 N7000系列（1TB） NVMe PCIe 4.0",
   "gb": 1000,
   "nvme": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-9331b95303.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "1TB / PCIe 4.0",
+  "expectedBrand": "宏碁",
+  "minimumDays": 14
  },
  "ssd-8347c5cae8": {
   "sourceName": "宏碁 N8000系列（1TB） NVMe PCIe 5.0",
@@ -5692,7 +5788,7 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-8347c5cae8.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "ssd-bb549784cc": {
   "sourceName": "宏碁 N8000系列（2TB） NVMe PCIe 5.",
@@ -5702,7 +5798,7 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/ssd-bb549784cc.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "psu-943bb93ccb": {
   "sourceName": "朱雀750 （额定750W,ATX3.1压纹线）黑色",
@@ -5713,7 +5809,7 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/psu-943bb93ccb.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "psu-abd1f1dc01": {
   "sourceName": "朱雀650 （额定650W,ATX3.1压纹线）白色",
@@ -5724,7 +5820,7 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/psu-abd1f1dc01.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "psu-491fc31ad9": {
   "sourceName": "DT650 （额定650W,ATX3.1压纹线）白色",
@@ -5735,7 +5831,7 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/psu-491fc31ad9.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "psu-db9c8b9d90": {
   "sourceName": "BT500 (额定500W,压纹线)黑色",
@@ -5779,7 +5875,7 @@
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/psu-fabe8bfbfb.html",
-  "evidence": "渠道规格，记录不足 14 个报价日，仅供手选"
+  "evidence": "待核接口或型号边界，仅供手选"
  },
  "psu-26b6a68408": {
   "sourceName": "TT SMART BX1 850W 额定850W",
@@ -6265,21 +6361,27 @@
   "sourceName": "希捷酷狼 4TB NAS盘 ST4000VN006",
   "gb": 4000,
   "sata": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/hdd-2d96327e0c.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "4TB / SATA",
+  "expectedBrand": "希捷",
+  "minimumDays": 14
  },
  "hdd-77b350226a": {
   "sourceName": "希捷酷狼 8TB NAS盘 ST8000VN004",
   "gb": 8000,
   "sata": true,
-  "auto": false,
+  "auto": true,
   "derived": "channel-v1",
   "observed": "2026-12-30",
   "ref": "https://diannaobaojia.com/p/hdd-77b350226a.html",
-  "evidence": "渠道字段核对，仅供手选，完整适配需复核"
+  "evidence": "已复核品类、型号与规格，累计至少 14 个有价日，仍需确认兼容和保修",
+  "expectedSpec": "8TB / SATA",
+  "expectedBrand": "希捷",
+  "minimumDays": 14
  },
  "hdd-d02f744b66": {
   "sourceName": "希捷企业级 6TB 机械盘 ST6000NM0019B",

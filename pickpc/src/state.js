@@ -614,18 +614,22 @@ export function replaceObservations(doc) {
   for (const [id, series] of Object.entries(doc.history))
     observed[id] = doc.rules[id]?.priceHold ? [] : series
 }
-export async function fillHistory(id) {
+export async function fillHistory(id, silent = false) {
   if (byId.value[id]?.priceHold) return note('本型号需要复核，暂停趋势分析。')
   if (s.seriesBusy) return
   s.seriesBusy = true
   try {
-    const key = sourceId(id)
+    const key = sourceId(id),
+      batch = data.value.updated
     const r = await api('history', { id: key })
+    if (data.value.updated !== batch) return false
     observed[key] = r.series
     data.value = markRaw({ ...data.value, history: { ...data.value.history, [key]: r.series } })
-    note('已核对 ' + r.series.length + ' 个报价日')
+    if (!silent) note('已核对 ' + r.series.length + ' 个报价日')
+    return true
   } catch (e) {
-    note(e.message)
+    if (!silent) note(e.message)
+    return false
   } finally {
     s.seriesBusy = false
   }

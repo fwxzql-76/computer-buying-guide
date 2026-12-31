@@ -18,7 +18,7 @@ export function stableLabel(x, series) {
   if (x.dated.delta) return (x.dated.delta > 0 ? '+' : '') + x.dated.delta + ' 元'
   let count = 0
   for (let i = (series?.length || 0) - 1; i >= 0 && series[i][1] === x.channel; i--) count++
-  return count > 1 ? '连续 ' + count + ' 次同价' : '本次同价'
+  return count > 1 ? '近 ' + count + ' 个报价日同价' : '本次同价'
 }
 export function moved(x, history, doc, range) {
   if (!range) return true

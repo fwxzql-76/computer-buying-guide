@@ -515,13 +515,16 @@ def checks(page, root, t, scratch):
         verify(loc('[title="删除此版本"]').count() == 2, "删除后五秒内从提示恢复原版本")
         nav("build")
         page.get_by_label("调整预算金额").fill("15000")
-        expect(loc(".bill .costbar strong")).to_have_text("¥14,919")
-        verify("2TB" in loc(".bill").inner_text(),"一万五千元均衡档使用两 TB 固态")
+        expect(loc(".bill .costbar strong")).to_have_text("¥14,889")
+        verify("2TB" in loc(".bill").inner_text(), "一万五千元均衡档使用两 TB 固态")
         page.get_by_label("调整预算金额").fill("20000")
         expect(loc(".surplus")).to_contain_text("固态从 2 TB 升至 4 TB")
-        verify(amount()==16869 and "光追 55.5" in loc(".surplus").inner_text(),"两万元扩容并明列性能档光追与容量取舍")
+        verify(
+            amount() == 16869 and "光追 55.5" in loc(".surplus").inner_text(),
+            "两万元扩容并明列性能档光追与容量取舍",
+        )
         loc(".surplus button").first.click()
-        verify(amount() == 18119, "两万元切换性能档后金额和显卡一起更新")
+        verify(amount() == 18089, "两万元切换性能档后金额和显卡一起更新")
         click("均衡")
         page.get_by_label("调整预算金额").fill("8000")
         page.set_viewport_size({"width": 390, "height": 844})
@@ -534,11 +537,20 @@ def checks(page, root, t, scratch):
         click("+2000")
         verify("34.5%" in loc(".simgrid .guide").first.inner_text(), "游戏加预算默认选择帧率提升")
         click("均衡对比")
-        verify("1,840" in loc(".simgrid .guide").first.inner_text(), "均衡差价独立保留")
+        verify("1,810" in loc(".simgrid .guide").first.inner_text(), "均衡差价独立保留")
         nav("stress")
         expect(loc(".coverageNote")).to_contain_text("27 / 67")
         verify("固态硬盘" in loc(".coverageNote").inner_text(), "压力测试标明限制记录数量的配件")
         nav("coverage")
+        expect(loc(".dailyGrid li")).to_have_count(14)
+        verify(loc(".dailyGrid .absent").count() == 4, "近14天缺失日期明示，不补价")
+        click("当前清单")
+        expect(loc("main")).to_contain_text("27 个共同报价日")
+        verify(
+            loc(".dailyStats").get_by_text("0 款", exact=True).count() == 3,
+            "清单覆盖的3、7、14天连续性独立展示",
+        )
+        click("全库")
         page.get_by_label("按厂商查询").fill("蓝宝石")
         expect(loc(".coverageGrid tbody tr")).to_have_count(1)
         verify("蓝宝石" in loc(".coverageGrid tbody").inner_text(), "无数据厂商保留缺口")
@@ -1146,8 +1158,16 @@ def checks(page, root, t, scratch):
         nav("radar")
         page.reload()
         expect(loc(".liveQuotes article")).to_have_count(1)
-        verify(loc(".crumbs").get_by_text("首页").count()==1 and loc(".subTabs [aria-current=page]").inner_text()=="实时查价","面包屑与二级导航显示当前位置")
-        verify(loc("header .tools [aria-label=设置和数据]").count()==1 and not loc("button.feedBeacon").count(),"顶部只保留一个设置按钮")
+        verify(
+            loc(".crumbs").get_by_text("首页").count() == 1
+            and loc(".subTabs [aria-current=page]").inner_text() == "实时查价",
+            "面包屑与二级导航显示当前位置",
+        )
+        verify(
+            loc("header .tools [aria-label=设置和数据]").count() == 1
+            and not loc("button.feedBeacon").count(),
+            "顶部只保留一个设置按钮",
+        )
         verify(loc(".subRail .subTabs a").count() == 3, "查价分组只保留三个主入口")
         expect(loc(".liveQuotes")).to_contain_text("重新核价")
         expected = {"channel", "supplier", "jd", "east", "zol"}
