@@ -114,14 +114,11 @@ const manual = [
 </script>
 <template>
   <div class="machine" :class="{ max: !embedded, page: !embedded }">
-    <div v-if="!embedded" class="pagehead row">
-      <div>
-        <h1>我的电脑</h1>
-        <p>看清手里的配置，再决定哪些值得留下。</p>
-      </div>
-      <button class="outline push" @click="go('upgrade')"><Wrench />旧机升级</button>
+    <div v-if="!embedded" class="deviceHeading">
+      <h1>我的电脑</h1>
+      <button class="outline" @click="go('upgrade')"><Wrench />旧机升级</button>
     </div>
-    <p v-if="!report" class="fine gapTop">
+    <p v-if="!report" class="fine deviceNotice">
       自动读取仅限 Windows 本机完整版，须先确认。其他设备可导入图吧报告或手动选配，结果请逐项核对。
     </p>
     <div v-if="!report" class="probe">
@@ -294,6 +291,39 @@ const manual = [
   </div>
 </template>
 <style scoped>
+.deviceHeading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.deviceHeading button {
+  min-height: 44px;
+  min-width: 112px;
+  margin: 0;
+  white-space: nowrap;
+}
+.deviceNotice {
+  line-height: 1.7;
+  margin: 0 0 18px;
+}
+@media (max-width: 600px) {
+  .deviceHeading h1 {
+    font-size: var(--t-xl);
+  }
+  .machine .probeText h2 {
+    font-size: var(--t-xl);
+    line-height: 1.36;
+    margin: 18px 0 12px;
+  }
+}
+@media (max-width: 340px) {
+  .deviceHeading button {
+    padding-inline: 8px;
+    min-width: 100px;
+  }
+}
 .probe,
 .deviceLayout {
   display: grid;

@@ -78,6 +78,16 @@ def audit(page, root):
                 expect(page.locator(".offers button")).to_have_count(4)
             page.mouse.move(1, 1)
             page.wait_for_timeout(180)
+            if route == "device":
+                # Check actual hit targets, including toolbar overlap after a viewport change.
+                page.evaluate("() => document.fonts.ready")
+                target = page.locator(".deviceHeading button")
+                expect(target).to_be_visible()
+                assert target.evaluate("""e=>{
+                  const r=e.getBoundingClientRect();
+                  return r.height>=44 && r.width>=44 && [4,r.height/2,r.height-4].every(y =>
+                    e.contains(document.elementFromPoint(r.left+r.width/2,r.top+y)));
+                }"""), "旧机升级按钮有遮挡"
             result = page.evaluate(SCANNER)
             total += 1
             version = result["version"]
