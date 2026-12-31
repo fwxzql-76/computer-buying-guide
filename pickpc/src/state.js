@@ -1,3 +1,5 @@
+import { ask } from './confirmation'
+import { unhandled } from './needs'
 import { makeCard } from './shareCard.js'
 import { validUnit } from './input.js'
 import { effectivePrices, localDate } from './offers.js'
@@ -72,6 +74,7 @@ export const s = reactive({
   info: '',
   error: '',
   q: '',
+  lastRequest: '',
   explicitBudget: false,
   selected: '',
   cat: 'gpu',
@@ -423,7 +426,7 @@ export function unlockAll() {
   locks.value = {}
   own.value = {}
 }
-export function start() {
+export async function start() {
   const change = s.q.trim() ? parseWish(s.q) : {}
   if (change.unsupported) return note(change.unsupported)
   if (s.explicitBudget && change.budget != null && change.budget !== o.budget)
@@ -433,6 +436,20 @@ export function start() {
   const budget = change.budget ?? o.budget
   if (!validUnit(budget, true) || budget < budgetFloor.value || budget > 100000)
     return note('请设置 ' + budgetFloor.value + ' 到 100,000 元之间的预算，最多两位小数')
+  const text = s.q.trim()
+  const missed = unhandled(text)
+  if (
+    missed.length &&
+    !(await ask(
+      '有些要求尚未纳入选配',
+      '忽略后继续',
+      '只按已识别条件和表单设置生成。取消后可以保留原文继续修改。',
+      false,
+      missed
+    ))
+  )
+    return
+  if (text) s.lastRequest = text
   remember()
   if (change.use != null) selectUse(change.use)
   Object.assign(o, change)
@@ -452,6 +469,7 @@ export function blank() {
   go('build')
 }
 export function reset() {
+  s.lastRequest = ''
   remember()
   s.reserveCash = 0
   s.simTab = '预算变化'

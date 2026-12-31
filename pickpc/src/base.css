@@ -601,7 +601,7 @@ main {
   width: 57px;
   aspect-ratio: 1;
   flex: none;
-  background: url('/parts.png') no-repeat;
+  background: url('/parts.webp') no-repeat;
   background-size: 300% 300%;
   mix-blend-mode: multiply;
   display: inline-block;
@@ -766,7 +766,7 @@ footer b {
   background: linear-gradient(90deg, var(--hero-surface), transparent 42%);
 }
 .dark .casepic {
-  opacity: .86;
+  opacity: 0.86;
 }
 .dark .primary {
   background: var(--signal);
@@ -1199,7 +1199,8 @@ summary {
   height: clamp(390px, 53vh, 680px);
   margin: 15px 0;
   background:
-    radial-gradient(ellipse at 50% 86%, var(--shade-strong), transparent 42%), linear-gradient(145deg, var(--surface-2), var(--line));
+    radial-gradient(ellipse at 50% 86%, var(--shade-strong), transparent 42%),
+    linear-gradient(145deg, var(--surface-2), var(--line));
   border-radius: var(--r-sm);
   overflow: hidden;
 }

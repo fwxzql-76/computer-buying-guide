@@ -1,4 +1,5 @@
 <script setup>
+import { ask } from './confirmation';
 import InvoiceCheck from './InvoiceCheck.vue';
 import { fromColumns, fromDelimited, reconcile } from './reconcile.js';
 import { readTextFile, validUnit, sumYuan } from './input.js';
@@ -69,12 +70,14 @@ function addFee(discount) {
   fees.value.push({ label, discount, raw: '', review: true, amount: '' });
   inquiryText.value = '';
 }
-function transfer() {
+async function transfer() {
   if (!transferReady.value) return;
   if (
-    !confirm(
+    !(await ask(
+      '将报价带到多店比价',
+      '带入明细',
       '将已核对的型号设为工作台清单，把分项金额带到多店比价的第一列。现有个人报价和门店记录不会改变。继续吗？'
-    )
+    ))
   )
     return;
   s.orderSeed = Object.fromEntries(lines.value.map((x) => [x.id, String(x.amount)]));
@@ -181,9 +184,21 @@ const score = computed(() =>
       : o,
     invalidPrice.value ? 0 : +askPrice.value,
     touched.value ? {} : own.value,
-    touched.value ? next.value : result.value
+    touched.value ? next.value : result.value,
+    touched.value
   )
 );
+const unresolved = computed(() => touched.value && lines.value.some((line) => !line.id));
+const incomplete = computed(() => unresolved.value || !score.value.complete);
+const grade = computed(() => {
+  if (touched.value && !Object.keys(view.value).length) return ['待识别', '请先确认完整型号'];
+  if (duplicate.value) return ['待核对', '同类重复，先选定一件'];
+  if (score.value.errors.length) return ['需调整', '发现冲突'];
+  if (incomplete.value) return [unresolved.value ? '待确认' : '待补全', '暂不可评分'];
+  if (touched.value && (bill.value.delta || bill.value.invalid || problem.value || invalidPrice.value))
+    return ['待核价', '请核对金额与分项'];
+  return [score.value.score, '/ 100 参考分'];
+});
 function parse() {
   let parsed;
   const manualPrice = edited.value ? askPrice.value : '';
@@ -475,27 +490,13 @@ const missing = computed(() =>
       <div class="surface" ref="summary">
         <div class="guide sampleFlag" v-if="demo">演示清单 · 仅供练习。示例金额不代表商家成交价。</div>
         <small>用途 · {{ scenes[o.use] }}</small>
-        <div class="grade">
-          <strong>{{
-            touched && !Object.keys(view).length
-              ? '待识别'
-              : duplicate
-                ? '待核对'
-                : touched && (bill.delta || bill.invalid || problem)
-                  ? '待核价'
-                  : score.score
-          }}</strong><span v-if="!touched || Object.keys(view).length">{{
-            duplicate
-              ? '同类重复，先选定一件'
-              : touched && (bill.delta || bill.invalid || problem)
-                ? '请核对金额与分项'
-                : score.errors.length
-                  ? '发现冲突'
-                  : score.missing.length
-                    ? '分 · 信息不足，仅供预判'
-                    : '/ 100 参考分'
-          }}</span>
+        <div class="grade" aria-live="polite">
+          <strong>{{ grade[0] }}</strong
+          ><span>{{ grade[1] }}</span>
         </div>
+        <p v-if="incomplete && score.missing.length" class="fine">
+          待补全或复核：{{ score.missing.join('、') }}。确认型号后再判断供电、显示输出与尺寸。
+        </p>
         <div class="warning" v-if="score.errors.length || duplicate">
           <b>先处理以下问题</b>
           <p v-for="x in score.errors">{{ x.s }}</p>
@@ -533,15 +534,17 @@ const missing = computed(() =>
           @transfer="transfer"
         />
         <div class="rule" />
-        <h3>评分明细</h3>
-        <div class="breakdown" v-for="v in score.rows">
-          <div class="row">
-            <b>{{ v.label }}</b><span class="push">{{ v.value ?? '待核' }} / {{ v.max }}</span>
+        <template v-if="!incomplete && !duplicate && grade[0] !== '待核价'"
+          ><h3>评分明细</h3>
+          <div class="breakdown" v-for="v in score.rows">
+            <div class="row">
+              <b>{{ v.label }}</b><span class="push">{{ v.value ?? '待核' }} / {{ v.max }}</span>
+            </div>
+            <div class="bar"><i :style="{ width: ((v.value || 0) * 100) / v.max + '%' }" /></div>
+            <small>{{ v.why }}</small>
           </div>
-          <div class="bar"><i :style="{ width: ((v.value || 0) * 100) / v.max + '%' }" /></div>
-          <small>{{ v.why }}</small>
-        </div>
-        <div class="rule"></div>
+          <div class="rule"></div>
+        </template>
         <h3>向商家确认</h3>
         <p v-for="q in [...missing, ...score.warnings]" class="fine gapTop">· {{ q }}</p>
         <div v-if="next && askPrice > 0" class="guide">

@@ -1,4 +1,5 @@
 <script setup>
+import BudgetSlider from './BudgetSlider.vue';
 import { defineAsyncComponent } from 'vue';
 const Device = defineAsyncComponent(() => import('./Device.vue'));
 const detecting = ref(false);
@@ -202,15 +203,7 @@ const active = computed(() => plan.value || null);
               />
             </div>
           </div>
-          <input
-            type="range"
-            aria-label="调整升级预算"
-            min="0"
-            max="18000"
-            step="100"
-            :style="{ '--fill': percent(cash, 0, 18000) }"
-            v-model.number="cash"
-          />
+          <BudgetSlider v-model="cash" label="调整升级预算" />
           <div class="row pills prefRow">
             <button
               v-for="(m, i) in scenes"

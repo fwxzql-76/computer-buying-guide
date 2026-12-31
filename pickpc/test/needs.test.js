@@ -133,3 +133,55 @@ test('GPU brand and negative AMD preferences do not contaminate CPU choice', () 
   assert.equal(parseWish('预算一万二，本地AI，24GB显存').vram, 24)
   assert.equal(parseWish('预算一万五，剪辑，64G，2T').ram, 64)
 })
+
+import { unhandled } from '../src/needs.js'
+test('中文否定、无要求和未指定分别保留，分句之间互不影响', () => {
+  for (const v of ['没有', '不要', '不需要', '无需', '不考虑', '不想要', '不用', '不要求']) {
+    for (const [k, n] of [
+      ['rt', '光追'],
+      ['wifi', 'Wi-Fi'],
+      ['monitor', '显示器'],
+    ]) {
+      const q = '预算8000元，2K游戏，' + v + n + '需求'
+      const w = parseWish(q)
+      assert.equal(w[k], false, q)
+      assert.equal(w.budget, 8000)
+      assert.equal(w.use, 0)
+      assert.equal(w.res, 1)
+    }
+  }
+  assert.equal(parseWish('预算七千，游戏').wifi, undefined)
+  const mixed = parseWish('不要光追和无线，但需要显示器')
+  assert.deepEqual([mixed.rt, mixed.wifi, mixed.monitor], [false, false, true])
+  assert.equal(parseWish('不要光追游戏').use, 0)
+  assert.equal(parseWish('光追不用，WiFi要').rt, false)
+  assert.equal(parseWish('我还没有显示器').monitor, true)
+  assert.equal(parseWish('不要显卡').integrated, true)
+})
+test('双重否定和相反需求停下澄清，防止猜测硬件选项', () => {
+  for (const q of [
+    '不是不需要光追',
+    '不需要WiFi，但要WiFi',
+    '不能没有无线',
+    '光追不是不需要',
+    '显示器要不要',
+    '不确定是否要光追',
+  ])
+    assert.match(parseWish(q).unsupported, /请明确/, q)
+})
+test('区分外观偏好和可执行条件，不把显卡编号当预算', () => {
+  assert.deepEqual(unhandled('预算8000元，2K游戏，RGB灯效，要好看一点'), ['RGB灯效', '要好看一点'])
+  assert.deepEqual(unhandled('预算8000，打游戏，要个白色海景房，32GB内存，没有光追需求'), [])
+  assert.deepEqual(unhandled('预算8000，无光追要求，但要wifi'), [])
+  assert.ok(unhandled('预算8000，游戏，要便携').includes('要便携'))
+  assert.equal(parseWish('预算8000，RTX5060，不需要WiFi').budget, 8000)
+})
+test('不完整报价不推定显卡缺失，已确认的插槽冲突仍报错', () => {
+  const cpu = items.find((x) => x.verified && x.cat === 'cpu' && !x.igpu)
+  const mb = items.find((x) => x.verified && x.cat === 'mb' && x.socket !== cpu.socket)
+  assert.ok(conflicts({ cpu }, initial).errors.some((x) => x.keys.includes('gpu')))
+  const report = assess({ cpu }, initial, 0, {}, null, true)
+  assert.equal(report.complete, false)
+  assert.deepEqual(report.errors, [])
+  assert.ok(assess({ cpu, mb }, initial, 0, {}, null, true).errors.some((x) => x.keys.includes('mb')))
+})

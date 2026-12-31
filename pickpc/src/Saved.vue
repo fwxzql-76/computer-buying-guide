@@ -1,8 +1,9 @@
 <script setup>
+import { ask } from './confirmation';
 import { readTextFile, sumYuan } from './input.js';
 import { readBackup } from './backup.js';
 import GuideMode from './GuideMode.vue';
-import { fromCsv } from './offers.js';
+import { fromCsv, personalTemplate, importImpact } from './offers.js';
 import { busy, sync, refresh, feed, toggleAuto, pulse, clockLabel } from './priceSync.js';
 import { ref, computed, watch } from 'vue';
 import {
@@ -48,7 +49,14 @@ async function readChecks() {
 }
 watch(() => [opened.value, feed.value.finished], readChecks);
 async function closeApp() {
-  if (!confirm('将停止装机雷达本机服务，所有已打开的页面都会断开。下次双击启动装机雷达即可。')) return;
+  if (
+    !(await ask(
+      '停止本机服务',
+      '停止服务',
+      '将停止装机雷达本机服务，所有已打开的页面都会断开。下次双击启动装机雷达即可。'
+    ))
+  )
+    return;
   try {
     queue();
     await flush();
@@ -80,8 +88,16 @@ const waiting = computed(() =>
     ([k, v]) => !byId.value[k]?.priceHold && byId.value[k]?.channel > 0 && byId.value[k].channel <= +v
   )
 );
-function forget(b) {
-  if (!confirm('删除这个版本？其他清单和当前工作台都不会改动。')) return;
+async function forget(b) {
+  if (
+    !(await ask(
+      '删除已存方案',
+      '删除方案',
+      '删除「' + b.title + '」？其他清单和当前工作台不变，删除后 5 秒内可撤销。',
+      true
+    ))
+  )
+    return;
   const at = desk.builds.findIndex((x) => x.id === b.id),
     wasSelected = selected.value.includes(b.id);
   if (at < 0) return;
@@ -103,31 +119,68 @@ async function loadFile(e, pricing = false) {
       importBuild(JSON.parse(await f.text()));
       return;
     }
-    const result = fromCsv(await readTextFile(f), byId.value);
-    const count = Object.keys(result).length;
-    if (confirm('确认将 ' + count + ' 条个人价格用于本机试算？未填写的行保持原价。')) {
-      for (const id of Object.keys(result)) delete desk.offerKeys[id];
-      Object.assign(desk.custom, result);
-      logs.value = '已导入 ' + count + ' 条个人价。渠道历史未改动。';
+    const raw = await readTextFile(f);
+    const prices = fromCsv(raw, byId.value);
+    const { updates, added, replaced, same, unchanged } = importImpact(prices, byId.value, desk.custom);
+    const count = added + replaced;
+    const text =
+      '新增 ' +
+      added +
+      ' 条，覆盖 ' +
+      replaced +
+      ' 条。与渠道同价 ' +
+      same.length +
+      ' 条、个人价未变 ' +
+      unchanged.length +
+      ' 条，均跳过。';
+    if (!count) {
+      logs.value = text;
+      return;
     }
+    const details = Object.entries(updates).map(
+      ([id, v]) =>
+        byId.value[id].title +
+        '　' +
+        money(currentPrices.value[id] ?? byId.value[id].channel) +
+        ' → ' +
+        money(v)
+    );
+    if (
+      !(await ask(
+        '导入个人价',
+        '确认导入',
+        text + '只有下列型号会固定使用个人价，渠道历史不变。',
+        false,
+        details
+      ))
+    )
+      return;
+    for (const id of Object.keys(updates)) delete desk.offerKeys[id];
+    Object.assign(desk.custom, updates);
+    logs.value = '已导入 ' + count + ' 条。' + text;
   } catch (e) {
     note(e.message);
   } finally {
     e.target.value = '';
   }
 }
-const exportCSV = () =>
-  download(
-    '\uFEFF商品编号,个人价格,名称\n' +
-      Object.values(byId.value)
-        .filter((x) => x.verified)
-        .map((x) =>
-          [x.id, currentPrices.value[x.id] || '', '"' + x.name.replaceAll('"', '""') + '"'].join(',')
-        )
-        .join('\r\n'),
-    '个人报价模板.csv',
-    'text/csv'
-  );
+const exportCSV = () => download(personalTemplate(byId.value), '个人报价模板.csv', 'text/csv');
+async function clearPrices() {
+  const ids = Object.keys(desk.custom);
+  if (
+    !ids.length ||
+    !(await ask(
+      '恢复全部渠道价',
+      '恢复渠道价',
+      '将清除 ' + ids.length + ' 条固定个人价，恢复随渠道更新。保留门店报价，操作无法撤销，请先备份。',
+      true
+    ))
+  )
+    return;
+  desk.custom = {};
+  desk.offerKeys = {};
+  logs.value = '已恢复全部渠道价。';
+}
 const recovery = ref();
 const restoring = ref(false);
 function backup() {
@@ -145,13 +198,16 @@ async function restoreFile(e) {
     const next = readBackup(await f.text());
     const n = Object.values(next.stores).reduce((s, rows) => s + rows.length, 0);
     if (
-      !confirm(
+      !(await ask(
+        '恢复个人备份',
+        '替换本机数据',
         '恢复这份备份的 ' +
           next.builds.length +
           ' 个已存方案、' +
           n +
-          ' 笔报价和偏好？将替换本机当前清单与个人数据，请确认已导出原备份。'
-      )
+          ' 笔报价和偏好？将替换本机当前清单与个人数据。无法直接撤销，请先导出旧备份。',
+        true
+      ))
     )
       return;
     restoring.value = true;
@@ -364,14 +420,24 @@ function saveCopy(b) {
         <div class="rule" />
         <h3>个人价格 · {{ Object.keys(desk.custom).length }} 条</h3>
         <p class="fine gapTop">
-          下载模板，在第二列填到手价，删除不想改的行，再以 UTF-8 或 GB18030 CSV
+          下载模板，在第二列填到手价，留空的行不会导入，同渠道价自动跳过，再以 UTF-8 或 GB18030 CSV
           导入。保留首行。个人价格只影响选配，不写进原始历史。
         </p>
         <div class="row gapTop">
           <button class="outline" @click="exportCSV">下载模板</button
-          ><button class="soft" @click="upload.click()">导入报价</button>
+          ><button class="soft" @click="upload.click()">导入报价</button
+          ><button v-if="Object.keys(desk.custom).length" class="text" @click="clearPrices">
+            恢复全部渠道价
+          </button>
         </div>
-        <input type="file" ref="upload" hidden accept=".csv" @change="loadFile($event, true)" />
+        <input
+          aria-label="个人价格 CSV"
+          type="file"
+          ref="upload"
+          hidden
+          accept=".csv"
+          @change="loadFile($event, true)"
+        />
         <p class="fine">{{ logs }}</p>
         <div class="rankrow row" v-for="(v, k) in desk.custom">
           <button class="text grow" @click="see(byId[k])">{{ byId[k]?.name || k }}</button>{{ money(v)
@@ -419,6 +485,14 @@ function saveCopy(b) {
           {{ data.ai.usage[2] }} token。累计估算及待核预留 ¥{{ data.ai.usage[3].toFixed(5) }}。
         </p>
         <div class="row gapTop">
+          <details class="fine">
+            <summary>怎样启用可选模型？</summary>
+            <p>
+              规则解答无需配置。源码版可查阅 docs/AI_AGENT.md 安装本机模型，或把 pickpc/.env.example 复制为
+              pickpc/.env，填写服务地址、模型、密钥、单价和每日限额。请勿在网页粘贴密钥。
+            </p>
+            <p>重启服务后回到这里查看配置状态。检测到配置仍需实际请求验证，云端可能收费。</p>
+          </details>
           <button class="primary" @click="s.panel = 'assistant'">装机顾问</button
           ><button
             class="outline"

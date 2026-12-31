@@ -186,12 +186,45 @@ export function newOffer() {
     region: '',
   }
 }
+export const personalHeader = '商品编号,个人价格,名称,渠道参考价（未税，仅供参考）'
+export function personalTemplate(items) {
+  const rows = Object.values(items)
+    .filter((x) => x.verified)
+    .map((x) => {
+      const name = String(x.name)
+        .replace(/[\r\n]+/g, ' ')
+        .replace(/^[\s]*[=+@-]/, (m) => "'" + m)
+        .replaceAll('"', '""')
+      return [x.id, '', '"' + name + '"', !x.ask && x.channel > 0 ? x.channel : ''].join(',')
+    })
+  return '\uFEFF' + [personalHeader, ...rows].join('\r\n')
+}
+export function importImpact(prices, items, custom) {
+  const updates = {},
+    same = [],
+    unchanged = []
+  let replaced = 0
+  for (const [id, price] of Object.entries(prices)) {
+    if (price === items[id].channel && !items[id].ask) {
+      same.push(id)
+      continue
+    }
+    if (price === custom[id]) {
+      unchanged.push(id)
+      continue
+    }
+    if (Object.hasOwn(custom, id)) replaced++
+    updates[id] = price
+  }
+  return { updates, added: Object.keys(updates).length - replaced, replaced, same, unchanged }
+}
 export function fromCsv(csv, items) {
   const [header, ...rows] = csv
     .replace(/^\uFEFF/, '')
     .trim()
     .split(/\r?\n/)
-  if (header !== '商品编号,个人价格,名称') throw Error('表头不匹配，请使用本页提供的模板。')
+  if (![personalHeader, '商品编号,个人价格,名称'].includes(header))
+    throw Error('表头不匹配，请使用本页提供的模板。')
   const result = {}
   for (const [i, line] of rows.entries()) {
     if (!line.trim()) continue

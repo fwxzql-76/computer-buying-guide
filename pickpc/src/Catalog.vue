@@ -169,6 +169,25 @@ function toggleMarket() {
   mstat.value = '';
   limit.value = batch.value;
 }
+const activeFilters = computed(
+  () =>
+    [
+      s.search.trim(),
+      cap.value !== '' && cap.value != null,
+      type.value,
+      range.value,
+      only.value,
+      market.value ? mstat.value : avail.value,
+      !market.value && shops.value,
+    ].filter(Boolean).length
+);
+function clearFilters() {
+  categoryChange(s.cat);
+  range.value = '';
+  only.value = false;
+  avail.value = false;
+  shops.value = false;
+}
 function categoryChange(k) {
   s.cat = k;
   s.search = '';
@@ -284,13 +303,8 @@ const family = computed(() =>
       v-if="!market && !rank && !brands && !data.liveDisabled && !data.container"
       @finished="(r) => (batchReport = r)"
       @filter="
+        clearFilters();
         shops = true;
-        avail = false;
-        type = '';
-        only = false;
-        cap = '';
-        s.search = '';
-        range = '';
         controls = true;
       "
     />
@@ -523,7 +537,9 @@ const family = computed(() =>
         <label><input v-model="only" type="checkbox" />有选配规则</label
         ><label v-if="!market"><input type="checkbox" v-model="avail" />仅有价</label
         ><label v-if="!market && audit?.at"><input type="checkbox" v-model="shops" />有商家比价记录</label
-        ><small class="push">{{ list.length }} 条</small>
+        ><button v-if="activeFilters && list.length" class="text" @click="clearFilters">
+          清除筛选（{{ activeFilters }}）</button
+        ><small class="push" aria-live="polite">{{ list.length }} 条</small>
       </div>
       <p v-if="shops && !market" class="fine">
         依据
@@ -595,17 +611,7 @@ const family = computed(() =>
         </div>
         <div class="blank" v-if="!list.length">
           <h3>当前条件没有匹配结果</h3>
-          <button
-            class="text"
-            @click="
-              categoryChange(s.cat);
-              range = '';
-              only = false;
-              avail = false;
-            "
-          >
-            清除筛选
-          </button>
+          <button class="text" @click="clearFilters">清除筛选</button>
         </div>
         <button v-else-if="list.length > limit" class="text full pad" @click="limit += batch">
           继续显示 {{ Math.min(batch, list.length - limit) }} 项

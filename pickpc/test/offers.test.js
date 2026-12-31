@@ -82,3 +82,25 @@ test('different packages require review and a newer named quote cannot silently 
   }
   assert.deepEqual(effectivePrices(d, '2026-12-29'), {})
 })
+
+import { personalTemplate, importImpact } from '../src/offers.js'
+test('个人价模板保持空白，只读参考价不导入，旧模板同价默认略过', () => {
+  const items = {
+    a: { id: 'a', name: 'A,1', channel: 123, verified: true },
+    b: { id: 'b', name: 'B', channel: 230, verified: true },
+  }
+  const csv = personalTemplate(items)
+  assert.ok(csv.includes('a,,"A,1",123'))
+  assert.throws(() => fromCsv(csv, items), /没有填写/)
+  const entered = fromCsv(csv.replace('a,,', 'a,145.25,'), items)
+  assert.deepEqual(entered, { a: 145.25 })
+  const old = fromCsv('商品编号,个人价格,名称\na,123,A\nb,200,B', items)
+  assert.deepEqual(importImpact(old, items, { a: 100, b: 180 }), {
+    updates: { b: 200 },
+    added: 0,
+    replaced: 1,
+    same: ['a'],
+    unchanged: [],
+  })
+  assert.equal(importImpact(entered, items, {}).added, 1)
+})

@@ -1,4 +1,5 @@
 <script setup>
+import { ask } from './confirmation';
 import { computed, ref, watch } from 'vue';
 import { s, desk, today, parts, own, note, download, see, report, o } from './state.js';
 import { money, names, cats } from './engine.js';
@@ -73,9 +74,17 @@ watch(
   () => (confirmed.value = false)
 );
 watch(region, () => (choices.value = {}));
-function clearDrafts() {
+async function clearDrafts() {
   if (!drafts.value.some((x) => Object.values(x.prices).some(Boolean))) return;
-  if (!confirm('清空本次试填的价格？已保存的门店报价不会改变。')) return;
+  if (
+    !(await ask(
+      '清空试填价格',
+      '清空试填',
+      '清空本次试填的价格？已保存的门店报价不会改变，试填内容无法恢复。',
+      true
+    ))
+  )
+    return;
   for (const v of drafts.value) v.prices = {};
 }
 function flag(value) {

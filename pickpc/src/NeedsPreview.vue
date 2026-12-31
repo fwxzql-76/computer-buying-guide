@@ -2,9 +2,10 @@
 import { computed } from 'vue';
 import { s, o, go } from './state';
 import { parseWish, money } from './engine';
-import { describeNeeds, findMoney } from './needs.js';
+import { describeNeeds, findMoney, unhandled } from './needs.js';
 const removeBudget = (t) => findMoney(t).withBudget(o.budget);
 const read = computed(() => parseWish(s.q));
+const missed = computed(() => unhandled(s.q));
 const labels = computed(() => describeNeeds(read.value));
 </script>
 <template>
@@ -18,9 +19,14 @@ const labels = computed(() => describeNeeds(read.value));
       </button></template
     >
     <template v-else>
-      <span v-if="labels.length">{{ labels.join(' · ') }}</span><span v-else
-        >暂未识别到明确条件，请选择详细需求。</span
-      >
+      <span v-if="labels.length"
+        ><strong v-for="(v, i) in labels" :key="i" :class="{ excluded: /^不/.test(v) }"
+          >{{ i ? ' · ' : '' }}{{ v }}</strong
+        ></span
+      ><span v-else>暂未识别到明确条件，请选择详细需求。</span>
+      <p v-if="missed.length" class="unhandled">
+        未识别：{{ missed.join('、') }}。请改写或在生成时确认忽略。
+      </p>
       <div class="budgetChoice" v-if="s.explicitBudget && read.budget != null && read.budget !== o.budget">
         文字与表单预算不同，请选一个。
         <button type="button" class="soft" @click="o.budget = read.budget">
@@ -34,6 +40,21 @@ const labels = computed(() => describeNeeds(read.value));
   </div>
 </template>
 <style scoped>
+.needPreview strong {
+  font-weight: 500;
+}
+.needPreview .excluded {
+  color: var(--ink);
+  font-weight: 700;
+}
+.needPreview .unhandled {
+  color: var(--warn);
+  background: var(--warn-soft);
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+  border-radius: var(--r-sm);
+  margin-top: 5px;
+}
 .needPreview {
   font-size: var(--t-base);
   color: var(--accent);

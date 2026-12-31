@@ -28,7 +28,7 @@
 | [行情雷达](market.png) | 我的清单与渠道价、报价日曲线 |
 | [决策模拟](decision.png) | 预算增减与效用比较 |
 
-融合版的 [主机外观](../pickpc/public/studio.png) 与 [品类图集](../pickpc/public/parts.png) 用内置图像生成工具制作。[提示词](../pickpc/public/图示说明.txt) 与 [三维模型代码](../pickpc/src/Rig.vue) 可查。硬件图用于区分品类与演示布局，不能用来验证商品实物与尺寸。
+融合版的 [主机外观](../pickpc/art/studio.png) 与 [品类图集](../pickpc/art/parts.png) 用内置图像生成工具制作。[提示词](../pickpc/public/图示说明.txt) 与 [三维模型代码](../pickpc/src/Rig.vue) 可查。硬件图用于区分品类与演示布局，不能用来验证商品实物与尺寸。
 
 ## 独立模拟版硬件示意图
 

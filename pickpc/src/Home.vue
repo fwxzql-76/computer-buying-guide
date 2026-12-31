@@ -1,4 +1,5 @@
 <script setup>
+import BudgetSlider from './BudgetSlider.vue';
 import { defineAsyncComponent, nextTick } from 'vue';
 import MarketBrief from './MarketBrief.vue';
 import Money from './Money.vue';
@@ -35,13 +36,14 @@ function noWebGL() {
   live.value = false;
   note('当前环境无法显示 3D，已恢复主机示意图。');
 }
-function openModel() {
+async function openModel() {
   s.mobileTarget = 'preview';
-  start();
+  await start();
   if (s.page !== 'build') s.mobileTarget = '';
 }
 function generate() {
   if (
+    s.q.trim() ||
     !document.startViewTransition ||
     desk.reduced ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,6 +72,21 @@ const changed = computed(() =>
         Math.abs(b.dated.delta) - Math.abs(a.dated.delta)
     )
 );
+function marketTitle(x) {
+  if (x.cat === 'gpu') return x.chip;
+  if (x.cat === 'ram') {
+    const speed = x.name.match(/DDR[45]\s*\d{4}/i)?.[0] || (x.ddr ? 'DDR' + x.ddr : '');
+    const size = x.name.match(/\d+\s*G(?:B)?/i)?.[0] || (x.capacity ? x.capacity + 'G' : '');
+    const series = x.short
+      .split(/\d+\s*G|DDR/i)[0]
+      .replace(x.brand, '')
+      .replace(/无灯|有灯|台式/g, '')
+      .trim();
+    return [x.brand, series, size, speed].filter(Boolean).join(' ');
+  }
+  if (x.cat === 'ssd') return x.title.replace(/\s*(PCI[Ee]|NVMe|读速|写速).*$/i, '');
+  return x.title;
+}
 const watchlist = computed(() =>
   ['cpu', 'ssd', 'ram', 'gpu']
     .map(
@@ -95,7 +112,7 @@ const watchlist = computed(() =>
 const tools = [
   { icon: 'ScanLine', page: 'check', title: '帮我看报价单', desc: '上传截图，查型号与溢价' },
   { icon: 'Monitor', page: 'upgrade', title: '升级旧电脑', desc: '检测配置，少换配件' },
-  { icon: 'Activity', page: 'radar', title: '查实时价格', desc: '京东标价与渠道价对照' },
+  { icon: 'Activity', page: 'radar', title: '查单件价格', desc: '部分型号可查商家标价' },
   { icon: 'Scale', page: 'sim', title: '加预算值吗？', desc: '比较差价和换件收益' },
 ];
 const tooltip = ref(0);
@@ -116,7 +133,17 @@ const hotspots = [
     <div class="hero">
       <div class="max wrap">
         <div class="photo wood">
-          <img class="casepic" src="/studio.png" alt="暖银色木饰主机外观示意" v-show="!live || !preview" />
+          <img
+            class="casepic"
+            src="/studio.webp"
+            srcset="/studio-768.webp 768w, /studio.webp 1536w"
+            sizes="(max-width:760px) 100vw, 54vw"
+            width="1536"
+            height="1024"
+            fetchpriority="high"
+            alt="暖银色木饰主机外观示意"
+            v-show="!live || !preview"
+          />
           <RigPreview
             v-if="live && preview"
             compact
@@ -199,21 +226,14 @@ const hotspots = [
             </div>
             <label><input type="checkbox" v-model="o.monitor" />含显示器</label>
           </div>
-          <input
-            type="range"
-            :min="budgetFloor ? 2000 : 0"
-            max="25000"
-            step="100"
-            :value="o.budget"
-            aria-label="调整预算"
-            @input="
-              o.budget = +$event.target.value;
-              s.explicitBudget = true;
-            "
-            :style="{ '--fill': percent(o.budget, budgetFloor ? 2000 : 0, 25000) }"
+          <BudgetSlider
+            v-model="o.budget"
+            label="调整预算"
+            :min="budgetFloor"
+            @update:model-value="s.explicitBudget = true"
           />
           <div class="scale">
-            <span>{{ budgetFloor ? '¥2,000' : '¥0' }}</span><span>¥25,000</span>
+            <span>{{ money(budgetFloor) }}</span><span>¥100,000</span>
           </div>
           <form class="wish" @submit.prevent="generate">
             <input
@@ -230,7 +250,8 @@ const hotspots = [
             <GuideMode class="push" />
           </div>
           <div class="firstSteps" v-if="!desk.expert && !desk.builds.length && !s.guide">
-            <button class="text" @click="begin">第一次装机？跟着做三步 <ArrowRight /></button>
+            <button class="text" @click="begin">第一次装机？跟着做三步 <ArrowRight /></button
+            ><small>看配置、核价格、保存清单</small>
           </div>
           <button v-if="desk.builds.length" class="continueLine text" @click="go('saved')">
             <Bookmark />继续上次的清单 · {{ desk.builds[0].title }}
@@ -260,12 +281,13 @@ const hotspots = [
       <div class="lineTitle">
         <h2>硬件行情速览</h2>
         <button class="text priceEntrance" @click="go('prices')"><FileSearch />核对报价</button>
-        <span class="fine">{{ data.date }} · 对比最近两个报价日 · 渠道参考未税，非最终售价</span>
+        <span class="fine">{{ data.date }} · 各型号与上次有价日相比 · 渠道未税参考</span>
       </div>
       <div class="watchstrip">
         <button
           class="watch"
           v-for="x in watchlist"
+          :title="x.name"
           @click="
             s.sandbox = false;
             s.radarId = x.id;
@@ -278,7 +300,7 @@ const hotspots = [
               <small
                 >{{ names[x.cat]
                 }}{{ x.cat === 'gpu' ? ' · ' + x.brand + ' ' + (x.vram || '') + 'G' : '' }}</small
-              ><b>{{ x.cat === 'gpu' ? x.chip : x.title }}</b>
+              ><b>{{ marketTitle(x) }}</b>
             </div>
           </div>
           <div class="row watchprice">
@@ -291,7 +313,9 @@ const hotspots = [
               }}</span
             ><Chart :points="history[x.id]" mini />
           </div>
-          <small class="dateLine">较 {{ x.dated.day }} · {{ money(x.dated.price) }}</small>
+          <small class="dateLine"
+            >较 {{ x.dated.day }} · {{ money(x.dated.price) }} · 隔 {{ x.dated.interval }} 天</small
+          >
         </button>
       </div>
     </div>

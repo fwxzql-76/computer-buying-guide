@@ -1,4 +1,5 @@
 <script setup>
+import BudgetSlider from './BudgetSlider.vue';
 import { onUnmounted } from 'vue';
 import { decode } from './state';
 import Money from './Money.vue';
@@ -661,6 +662,19 @@ const reasons = computed(() => {
           </div>
           <div v-else class="row push"><button class="text" @click="solve">按锁定项重新配</button></div>
         </div>
+        <details v-if="s.lastRequest" class="priorWish">
+          <summary>上次输入的需求</summary>
+          <p>{{ s.lastRequest }}</p>
+          <button
+            class="text"
+            @click="
+              s.q = s.lastRequest;
+              go('auto');
+            "
+          >
+            重新编辑
+          </button>
+        </details>
         <div class="billBudget" v-show="!narrow || budgetOpen || (!s.edit && !result)">
           <div class="row">
             <label
@@ -679,15 +693,11 @@ const reasons = computed(() => {
             /></label>
             <span class="push">{{ o.use === 1 ? '办公' : resolutions[o.res] + ' · ' + scenes[o.use] }}</span>
           </div>
-          <input
-            type="range"
-            aria-label="预算"
-            :min="budgetFloor ? 2000 : 0"
-            max="25000"
-            step="100"
-            v-model.number="o.budget"
-            @input="s.explicitBudget = true"
-            :style="{ '--fill': percent(o.budget, budgetFloor ? 2000 : 0, 25000) }"
+          <BudgetSlider
+            v-model="o.budget"
+            label="预算"
+            :min="budgetFloor"
+            @update:model-value="s.explicitBudget = true"
           />
           <div class="row pills" v-if="!s.edit">
             <button v-for="(t, i) in styles" :class="{ active: o.style === i }" @click="fast(i)">
@@ -1027,7 +1037,7 @@ const reasons = computed(() => {
             go('build');
           "
         >
-          <img src="/studio.png" alt="概念机箱示意" /><span><Box />去 3D 工作台</span>
+          <img loading="lazy" src="/studio-768.webp" alt="概念机箱示意" /><span><Box />去 3D 工作台</span>
         </button>
         <h3>钱花在哪里</h3>
         <div
@@ -1055,3 +1065,16 @@ const reasons = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.priorWish {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  margin-block: 4px;
+}
+.priorWish summary {
+  cursor: pointer;
+  color: var(--signal);
+}
+</style>

@@ -1,4 +1,5 @@
 <script setup>
+import { ask as confirmAction } from './confirmation';
 import { priceContext } from './market.js';
 import { referenceRows } from './evidence.js';
 import ReferenceQuote from './ReferenceQuote.vue';
@@ -429,13 +430,15 @@ async function ask(v) {
   if (
     needsModel &&
     mode === 'cloud' &&
-    !confirm(
+    !(await confirmAction(
+      '发送到云端顾问',
+      '确认发送',
       '仅发送以下问题给 ' +
         data.value.ai.host +
         '，不附带配置与检测记录。可能产生费用。\n\n' +
         q +
         '\n\n确认本次请求？'
-    )
+    ))
   )
     return;
   query.value = '';
@@ -802,7 +805,7 @@ function apply(m) {
         <div class="rule" />
         <div class="two">
           <label class="column"
-            >到价提醒（按渠道报价）<input
+            >到价提醒（按渠道报价，仅站内）<input
               type="number"
               step="0.01"
               v-model.number="target"
@@ -954,6 +957,11 @@ function apply(m) {
             {{ label }}
           </button>
         </div>
+        <p class="fine gapTop">
+          规则解答可离线使用。{{ data.ai.local ? '本机模型已检测到。' : '本机模型未就绪。'
+          }}{{ data.ai.cloud ? '云端已配置，发送前会询问。' : '云端未配置。'
+          }}<button class="text" @click="go('setup')">查看配置方法</button>
+        </p>
         <div class="guide">
           {{ scenes[o.use] }} · 预算 {{ money(o.budget) }}<br />{{ parts.cpu?.code || '未选 CPU' }} /
           {{ parts.gpu?.code || '无独显' }} · {{ money(amount) }}

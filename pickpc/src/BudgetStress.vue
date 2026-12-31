@@ -1,4 +1,5 @@
 <script setup>
+import { ask } from './confirmation';
 import SeriesPlot from './SeriesPlot.vue';
 import { computed, ref, watch } from 'vue';
 import {
@@ -84,13 +85,17 @@ const changes = computed(() => {
     return { k, was, now, detail: rate(was) && rate(now) ? label + ' ' + rate(was) + ' → ' + rate(now) : '' };
   });
 });
-function track() {
+async function track() {
   if (!target.value?.possible || !tracked.value) return;
   const n = target.value.safe;
   if (
     stamp.value &&
     stamp.value !== n &&
-    !confirm('已有目标 ' + money(stamp.value) + '。确认改为 ' + money(n) + ' 吗？')
+    !(await ask(
+      '修改整机提醒',
+      '更新提醒',
+      '已有目标 ' + money(stamp.value) + '。确认改为 ' + money(n) + ' 吗？'
+    ))
   )
     return;
   desk.alerts[tracked.value.id] = n;
@@ -164,9 +169,7 @@ watch(
       <template v-if="approx">
         <p>
           另有
-          {{
-            estimated.length
-          }}
+          {{ estimated.length }}
           天可估算。同距离优先用较早报价，可能引用之后的记录。以下金额不参与上限、超支统计或换件建议。
         </p>
         <details v-if="estimated.length">

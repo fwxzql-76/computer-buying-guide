@@ -1,4 +1,6 @@
 <script setup>
+import ConfirmAction from './ConfirmAction.vue';
+import { pending } from './confirmation';
 import SubNav from './SubNav.vue';
 import { sections, groupFor } from './navigation';
 import { revertAction } from './state';
@@ -89,6 +91,7 @@ watch(
 onMounted(() => {
   boot().then(monitorFeed);
   window.addEventListener('keydown', (e) => {
+    if (pending.value) return;
     if (
       !s.panel &&
       !e.isComposing &&
@@ -228,6 +231,7 @@ onMounted(() => {
     <button @click="s.panel = 'compare'"><Scale />对比 {{ s.compare.length }} / 4</button
     ><button aria-label="清空对比" @click="s.compare = []"><X /></button>
   </div>
+  <ConfirmAction v-if="pending" />
   <Drawers v-if="data && s.panel" />
   <div role="status" class="toast" v-if="s.tip">
     {{ s.tip }} <button class="toastUndo" v-if="revertAction" @click="revertAction()">撤销删除</button>

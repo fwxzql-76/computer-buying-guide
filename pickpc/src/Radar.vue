@@ -1,4 +1,5 @@
 <script setup>
+import { ask } from './confirmation';
 import { onUnmounted } from 'vue';
 onUnmounted(() => {
   s.sandbox = false;
@@ -204,10 +205,17 @@ const alternative = computed(() => {
   const all = frontier(picks.value, constraints, locks.value, own.value);
   return { constraints, row: choose(all, budget.value) };
 });
-function useTargets(loose = false) {
+async function useTargets(loose = false) {
   const setting = loose ? alternative.value?.constraints : bridge.value?.targets;
   if (!setting || !(loose ? alternative.value?.row : bridge.value?.row)) return;
-  if (!confirm('用实际报价重新计算工作台？保持已锁定的部件，其余筛选条件会被替换。')) return;
+  if (
+    !(await ask(
+      '用渠道报价重新选配',
+      '重新选配',
+      '用实际报价重新计算工作台？保持已锁定的部件，其余筛选条件会被替换。'
+    ))
+  )
+    return;
   remember();
   Object.assign(o, setting);
   s.edit = false;
@@ -239,7 +247,17 @@ onMounted(() => {
     <div class="row pagehead">
       <div>
         <h1>{{ s.sandbox ? '四平台模拟' : '实时查价' }}</h1>
-        <p v-if="!s.sandbox">选中配件，核对渠道、商家和媒体的公开报价。</p>
+        <p v-if="!s.sandbox">
+          查一件配件的公开标价。{{
+            data.liveDisabled || data.sync?.offline
+              ? '离线时只看本机记录。'
+              : '仅部分型号有外部报价，优惠和库存以店铺为准。'
+          }}
+        </p>
+        <p v-if="!s.sandbox && data.merchantAudit?.models" class="fine">
+          {{ data.merchantAudit.at?.slice(0, 10) }} 归档 · 商家或供货记录覆盖
+          {{ Object.keys(data.merchantAudit.models).length }} / {{ data.items.length }} 款，非实时成交价。
+        </p>
       </div>
       <button class="text push" v-if="!s.sandbox" @click="s.sandbox = true">多平台与二手模拟</button>
       <button class="outline push" v-else @click="s.sandbox = false">我的清单与渠道价</button>
@@ -295,7 +313,8 @@ onMounted(() => {
               </select>
               <label v-if="!source"><input type="checkbox" v-model="forecast" />7 天模拟外推</label></template
             >
-            <button v-else class="text" @click="see(active)">详情与到价提醒</button>
+            <button v-else class="text" @click="see(active)">详情与到价提醒</button
+            ><small v-if="!s.sandbox" class="fine">提醒仅在站内显示</small>
             <div class="row pills push">
               <button v-for="d in [7, 30, 90]" :class="{ active: days === d }" @click="days = d">
                 {{ d }}天

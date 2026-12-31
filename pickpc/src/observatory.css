@@ -1,7 +1,14 @@
 .dark .hero .casepic {
-  mask-image: radial-gradient(ellipse 56% 63% at 54% 50%, black 51%, var(--shade-strong) 73%, transparent 100%);
+  mask-image: radial-gradient(
+    ellipse 56% 63% at 54% 50%,
+    black 51%,
+    var(--shade-strong) 73%,
+    transparent 100%
+  );
 }
-.dark .hero .photo:before {background:linear-gradient(90deg,var(--hero-surface),transparent 36%)}
+.dark .hero .photo:before {
+  background: linear-gradient(90deg, var(--hero-surface), transparent 36%);
+}
 .photo .caption {
   gap: 10px;
 }
@@ -41,8 +48,16 @@ html:not(.still) .intro .wish button:hover:before {
   transform: translateX(110%);
 }
 .firstSteps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin-top: 10px;
   font-size: var(--t-sm);
+}
+.firstSteps small {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
 }
 .firstSteps button {
   min-height: 32px;

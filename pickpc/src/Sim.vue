@@ -357,7 +357,7 @@ const waitFields = {
             试试下一处{{ profile }}提升 · {{ money(next.cost) }} <ArrowRight />
           </button>
           <p class="fine">
-            曲线纵轴为当前偏好下的内部效用分，仅用于本次比较。{{
+            曲线纵轴是按你的用途给性能、容量等打的综合分，只适合比较这次备选。越平缓，每多花一元带来的提升越小。{{
               o.use === 0
                 ? resolutions[o.res] + ' 显卡综合基准不等于整机实际帧率。'
                 : o.use === 2
@@ -383,6 +383,7 @@ const waitFields = {
       ><div class="surface">
         <div class="row">
           <h2>同一台主机，当时要花多少钱？</h2>
+          <p class="fine">共同报价日指所有待购件在同一天都有价格。缺一件就不计整机合计。</p>
           <small class="push">只记各件均有渠道报价的日期，虚线跨过缺价日</small>
         </div>
         <template v-if="timeline.length > 1"
@@ -397,12 +398,14 @@ const waitFields = {
               >至 {{ timeline.at(-1)[0] }}
               {{
                 timeline.at(-1)[1] === histdate[1]
-                  ? '变动'
+                  ? '持平'
                   : timeline.at(-1)[1] > histdate[1]
                     ? '上涨'
                     : '下降'
               }}
-              {{ money(Math.abs(timeline.at(-1)[1] - histdate[1])) }}</span
+              <template v-if="timeline.at(-1)[1] !== histdate[1]">{{
+                money(Math.abs(timeline.at(-1)[1] - histdate[1]))
+              }}</template></span
             >
           </div>
           <div class="rule"></div>

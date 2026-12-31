@@ -236,6 +236,7 @@ export function parseWish(s) {
     return { unsupported: '自动方案不使用未核实的二手报价。可去行情雷达比较二手记录或使用模拟区。' }
   const price = findMoney(s)
   const request = intent(price.text)
+  if (request.flags.unsupported) return { unsupported: request.flags.unsupported }
   const t = request.text.replace(/[，。]/g, ' '),
     o = { ...request.flags }
   if (price.conflict != null) return { unsupported: '发现多个预算金额，请保留一个总预算，或直接填写数字。' }
@@ -257,9 +258,7 @@ export function parseWish(s) {
     return { unsupported: '没读懂预算，请用数字填写，例如 6000 元。' }
   if (/1080|(?:^|\D)[24]k|1440|2160/.test(t))
     o.res = /(?:^|\D)4k|2160/.test(t) ? 2 : /(?:^|\D)2k|1440/.test(t) ? 1 : 0
-  if (/显示器|屏幕|只要主机|仅主机/.test(t))
-    o.monitor = !/(?:屏幕|显示器)\s*(?:已经|我)?有|只要主机|仅主机/.test(t)
-  if (/wi-?fi|无线|蓝牙/.test(t)) o.wifi = !/不要无线|不需.*wifi/.test(t)
+  if (/只要主机|仅主机/.test(t)) o.monitor = false
   if (/白色|纯白|全白/.test(t)) o.white = true
   if (/黑色/.test(t)) {
     o.white = false
@@ -275,7 +274,6 @@ export function parseWish(s) {
     }
   }
   if (/安静|静音|噪音|低功耗/.test(t)) o.quiet = true
-  if (/光追/.test(t)) o.rt = !/不开光追/.test(t)
   if (/英特尔|intel|锐龙|amd|am5/i.test(t))
     o.platform = /intel|英特尔/i.test(t) ? 'Intel' : /am5/.test(t) ? 'AM5' : 'AMD'
   if (/英伟达|n\s*卡|nvidia|cuda/.test(t)) o.gpuBrand = 'RTX'
@@ -790,7 +788,7 @@ export function choose(f, budget, mode = 0) {
 }
 
 // Only matched rows with sufficient metadata contribute to the known part of a score.
-export function assess(c, o, quoted = 0, own = {}, best = null) {
+export function assess(c, o, quoted = 0, own = {}, best = null, partial = false) {
   const check = conflicts(c, o),
     amount = cost(c, own),
     b = benefit(c, o)
@@ -799,6 +797,8 @@ export function assess(c, o, quoted = 0, own = {}, best = null) {
     .concat(o.monitor ? ['monitor'] : [])
     .concat(o.hdd || c.hdd ? ['hdd'] : [])
   const missing = need.filter((k) => !c[k] || !c[k].verified || (!c[k].price && own[k] !== c[k].id))
+  // A missing quote line does not prove a part is absent from the PC.
+  if (partial) check.errors = check.errors.filter((issue) => issue.keys.every((k) => c[k]?.verified))
   const complete = !missing.length
   const paid = quoted > 0 ? quoted : amount
   const rows = []

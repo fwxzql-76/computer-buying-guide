@@ -1,4 +1,5 @@
 <script setup>
+import { ask } from './confirmation';
 import { computed, ref, watch, onUnmounted, onMounted } from 'vue';
 import { api, data } from './state.js';
 import { money, sourceId, clean } from './engine.js';
@@ -110,10 +111,12 @@ async function readLink() {
     if (n === linkRequest) resolving.value = false;
   }
 }
-function use(r) {
+async function use(r) {
   if (!r?.price || r.stale || p.item.quantity > 1) return;
   if (
-    !confirm(
+    !(await ask(
+      '填入京东标价',
+      '填入草稿',
       '将这条京东标价填入 ' +
         p.item.title +
         ' 的报价草稿？请先核对具体版本、包装、数量与成色。\n\n' +
@@ -121,7 +124,7 @@ function use(r) {
         '\n' +
         money(r.price) +
         '，不自动改变清单。'
-    )
+    ))
   )
     return;
   emit('fill', { price: r.price, link: r.link, channel: '京东' });

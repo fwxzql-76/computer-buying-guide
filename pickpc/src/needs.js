@@ -140,6 +140,101 @@ const jobs = [
   ['render', /建模|渲染|blender|c4d|3ds\s*max/],
   ['infer', /推理|大模型|深度学习|机器学习|stable diffusion|pytorch|训练|ollama|本地\s*ai/],
 ]
+// Resolve the polarity of one option at a time. Do not let a negation leak past
+// a separately requested feature. Absent keys retain the existing form setting.
+function readOptions(text) {
+  const flags = {},
+    issues = new Set()
+  const labels = { rt: '光追', wifi: '内置无线', monitor: '显示器' }
+  const pattern = /(光线追踪|光追|wi[\s-]?fi|无线(?:网卡|网络)?|蓝牙|显示器|屏幕)/gi
+  let last = 0,
+    previous = null
+  const rest = text.replace(pattern, (word, _, index) => {
+    const key = /光/.test(word) ? 'rt' : /显示器|屏幕/.test(word) ? 'monitor' : 'wifi'
+    const before = text
+      .slice(last, index)
+      .split(/[,。;.!?但]|不过|只是|可是/)
+      .pop()
+      .replace(/\s/g, '')
+    last = index + word.length
+    const after = text.slice(last).replace(/^\s+/, '')
+    const tail =
+      /^(?:也)?(?:不需要|不想要|不考虑|不要|不用|无需|无所谓|可有可无|没必要|没要求|没有需求|不要求|不开启?)(?=$|[\s,;。.!?]|了|的|也)/
+    let value = true
+    const negative =
+      /(?:没有|没|不需要|不考虑|不要求|不想要?|不打算|不喜欢|不用|不要|不带|不含|不买|不配|不用考虑|不必|没有必要|不|拒绝|无须|无需|排除|别|去掉|免|无)(?:再|另外|买|开|开启|用|选|加|带|配|支持|内置|主板|自带|任何|对|含|要|的|有|包含|一台|2k|4k){0,6}$/
+    if (
+      /(?:不是不|并非不|不能不|不得不|不可能不|并非没有|不是没有|不能没有|不可没有|不要没有|不想不|不一定|没说要|不确定|要不要|需不需要|是否|不排除|不反对|不介意|没有说不)[^,;。]{0,8}$/.test(
+        before
+      ) ||
+      /^(?:不是不|并非不|不能不|不得不|要不要|不一定|需不需要|不能没有|要吗)/.test(after)
+    )
+      issues.add(labels[key])
+    if (negative.test(before) || tail.test(after) || (/^(?:已经|我)?有了?/.test(after) && key === 'monitor'))
+      value = false
+    if (key === 'monitor') {
+      if (
+        /(?:已|已经|自己|手上|家里|我|本来)?有(?:了|一个|台|一台)?(?:\d+寸)?(?:[24]k)?$|自带$|复用$|保留$/.test(
+          before
+        )
+      )
+        value = false
+      if (/(?:还)?没有(?:买)?(?:[24]k)?$/.test(before) && !/^(?:的)?(?:需求|需要|要求|预算|偏好)/.test(after))
+        value = true
+    }
+    if (previous !== null && /^(?:和|与|及|、|以及|或)$/.test(before)) value = previous
+    if (flags[key] != null && flags[key] !== value) issues.add(labels[key])
+    flags[key] = value
+    previous = value
+    return '，'
+  })
+  return { flags, rest, issues: [...issues] }
+}
+
+// Unknown appearance preferences and unparsed clauses are retained for review,
+// outside the solver options so they cannot contaminate saved configurations.
+export function unhandled(text) {
+  const unmatched = new Set()
+  const raw = findMoney(text).text
+  for (let clause of raw.split(/[,;。!?\n、]+/)) {
+    clause = clause.trim()
+    if (!clause) continue
+    const aesthetic = clause.match(
+      /(?:不要|没有|不需要|想要|要|带)?(?:a?rgb(?:灯效|灯光|灯带)?|灯效|灯光|无光(?!追)|无灯|光污染|好看(?:一点)?|颜值|漂亮|配色|外观|粉色|蓝色|紫色|红色|木纹|侧透|背插|小机箱|小体积|便携|水晶|酷炫|好看点|信仰灯|海盗船灯条|itx|颜控|炫酷)/gi
+    )
+    if (aesthetic) {
+      for (const part of aesthetic) unmatched.add(part.replace(/a?rgb/i, (m) => m.toUpperCase()))
+      continue
+    }
+    // Only remove vocabulary interpreted by the parser, keeping unfamiliar text visible.
+    for (const [, rx] of jobs) clause = clause.replace(new RegExp(rx.source, 'gi'), ' ')
+    const rest = clause
+      .replace(
+        /(?:预算|限价|总价|费用|花费|控制在|最多花|不超过|不高于|准备花|计划花|大概|大约|希望|左右|上下|以内|人民币|元|块钱?|上限|只有|为|总共|约|[¥￥]|\s)+/g,
+        ' '
+      )
+      .replace(
+        /(?:电脑|台式机|主机|装机|配置|帮我|整机|推荐|一台|一套|组装|游戏|玩|办公|学习|上网课?|文档|表格|网课|打字|追剧|创作|设计|视频制作|ps|模型|ai|偶尔|兼顾|其次|有时|顺便|次要|平时|用来|主要|日常)/g,
+        ' '
+      )
+      .replace(
+        /(?:[24]k|1080p?|1440p?|2160p?|分辨率|(?:16|24|32|48|64|8)\s*gb?|内存|显存|[1248]\s*tb?|机械盘?|仓库盘|固态|硬盘|ssd|hdd|ddr\s*[45]|ram|(?:60|75|100|120|144|165|180|200|240|360)\s*hz|(?:240|360)\s*水冷|水冷|风冷|\d{2,3}\s*(?:帧|fps))/g,
+        ' '
+      )
+      .replace(
+        /(?:光线追踪|光追|wi[\s-]?fi|无线(?:网络|网卡)?|蓝牙|显示器|屏幕|独立显卡|独显|核显|白色|纯白|全白|黑色|海景房?|静音|安静|低功耗|低噪音|省钱|性价比|性能优先|升级空间|cuda|内置|自带|支持|显卡|处理器|主板|cpu|gpu|锐龙|amd|intel|英特尔|英伟达|nvidia|[an]卡|am5|(?:rtx|gtx|rx|[ir][3579]-?)\s*\d{4,5}(?:[kfxt]|ti|super)*|(?:[3459]0\d0)(?:\s*(?:ti|xt|super))?)/g,
+        ' '
+      )
+      .replace(
+        /(?:不考虑|不打算|没必要|可有可无|无所谓|不喜欢|已有|已经|需求|要求|需要|不必|不想|无需|无须|开启|另外|以及|仅仅|[但打我想要用有没不无开带装买含配就和的了是能在玩与或也只还再选都加含个台请做多于点上下好])/g,
+        ''
+      )
+      .replace(/[\s+:/-]/g, '')
+    if (rest) unmatched.add(rest)
+  }
+  return [...unmatched]
+}
+
 export function intent(text) {
   const flags = {}
   // Strip only the negated phrase, retaining other preferences within the same clause.
@@ -147,7 +242,13 @@ export function intent(text) {
     /(?:我|已|自己|手上|家里)?有(?:了|一个|台|一台)?\s*(?:\d+寸\s*)?([24])k\s*(?:显示器|屏幕)/
   )
   if (ownedScreen) flags.res = ownedScreen[1] === '2' ? 1 : 2
-  const normalized = text
+  const options = readOptions(
+    text.replace(/(不要|不需要|无需|不考虑|不想要?|不用)\s*显卡(?!\s*(?:用|为|是|要|型号))/g, '$1独显')
+  )
+  Object.assign(flags, options.flags)
+  if (options.issues.length)
+    flags.unsupported = '请明确' + options.issues.join('、') + '是否需要，避免双重否定或相反条件。'
+  const normalized = options.rest
     .replace(/显卡\s*(?:要|用|选|指定|偏好|想要|选择)\s*(amd|nvidia|英伟达)/g, (_, b) =>
       b === 'amd' ? 'a卡' : 'n卡'
     )
@@ -156,13 +257,8 @@ export function intent(text) {
       /显卡\s*(不考虑|不想买|不要|排除|不买)\s*(amd|nvidia|英伟达)/g,
       (_, verb, b) => verb + (b === 'amd' ? 'a卡' : 'n卡')
     )
-    .replace(/(?:还)?没有(?:买)?(?:显示器|屏幕)/g, '含显示器')
-    .replace(
-      /(?:已经|自己|手上|家里|本来|我)?有(?:了|一个|台|一台)?\s*(?:\d+寸\s*)?(?:[24]k\s*)?(显示器|屏幕)(?:了)?/g,
-      (_, v) => '已有' + v
-    )
   const without = normalized.replace(
-    /(?:不需要|不考虑|不想要?|不打算|不喜欢|不用|不要|不带|不含|不要用|不买|不配|不|拒绝|无须|无需|排除|别|去掉|已有|自带|有了)\s*(?:再|另外|买|开|玩|打|带|装|用|选|含|加|配|任何|玩儿|需要|考虑|购买|待机|支持|一台|的|包含|内置|独立的|2k|4k|再买|\s){0,6}(白色|纯白|全白|黑色|海景房?|光追|wi-?fi|无线|蓝牙|显示器|屏幕|独显|独立显卡|amd|intel|锐龙|英特尔|游戏|剪辑|办公|静音|低功耗|水冷|风冷|cuda|n\s*卡|a\s*卡|笔记本|游戏本|轻薄本)/gi,
+    /(?:没有|不需要|不考虑|不想要?|不打算|不喜欢|不用|不要|不带|不含|不要用|不买|不配|不|拒绝|无须|无需|排除|别|去掉|已有|自带|有了)\s*(?:再|另外|买|开|玩|打|带|装|用|选|含|加|配|任何|玩儿|需要|考虑|购买|待机|支持|一台|的|包含|内置|独立的|2k|4k|再买|\s){0,6}(白色|纯白|全白|黑色|海景房?|光追|wi-?fi|无线|蓝牙|显示器|屏幕|独显|独立显卡|amd|intel|锐龙|英特尔|游戏|剪辑|办公|静音|低功耗|水冷|风冷|cuda|n\s*卡|a\s*卡|笔记本|游戏本|轻薄本)/gi,
     (whole, word) => {
       const key = word.toLowerCase().replace(/\s/g, '')
       if (key === '风冷' || key === '水冷') flags.cooler = key === '水冷' ? 'air' : 'liquid'
@@ -234,7 +330,7 @@ export function describeNeeds(x) {
     x.glass ? '海景房' : x.glass === false ? '不要求海景房' : '',
     x.quiet ? '安静优先' : '',
     x.wifi == null ? '' : x.wifi ? '内置无线' : '不要求无线',
-    x.rt == null ? '' : x.rt ? '开启光追' : '不开光追',
+    x.rt == null ? '' : x.rt ? '开启光追' : '不要求光追',
     x.style == null ? '' : ['均衡', '省预算', '优先性能', '看重扩展'][x.style],
   ].filter(Boolean)
 }

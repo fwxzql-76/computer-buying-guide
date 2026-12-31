@@ -1,4 +1,5 @@
 <script setup>
+import { ask } from './confirmation';
 import QuickQuote from './QuickQuote.vue';
 import { computed, ref } from 'vue';
 import {
@@ -75,11 +76,13 @@ function add() {
     error.value = e.message;
   }
 }
-function usePrice(row) {
+async function usePrice(row) {
   if (!recent.value.includes(row) || !eligible(row, today.value))
     return note('这条报价已不能应用，请核对有效期和成色。');
   const x = props.item;
-  const buy = confirm(
+  const buy = await ask(
+    '更换配件与试算价',
+    '按此价装机',
     '确认采用 ' +
       row.channel +
       ' ' +
@@ -102,10 +105,20 @@ function usePrice(row) {
   s.quoted = 0;
   go('build');
 }
-function remove(row) {
+async function remove(row) {
   const x = props.item;
   const chosen = row.key && desk.offerKeys[x.id] === row.key;
-  if (!confirm(chosen ? '这条价格正在试算。确认删除并恢复渠道价？' : '确认删除这一笔报价？')) return;
+  if (
+    !(await ask(
+      '删除这笔报价',
+      '删除报价',
+      chosen
+        ? '删除 ' + x.title + ' 的 ' + money(row.price) + ' 报价并恢复渠道价？此操作无法撤销。'
+        : '删除 ' + x.title + ' 的 ' + money(row.price) + ' 报价？此操作无法撤销。',
+      true
+    ))
+  )
+    return;
   if (chosen) saveLocalPrice(x.id, '');
   desk.stores[x.id] = entries.value.filter((r) => r !== row);
 }

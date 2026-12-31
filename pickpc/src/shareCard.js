@@ -8,7 +8,7 @@ export async function makeCard(pc, pref, owned, total, day, review) {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error('canvas')
   const image = new Image()
-  image.src = '/studio.png'
+  image.src = '/studio.webp'
   await image.decode()
   const bg = '#f6f5ef',
     ink = '#1d3029',

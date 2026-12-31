@@ -8,7 +8,7 @@ export function freshness(doc, state = {}, now = Date.now()) {
   if (state.state === 'error') return ['error', '核对失败']
   const age = now - Date.parse(doc.updated.replace(' ', 'T') + '+08:00')
   if (age >= 48 * 3600000) return ['error', '超过两天']
-  if (doc.date === day && state.checkedAt?.startsWith(day)) return ['fresh', '今日已核']
+  if (doc.date === day && state.checkedAt?.startsWith(day)) return ['fresh', '今日已核渠道价']
   if (local.slice(11, 16) < '11:30' && age < 36 * 3600000) return ['pending', '待新批次']
   return ['stale', '待更新']
 }

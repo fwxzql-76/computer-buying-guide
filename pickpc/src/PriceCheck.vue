@@ -35,6 +35,9 @@ watch(tab, (v) => {
 });
 s.priceTab = 0;
 const ledger = computed(() => priceLedger(parts.value, own.value, history, second.rows, desk));
+const archived = computed(
+  () => ledger.value.purchases.filter((row) => data.value.merchantAudit?.models?.[row.id]).length
+);
 const checks = computed(() => data.value.audit);
 const movement = computed(() => baselineReview(catalog.value));
 const priced = computed(() => Object.values(checks.value.categories).reduce((n, c) => n + c.priced, 0));
@@ -115,9 +118,36 @@ const archiveCount = computed(() =>
     <div class="row pagehead">
       <div>
         <h1>整单核价</h1>
-        <p>查看每件配件的原始报价，确认哪些钱还需要问商家。</p>
+        <p>
+          核对整套清单。<span v-if="data.merchantAudit?.models"
+            >{{ data.merchantAudit.at?.slice(0, 10) }} 归档中，{{ ledger.purchases.length }} 件待购配件有
+            {{ archived }} 件留有商家或供货记录。</span
+          >
+        </p>
       </div>
       <button class="outline push backBench" @click="go('build')">回工作台 <ArrowRight /></button>
+    </div>
+    <div class="row priceRoute">
+      <button
+        class="text"
+        @click="
+          s.sandbox = false;
+          go('radar');
+        "
+      >
+        单件查价
+      </button>
+      <button class="text" @click="go('check')">检查商家报价单</button>
+      <button
+        v-if="!s.guide && ledger.lines.length"
+        class="text push"
+        @click="
+          go('build');
+          if (s.page === 'build') s.panel = 'save';
+        "
+      >
+        核对后保存配置
+      </button>
     </div>
     <div class="tabs pills row">
       <button
@@ -444,6 +474,15 @@ const archiveCount = computed(() =>
   </div>
 </template>
 <style scoped>
+.priceRoute {
+  gap: 16px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.priceRoute button {
+  font-size: var(--t-sm);
+  min-height: 32px;
+}
 .sourceTools {
   display: flex;
   gap: 12px;

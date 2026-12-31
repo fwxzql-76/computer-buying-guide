@@ -121,6 +121,9 @@ const manual = [
       </div>
       <button class="outline push" @click="go('upgrade')"><Wrench />旧机升级</button>
     </div>
+    <p v-if="!report" class="fine gapTop">
+      自动读取仅限 Windows 本机完整版，须先确认。其他设备可导入图吧报告或手动选配，结果请逐项核对。
+    </p>
     <div v-if="!report" class="probe">
       <div class="probeText">
         <div class="pills row" v-if="data.device">
@@ -198,7 +201,7 @@ const manual = [
         <button class="text try" :disabled="pending" @click="demo">先看一台演示样机 <ChevronRight /></button>
       </div>
       <div class="probeImage" :class="{ scanning: pending }" aria-hidden="true">
-        <img src="/studio.png" alt="" /><span>外观示意</span>
+        <img loading="lazy" src="/studio-768.webp" alt="" /><span>外观示意</span>
       </div>
     </div>
     <template v-else>
