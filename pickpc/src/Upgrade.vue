@@ -135,6 +135,10 @@ function showRoute(r) {
   nextTick(() => outcome.value?.scrollIntoView({ block: 'center' }));
 }
 const active = computed(() => plan.value || null);
+const fpsAlt = computed(
+  () =>
+    report.value.choices.find((v) => v.id !== active.value?.id && v.metric > space.value.beforeMetric) || null
+);
 </script>
 <template>
   <div class="page max upgrade">
@@ -277,9 +281,13 @@ const active = computed(() => plan.value || null);
               显存从 {{ originals.gpu.vram }} GB 降到
               {{ active.pc.gpu.vram }} GB。高画质纹理或本地模型可能更受限制。
             </p>
-            <p v-if="use === 0 && compare && active.metric === space.beforeMetric">
-              显卡参考值不变。只想提高游戏帧率时，先确认当前瓶颈再换件。
-            </p>
+            <div v-if="use === 0 && compare && active.metric <= space.beforeMetric" class="warnLine">
+              <b>提示：当前方案未更换显卡，{{ resolutions[space.options.res] }} 游戏帧率参考值无提升。</b>
+              若核心诉求是提高游戏帧率，建议先对比含显卡升级的路线。
+              <button v-if="fpsAlt" class="text" @click="chooseRoute(fpsAlt)">
+                切换至「{{ fpsAlt.title }}」({{ fpsAlt.metric }} FPS) <ArrowRight />
+              </button>
+            </div>
             <p v-else-if="space.complete && !compare">旧件缺少同口径测试，无法量化主指标提升。</p>
             <p v-else-if="use === 0 && compare">显卡数据来自同画质的综合测试，不代表实际整机帧率。</p>
             <div class="row accept">

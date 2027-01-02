@@ -66,7 +66,18 @@ const type = ref(''),
   range = ref(''),
   side = ref(null);
 const category = computed(() => catalog.value.filter((x) => x.cat === s.cat)),
-  brandList = computed(() => [...new Set(category.value.map((x) => x.brand))].sort());
+  brandList = computed(() =>
+    [
+      ...new Set(
+        category.value
+          .map((x) => x.brand)
+          .filter(
+            (b) => b && !/未标品牌|二手|充新|冲新/.test(b) && !(s.cat === 'ram' && /^(Intel|AMD)$/i.test(b))
+          )
+      ),
+    ].sort()
+  );
+const displayName = (name) => (name || '').replace(/\bRYzen/g, 'Ryzen');
 const batchReport = ref(null);
 const audit = computed(() =>
   batchReport.value?.catalog === data.value?.updated
@@ -279,6 +290,7 @@ const family = computed(() =>
     <div class="category">
       <button
         v-for="k in rank ? ['gpu', 'cpu'] : cats"
+        :key="k"
         @click="categoryChange(k)"
         :class="{ active: s.cat === k }"
       >
@@ -441,8 +453,8 @@ const family = computed(() =>
         <p class="guide">
           {{
             s.cat === 'gpu'
-              ? 'Tom’s Hardware 2026，Ultra 画质综合测试，按核心对齐，不含帧生成。各厂商版本可能有差异。'
-              : 'Tom’s Hardware 2026，同一套件内相对百分比。只显示可核实的对应型号。'
+              ? "Tom's Hardware 2026，Ultra 画质综合测试，按核心对齐，不含帧生成。各厂商版本可能有差异。"
+              : "Tom's Hardware 2026，同一套件内相对百分比。只显示可核实的对应型号。"
           }}
           价格取对应样本中有价的最低项，条长表示本页相对水平。<a
             :href="s.cat === 'gpu' ? gpuSource : cpuSource"
@@ -559,7 +571,7 @@ const family = computed(() =>
           <button class="product" @click="see(x)">
             <Part :kind="x.cat" />
             <div>
-              <b>{{ x.name }}</b>
+              <b>{{ displayName(x.name) }}</b>
               <p>
                 {{ x.brand }} ·
                 {{ x.derived && !x.auto ? '部分规格 · 仅手选' : x.verified ? '可查适配' : '报价条目' }}
@@ -640,9 +652,9 @@ const family = computed(() =>
 }
 .brandChoice[aria-pressed='true'],
 .brandChoice:hover {
-  background: var(--tint);
+  background: var(--brand-warm-soft);
   border-radius: var(--r-sm);
-  color: var(--accent);
+  color: var(--brand-warm-ink);
 }
 .brandLines {
   display: grid;

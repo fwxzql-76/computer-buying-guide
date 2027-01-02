@@ -398,6 +398,12 @@ export function manualPick(x) {
     delete locks.value[k]
     delete own.value[k]
   }
+  if (k === 'gpu' && x.id !== FE_ID && o.modelGPU === FE) {
+    o.modelGPU = ''
+    o.gpuMemory = 0
+    if (locks.value.gpu === FE_ID) delete locks.value.gpu
+    if (own.value.gpu === FE_ID) delete own.value.gpu
+  }
   if (k === 'monitor') {
     o.monitor = true
     if (x.verified) o.res = x.res
@@ -476,13 +482,33 @@ export async function start() {
   if (!validUnit(budget, true) || budget < budgetFloor.value || budget > MAX_BUDGET)
     return note('请设置 ' + budgetFloor.value + ' 到 ' + BUDGET_LABEL + ' 元之间的预算，最多两位小数')
   const text = s.q.trim()
+  const hasResidue =
+    s.page === 'home' &&
+    (Object.keys(locks.value).length > 0 ||
+      Object.keys(own.value).length > 0 ||
+      (o.modelGPU && !change.modelGPU) ||
+      (o.modelCPU && !change.modelCPU))
+  let fresh = false
+  if (hasResidue) {
+    const decision = await ask(
+      '如何处理上次的配件？',
+      '全新装机',
+      '全新装机会清除上次锁定、已有配件和指定型号。保留配件可继续使用原设置。取消可返回修改需求。',
+      false,
+      [],
+      '保留配件继续'
+    )
+    if (!decision) return
+    fresh = decision === true
+    if (fresh && budget < 500) return note('全新装机预算至少 500 元，请调整预算或选择保留配件。')
+  }
   const missed = unhandled(text)
   if (
     missed.length &&
     !(await ask(
       '有些要求尚未纳入选配',
       '忽略后继续',
-      '只按已识别条件和表单设置生成。取消后可以保留原文继续修改。',
+      '只按已识别条件和表单设置生成（可用“白色 / 海景房 / 安静 / 32G 内存 / 2K 游戏”等关键词）。取消后可保留原文修改。',
       false,
       missed
     ))
@@ -490,6 +516,14 @@ export async function start() {
     return
   s.lastRequest = text
   remember()
+  if (fresh) {
+    locks.value = {}
+    own.value = {}
+    if (o.modelGPU === FE) o.gpuBrand = ''
+    if (o.modelGPU) o.gpuMemory = 0
+    o.modelGPU = ''
+    o.modelCPU = ''
+  }
   if (change.use != null) selectUse(change.use)
   if (change.modelGPU === FE) {
     o.gpuBrand = 'RTX'
@@ -638,29 +672,35 @@ export function exportParts(fmt) {
   }
   const canvas = document.createElement('canvas')
   canvas.width = 1080
-  canvas.height = 455 + rows.length * 102
+  canvas.height = 470 + rows.length * 102
   const ctx = canvas.getContext('2d')
-  ctx.fillStyle = '#f7f6f0'
+  ctx.fillStyle = '#f5f4f0'
   ctx.fillRect(0, 0, 1080, canvas.height)
-  function write(t, x, y, fs, clr = '#163e32', max = 900) {
+  ctx.fillStyle = '#14171f'
+  ctx.fillRect(0, 0, 1080, 290)
+  ctx.fillStyle = '#c96a1b'
+  ctx.fillRect(0, 290, 1080, 5)
+  function write(t, x, y, fs, clr = '#14171f', max = 900) {
     ctx.fillStyle = clr
-    ctx.font = '600 ' + fs + 'px "Microsoft YaHei",sans-serif'
+    ctx.font = '600 ' + fs + 'px "HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif'
     ctx.fillText(t, x, y, max)
   }
-  write('装机雷达', 55, 78, 41)
-  write(scenes[o.use] + '  /  ' + data.value.date, 55, 158, 26)
-  write('采购参考合计   ' + money(amount.value), 55, 248, 55)
+  write('装机雷达 · 配置单', 55, 80, 38, '#f8fafc')
+  write(scenes[o.use] + '  /  ' + data.value.date, 55, 142, 24, '#cbd5e1')
+  write('采购参考合计   ' + money(amount.value), 55, 232, 54, '#f5a623')
   rows.forEach(([k, n, id, t, p], i) => {
-    let y = 350 + i * 102
-    ctx.fillStyle = '#d9d9cb'
-    ctx.fillRect(55, y - 58, 970, 2)
-    write(k, 55, y, 23, '#567466')
-    write(n, 204, y - 6, 26, '#182f28', 633)
-    ctx.font = '21px Consolas,monospace'
-    ctx.fillStyle = '#526d60'
-    ctx.fillText('ID ' + id, 204, y + 28)
-
-    write(typeof p === 'number' ? money(p) : p, 866, y, 27, '#a04d31', 172)
+    let y = 370 + i * 102
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(45, y - 56, 990, 88)
+    ctx.strokeStyle = '#e5e2db'
+    ctx.lineWidth = 1
+    ctx.strokeRect(45, y - 56, 990, 88)
+    write(k, 72, y - 4, 22, '#64748b')
+    write(n, 210, y - 8, 25, '#14171f', 620)
+    ctx.font = '20px "JetBrains Mono",Consolas,monospace'
+    ctx.fillStyle = '#64748b'
+    ctx.fillText('ID ' + id, 210, y + 22)
+    write(typeof p === 'number' ? money(p) : p, 862, y - 2, 27, '#2454c4', 155)
   })
   write(
     report.value.errors.length
@@ -669,15 +709,16 @@ export function exportParts(fmt) {
         ? '信息待补全'
         : '核对 BIOS、供电接口及实际尺寸后购买',
     55,
-    canvas.height - 97,
-    24
+    canvas.height - 90,
+    23,
+    '#14171f'
   )
   write(
     '电脑报价网 · 未税渠道参考，非最终售价。已有件不计，个人报价优先。',
     55,
-    canvas.height - 44,
-    23,
-    '#586861'
+    canvas.height - 42,
+    21,
+    '#64748b'
   )
   canvas.toBlob((b) => download(b, '装机雷达配置.png', 'image/png'))
 }

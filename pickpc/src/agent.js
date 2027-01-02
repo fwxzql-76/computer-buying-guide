@@ -105,6 +105,15 @@ export function clarification(plan, current = {}) {
   if (!plan.calls?.includes('solve_build') || !plan.build || /^(?:改成|改为|帮我改)/.test(current.q || ''))
     return null
   const c = plan.changes
+  // If the user already has an active build on the workbench and only adjusts budget/constraints,
+  // inherit the existing use/resolution/monitor context instead of resetting to cold-start Q&A.
+  if (
+    current.hasBuild &&
+    c.budget != null &&
+    !/新配|重配一台|另配|帮我配一台/.test(current.q || '') &&
+    /(?:降到|升到|调到|改到|改为|预算[：:\s]?\d|加到|减到|压到|提高到)/.test(current.q || '')
+  )
+    return null
   if (c.budget == null && !/当前预算/.test(current.q || ''))
     return {
       text: '总预算是多少？可以直接回复金额。',
@@ -161,7 +170,8 @@ export function evaluate(plan, ctx) {
       if (profiles[prefs.workload]) lines.push(profiles[prefs.workload].hint)
     }
     if (tool === 'check_conflicts') {
-      const check = conflicts(parts, prefs),
+      const activePrefs = changes || replaceId ? prefs : ctx.o
+      const check = conflicts(parts, activePrefs),
         n = psNeed(parts.cpu, parts.gpu)
       record(tool, check.errors.length + ' 项冲突，' + check.missing.length + ' 项待补', [
         parts.cpu?.id,

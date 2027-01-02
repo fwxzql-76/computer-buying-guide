@@ -402,8 +402,8 @@ watch(
 }
 .presets .chosen,
 .presets .chosen:hover {
-  background: var(--pine);
-  color: var(--white);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-ink);
   font-weight: 650;
 }
 .extraMoney {

@@ -85,12 +85,13 @@ async function apply(held) {
 }
 function clear() {
   remember();
+  const keptOtherGpu = parts.value.gpu && parts.value.gpu.id !== FE_ID;
   if (locks.value.gpu === FE_ID) delete locks.value.gpu;
   if (owned.value) delete own.value.gpu;
   o.modelGPU = '';
   o.gpuMemory = 0;
   o.gpuBrand = '';
-  s.edit = false;
+  if (!keptOtherGpu) s.edit = false;
   open.value = false;
 }
 </script>

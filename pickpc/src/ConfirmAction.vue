@@ -33,6 +33,9 @@ onBeforeUnmount(() => {
     </ul>
     <div class="row">
       <button class="outline" autofocus @click="cancel">取消</button>
+      <button v-if="pending.alternative" class="outline" @click="finish('reuse')">
+        {{ pending.alternative }}
+      </button>
       <button class="primary" :class="{ destructive: pending.danger }" @click="finish(true)">
         {{ pending.action }}
       </button>

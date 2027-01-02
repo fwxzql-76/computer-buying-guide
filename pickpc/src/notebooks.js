@@ -155,7 +155,7 @@ export function rankNotebooks(f, manual = {}, live = {}, options = {}) {
           (f.gpu === 'integrated'
             ? integrated(x)
             : dedicated(x) && (f.gpu === 'rtx' || x.gpu.includes(f.gpu)))) &&
-        words.every((w) => x.index.includes(w))
+        words.every((w) => (/^(轻薄本?|便携)$/.test(w) ? x.kg > 0 && x.kg <= 1.6 : x.index.includes(w)))
     )
     .map((x) => ({ ...quoteBook(x, manual, live, { ...options, words }), score: score(x, f.job) }))
   const fit = (a, b) => b.score - a.score || a.paid - b.paid

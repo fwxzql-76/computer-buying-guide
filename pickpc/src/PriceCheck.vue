@@ -209,7 +209,7 @@ const archiveCount = computed(() =>
     <div v-if="tab === 0" class="priceGrid">
       <section class="sheet">
         <div class="sheetHead">
-          <h2>我的清单</h2>
+          <h2>当前配置核价清单</h2>
           <button
             class="text"
             @click="download(ledgerText(ledger, data, partial), '装机雷达-核价单-' + data.date + '.txt')"
@@ -1070,13 +1070,18 @@ button.sourceLine:hover {
 }
 @media (max-width: 539px) {
   .priceDesk .tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 8px;
+    padding-bottom: 4px;
   }
   .priceDesk .tabs button {
+    flex: none;
+    white-space: nowrap;
     min-height: 38px;
-    padding: 7px;
+    padding: 7px 14px;
   }
 }
 .compareAudit {

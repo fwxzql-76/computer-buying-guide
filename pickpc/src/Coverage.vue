@@ -11,7 +11,7 @@ const search = ref(''),
 const stats = computed(() => {
   const index = new Map(brands.map((k) => [k, {}]));
   for (const x of catalog.value) {
-    if (x.brand === '未标品牌') continue;
+    if (!x.brand || /未标品牌|二手|充新|冲新/.test(x.brand)) continue;
     if (!index.has(x.brand)) index.set(x.brand, {});
     const entry = index.get(x.brand);
     const v = (entry[x.cat] ??= { all: 0, listed: 0, main: 0, verified: 0 });
@@ -21,12 +21,14 @@ const stats = computed(() => {
     if (x.verified) v.verified++;
   }
   return [...index]
+    .filter(([brand]) => brand && !/未标品牌|二手|充新|冲新/.test(brand))
     .map(([brand, rows]) => ({ brand, rows, count: Object.values(rows).reduce((t, v) => t + v.listed, 0) }))
     .sort((a, b) => b.count - a.count || a.brand.localeCompare(b.brand, 'zh'));
 });
 const visible = computed(() =>
   stats.value.filter(
     (r) =>
+      (gap.value || search.value.trim() || Object.keys(r.rows).length > 0) &&
       r.brand.toLowerCase().includes(search.value.trim().toLowerCase()) &&
       (!gap.value || !(category.value ? r.rows[category.value]?.listed : r.count))
   )

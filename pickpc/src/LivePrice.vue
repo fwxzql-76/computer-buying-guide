@@ -16,7 +16,7 @@ const state = ref({}),
   resolving = ref(false);
 const id = computed(() => sourceId(p.item.id));
 const offline = computed(() => data.value?.liveDisabled || feed.value.offline || data.value?.sync?.offline);
-const auto = ref(true);
+const auto = ref(!!feed.value.auto);
 const recordWarning = ref('');
 const retail = computed(() => state.value.jd);
 const shop = computed(() => state.value.supplier);
@@ -53,6 +53,7 @@ function retry() {
 }
 async function load(refresh = false) {
   if (offline.value || isBusy.value) return;
+  clearTimeout(delay);
   const n = ++request;
   recordWarning.value = '';
   clearTimeout(timer);
@@ -62,8 +63,15 @@ async function load(refresh = false) {
   checking.value = Object.fromEntries(sources.map((k) => [k, true]));
   await Promise.all(
     sources.map(async (source) => {
+      let deadline;
       try {
-        const r = await api('live-prices', { id: key, cat, source, refresh: refresh === true });
+        const timeout = new Promise((_, reject) => {
+          deadline = setTimeout(() => reject(new Error('timeout')), 6500);
+        });
+        const r = await Promise.race([
+          api('live-prices', { id: key, cat, source, refresh: refresh === true }),
+          timeout,
+        ]);
         if (n !== request || r.id !== id.value) return;
         const entry = r[source];
         if (r.recordWarning) recordWarning.value = r.recordWarning;
@@ -71,13 +79,14 @@ async function load(refresh = false) {
           entry?.error && state.value[source]?.checkedAt ? { ...state.value[source], stale: true } : entry;
       } catch {
         if (n === request)
-          state.value[source] = { ...(state.value[source] || {}), error: '连接中断', stale: true };
+          state.value[source] = { ...(state.value[source] || {}), error: '连接超时或未连通', stale: true };
       } finally {
+        clearTimeout(deadline);
         if (n === request) checking.value[source] = false;
       }
     })
   );
-  if (n === request) timer = setTimeout(retry, 305000);
+  if (n === request && auto.value) timer = setTimeout(retry, 305000);
 }
 function start() {
   request++;
@@ -91,6 +100,7 @@ function start() {
   input.value = '';
   failure.value = '';
   resolving.value = false;
+  // Opening the price view requests one check. The interval switch only governs repeats.
   if (!offline.value) delay = setTimeout(load, 450);
 }
 async function readLink() {

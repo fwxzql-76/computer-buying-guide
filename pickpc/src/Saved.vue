@@ -68,7 +68,7 @@ async function closeApp() {
     note(e.message);
   }
 }
-const selected = ref(desk.builds.slice(0, 2).map((t) => t.id)),
+const selected = ref(desk.builds.length >= 2 ? desk.builds.slice(0, 2).map((t) => t.id) : []),
   upload = ref(),
   jsonFile = ref(),
   logs = ref('');
@@ -261,6 +261,7 @@ function saveCopy(b) {
     <div class="surface gapTop" v-else>
       <div class="rankrow row" v-for="b in desk.builds">
         <input
+          v-if="desk.builds.length >= 2"
           type="checkbox"
           :aria-label="'对比' + b.title"
           v-model="selected"
@@ -273,11 +274,24 @@ function saveCopy(b) {
             {{ b.date }} · {{ scenes[b.pref.use] }} · {{ byId[b.ids.cpu]?.code || '待选' }} /
             {{ byId[b.ids.gpu]?.code || '无独显' }}
           </p>
+          <details class="savedParts">
+            <summary>查看明细（{{ Object.keys(b.ids || {}).length }} 件）</summary>
+            <div class="savedPartsList">
+              <div v-for="[k, id] in Object.entries(b.ids || {})" :key="k">
+                <span>{{ names[k] || k }}</span>
+                <b>{{ byId[id]?.title || id }}</b>
+                <small>{{ b.own?.[k] ? '已有' : money(b.prices?.[k] ?? byId[id]?.price) }}</small>
+              </div>
+            </div>
+          </details>
         </div>
-        <strong>{{ money(b.cost) }}</strong><button class="soft" @click="useBuild(b)">按当前价格打开</button
+        <strong>{{ money(b.cost) }}</strong><button class="soft" @click="useBuild(b)">载入工作台</button
         ><button @click="saveCopy(b)" title="导出分享文件"><Download /></button
         ><button @click="forget(b)" title="删除此版本"><Trash2 /></button>
       </div>
+      <p v-if="desk.builds.length === 1" class="fine savedHint">
+        再保存 1 份配置方案，即可开启多版本用料与价格并排对照。
+      </p>
       <div v-if="active.length >= 2" class="gapTop">
         <div class="row">
           <h3>版本对照</h3>
@@ -359,8 +373,8 @@ function saveCopy(b) {
     <div class="grid2 alignStart">
       <div class="surface">
         <h2>渠道快照</h2>
-        <div class="feedPreference" :class="pulse[0]">
-          <b><i class="feedDot" />{{ pulse[1] }}</b>
+        <div class="feedPreference" :class="pulse[1] === '超过两天' ? 'stale' : pulse[0]">
+          <b><i class="feedDot" />{{ pulse[1] === '超过两天' ? '本地快照' : pulse[1] }}</b>
           <span>最近成功核对 {{ clockLabel(feed.checkedAt) }}</span>
           <label
             ><input
@@ -481,51 +495,46 @@ function saveCopy(b) {
           ><label><input type="checkbox" v-model="desk.reduced" />减少动态</label>
         </div>
         <div class="rule" />
-        <h3>硬件顾问</h3>
+        <h3>装机顾问与推理模式</h3>
         <p class="guide">
-          规则解答始终可用。{{
-            data.ai.local ? '已找到本机 Qwen3-4B，可在装机顾问中选择。' : '未找到本机模型。'
+          本地规则引擎始终可用（离线可核对，不消耗外部额度）。{{
+            data.ai.local ? '已检测到本机 Qwen3-4B 模型，可在顾问内切换。' : ''
           }}
-          {{ data.ai.cloud ? '已配置云接口 ' + data.ai.host + ' · ' + data.ai.model : '没有配置付费接口。' }}
+          {{ data.ai.cloud ? '已配置云接口 ' + data.ai.host + ' · ' + data.ai.model + '。' : '' }}
         </p>
-        <p>
+        <p class="fine" v-if="data.ai.cloud || data.ai.usage[0] > 0">
           云端今日请求 {{ data.ai.usage[0] }} 次，输入 / 输出 {{ data.ai.usage[1] }} /
-          {{ data.ai.usage[2] }} token。累计估算及待核预留 ¥{{ data.ai.usage[3].toFixed(5) }}。
+          {{ data.ai.usage[2] }} token。累计估算及待核预留 ¥{{ data.ai.usage[3].toFixed(4) }}。
         </p>
         <div class="row gapTop">
-          <details class="fine">
-            <summary>怎样启用可选模型？</summary>
-            <p>
-              规则解答无需配置。源码版可查阅 docs/AI_AGENT.md 安装本机模型，或把 pickpc/.env.example 复制为
-              pickpc/.env，填写服务地址、模型、密钥、单价和每日限额。请勿在网页粘贴密钥。
-            </p>
-            <p>重启服务后回到这里查看配置状态。检测到配置仍需实际请求验证，云端可能收费。</p>
-          </details>
-          <button class="primary" @click="s.panel = 'assistant'">装机顾问</button
-          ><button
-            class="outline"
-            @click="
-              api('unload', {})
-                .then(() => note('模型已从内存释放'))
-                .catch((e) => note(e.message))
-            "
-          >
-            释放本机模型
-          </button>
+          <button class="primary" @click="s.panel = 'assistant'">打开装机顾问</button>
         </div>
         <div class="rule" />
-        <details>
-          <summary>如何接入自己的 API Key？</summary>
-          <p class="fine">
-            将项目目录的 .env.example 复制为 .env，在电脑本地填写兼容 Chat Completions 的 HTTPS
-            接口根地址、密钥、模型、每百万 token
-            的人民币单价和当日预算，重启即可。只在你选择云端并确认后发送当前问题做意图分类，清单在本机核算，不要在提问框粘贴密钥。估算不能替代服务商账单。
+        <details class="devSection">
+          <summary>高级设置与本机服务管理</summary>
+          <p class="fine gapTop">
+            可选模型与 API 配置：规则解答无需配置。如需启用本机模型，请查阅
+            docs/AI_AGENT.md；如需接入自己的兼容 OpenAI 格式 API Key，可将目录中的 .env.example 复制为 .env
+            并在本地填写后重启服务（请勿在网页粘贴密钥）。
+          </p>
+          <div class="row gapTop">
+            <button
+              v-if="data.ai.local"
+              class="outline"
+              @click="
+                api('unload', {})
+                  .then(() => note('模型已从内存释放'))
+                  .catch((e) => note(e.message))
+              "
+            >
+              释放本机模型
+            </button>
+            <button v-if="!data.container" class="outline" @click="closeApp">停止本机服务</button>
+          </div>
+          <p class="fine gapTop">
+            OCR 识图模块：{{ data.ocr ? '本机已就绪' : '未安装（可使用文字或表格导入）' }} · 装机雷达本机版
           </p>
         </details>
-        <button v-if="!data.container" class="outline gapTop" @click="closeApp">关闭本机服务</button>
-        <p class="fine gapTop">
-          OCR · {{ data.ocr ? '本机识别模块可用' : '此环境未安装' }}　/　装机雷达 本机版
-        </p>
       </div>
     </div>
   </div>

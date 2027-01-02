@@ -72,7 +72,7 @@ const context = computed(() =>
   x.value?.jump ? priceContext(x.value, catalog.value, x.value.dated?.day) : null
 );
 const titles = {
-  save: '保存新版本',
+  save: '保存配置方案',
   export: '导出清单',
   pick: '更换配件',
   search: '搜索硬件',
@@ -84,6 +84,7 @@ const titles = {
 const editing = ref(''),
   target = ref(''),
   localOnly = ref(true),
+  compatibleOnly = ref(true),
   showNum = ref(35),
   secondary = ref(''),
   query = ref(''),
@@ -110,13 +111,24 @@ const candidates = computed(() =>
         (v.cat === s.cat &&
           (v.price || v.specOnly) &&
           (!localOnly.value || v.verified) &&
+          (!compatibleOnly.value || !parts.value.cpu || !conflictText(v)) &&
           (!s.filter || v.brand === s.filter))
     )
     .filter((v) => matchQuery(v, s.search))
     .sort((a, b) => +b.verified - +a.verified || +!a.price - +!b.price || a.price - b.price)
 );
 const filters = computed(() => [
-  ...new Set(catalog.value.filter((v) => v.cat === s.cat).map((v) => v.brand)),
+  ...new Set(
+    catalog.value
+      .filter(
+        (v) =>
+          v.cat === s.cat &&
+          v.brand &&
+          !/未标品牌|二手|充新|冲新/.test(v.brand) &&
+          !(s.cat === 'ram' && /^(Intel|AMD)$/i.test(v.brand))
+      )
+      .map((v) => v.brand)
+  ),
 ]);
 const conflictText = (v) =>
   conflicts({ ...parts.value, [v.cat]: v }, o)
@@ -188,6 +200,7 @@ async function loadPanel() {
     target.value = desk.alerts[x.value.id] || '';
     secondary.value = '';
   }
+  if (s.panel === 'pick') compatibleOnly.value = !!parts.value.cpu;
   if (s.panel === 'pick' && s.cat === 'hdd') localOnly.value = false;
   showNum.value = 35;
   await nextTick();
@@ -416,8 +429,22 @@ function local(q) {
 }
 async function ask(v) {
   if (busy.value || !v?.trim()) return;
-  const plain = v.trim(),
-    q = (pending.value ? pending.value + '，' : '') + plain;
+  const plain = v.trim();
+  // If user pivots to a brand-new standalone question while a clarification is pending,
+  // don't trap them in the old clarification loop.
+  if (pending.value) {
+    const solo = planQuestion(plain);
+    const isShortFollowup =
+      /^(?:[124]k|1080p?|含显示器|已有显示器|不要显示器|仅主机|按当前预算|预算\s*\d+|游戏娱乐|学习办公|剪辑创作|本地\s*ai)/i.test(
+        plain
+      ) || plain.length <= 8;
+    const isStandaloneQuery =
+      !isShortFollowup &&
+      ((solo.calls.some((c) => c !== 'solve_build') && !solo.build) ||
+        /功耗|电源|供电|兼容|体检|贵吗|涨价|跌|走势|为什么|怎么选|评价|够用吗/.test(plain));
+    if (isStandaloneQuery) pending.value = '';
+  }
+  const q = (pending.value ? pending.value + '，' : '') + plain;
   if (q.length > 300) return note('这段需求超过 300 字，请点重新提问后简化。');
   const stamp = signature();
   const mode = s.aiMode;
@@ -425,7 +452,7 @@ async function ask(v) {
     result = null,
     extra = null;
   const backup = local(q);
-  let via = mode === 'demo' ? '离线演练 · 按当前数据实算 · ¥0' : '本机规则 · ¥0';
+  let via = mode === 'demo' ? '离线演练 · 按当前数据实算' : '基于本地报价与规则实时核算';
   const needsModel =
     !plan.recognized &&
     !plan.problem &&
@@ -472,7 +499,7 @@ async function ask(v) {
         } catch {}
       }
     }
-    const follow = clarification(plan, { q });
+    const follow = clarification(plan, { q, hasBuild: !!parts.value.cpu });
     if (follow) {
       pending.value = q;
       result = { ...follow, choices: describeNeeds(plan.changes), steps: [] };
@@ -491,6 +518,31 @@ async function ask(v) {
           history,
         });
       if (!result.text) result = backup;
+      // Avoid showing misleading "试装对比 / 确认修改" buttons when proposed changes keep exact same build
+      if (result.changes && !result.replaceId) {
+        const prefs = { ...o, ...result.changes };
+        const simNext = choose(
+          frontier(
+            prefs.ram > 32 || locks.value.ram?.endsWith('-x2')
+              ? [...picks.value, ...pairs.value]
+              : picks.value,
+            prefs,
+            locks.value,
+            own.value
+          ),
+          prefs.budget,
+          prefs.style
+        )?.parts;
+        const changesPreferences = Object.entries(result.changes).some(([k, v]) => o[k] !== v);
+        if (
+          !s.edit &&
+          !changesPreferences &&
+          simNext &&
+          JSON.stringify(setIds(simNext)) === JSON.stringify(setIds(parts.value))
+        ) {
+          result = { ...result, changes: null, text: result.text + '\n当前配置已满足该条件，无需更换配件。' };
+        }
+      }
     }
     s.chat.push({
       ...result,
@@ -546,7 +598,6 @@ function apply(m) {
     @click.self="close"
     :class="{ sidePanel: side, wide: ['compare', 'pick', 'detail', 'source'].includes(s.panel) }"
   >
-    <div v-if="s.tip" class="toast">{{ s.tip }}</div>
     <div class="modalhead">
       <button v-if="s.prev === 'pick' && s.panel === 'detail'" @click="close"><ArrowLeft /></button>
       <h2>{{ titles[s.panel] }} {{ s.panel === 'pick' ? '· ' + names[s.cat] : '' }}</h2>
@@ -567,6 +618,7 @@ function apply(m) {
             ><select v-model="s.filter">
               <option value="">所有品牌</option>
               <option v-for="b in filters">{{ b }}</option></select
+            ><label v-if="parts.cpu"><input type="checkbox" v-model="compatibleOnly" />仅看兼容</label
             ><label><input type="checkbox" v-model="localOnly" />仅有规则</label></template
           >
         </div>
@@ -602,8 +654,11 @@ function apply(m) {
             "
             >卡长余量
             {{
-              (v.cat === 'case' ? v.limit : parts.case?.limit) -
-              (v.cat === 'gpu' ? v.length : parts.gpu?.length)
+              Math.round(
+                ((v.cat === 'case' ? v.limit : parts.case?.limit) -
+                  (v.cat === 'gpu' ? v.length : parts.gpu?.length)) *
+                  10
+              ) / 10
             }}
             mm</small
           >
@@ -619,7 +674,15 @@ function apply(m) {
           </button>
         </div>
         <button class="text full" v-if="showNum < candidates.length" @click="showNum += 50">显示更多</button>
-        <p v-if="!candidates.length" class="guide">没有符合条件的商品，请缩短关键词，或取消“仅有规则”。</p>
+        <p v-if="!candidates.length" class="guide">
+          没有符合条件的商品。<button
+            v-if="s.panel === 'pick' && compatibleOnly && parts.cpu"
+            class="text"
+            @click="compatibleOnly = false"
+          >
+            显示有冲突的商品</button
+          >也可缩短关键词或调整品牌筛选。
+        </p>
       </template>
       <template v-else-if="s.panel === 'detail' && x">
         <div class="product detailhead">
@@ -658,14 +721,16 @@ function apply(m) {
         <div class="row">
           <button
             class="primary"
-            :disabled="!x.price"
+            :disabled="!x.price || parts[x.cat]?.id === x.id"
             @click="
               manualPick(x);
               go('build');
             "
           >
-            加入工作台</button
-          ><button class="outline" @click="favorite(x)">
+            {{ parts[x.cat]?.id === x.id ? '已在当前清单' : '加入工作台' }}</button><button
+            class="outline"
+            @click="favorite(x)"
+          >
             <Heart />{{ desk.favorites.includes(x.id) ? '已收藏' : '收藏' }}</button
           ><button class="outline" @click="compareAdd(x)">
             <Scale />{{ s.compare.includes(x.id) ? '取消对比' : '加入对比' }}</button
@@ -947,42 +1012,44 @@ function apply(m) {
         <button @click="go('setup')" class="text">数据更新与隐私 <ArrowRight /></button
       ></template>
       <template v-else-if="s.panel === 'assistant'">
-        <div class="row pills">
-          <button
-            v-for="[k, label] in [
-              ['rule', '规则解答'],
-              ['local', '本机模型'],
-              ['cloud', '云端'],
-              ['demo', '离线演练'],
-            ]"
-            :disabled="busy || (!['rule', 'demo'].includes(k) && !data.ai[k])"
-            :class="{ active: s.aiMode === k }"
-            @click="s.aiMode = k"
-          >
-            {{ label }}
-          </button>
-        </div>
-        <p class="fine gapTop">
-          规则解答可离线使用。{{ data.ai.local ? '本机模型已检测到。' : '本机模型未就绪。'
-          }}{{ data.ai.cloud ? '云端已配置，发送前会询问。' : '云端未配置。'
-          }}<button class="text" @click="go('setup')">查看配置方法</button>
-        </p>
         <div class="guide">
-          {{ scenes[o.use] }} · 预算 {{ money(o.budget) }}<br />{{ parts.cpu?.code || '未选 CPU' }} /
-          {{ parts.gpu?.code || '无独显' }} · {{ money(amount) }}
-          <p>
-            {{
-              s.aiMode === 'demo'
-                ? '练习问题在本机实时计算，不发模型请求。'
-                : s.aiMode === 'local'
-                  ? '明确的请求直接计算，歧义问题才启动本机模型。'
-                  : s.aiMode === 'cloud'
-                    ? '优先本机规则，仅在需要时单次确认云请求。'
-                    : '用本机规则核对，不消耗模型额度。'
-            }}
+          <b>{{ scenes[o.use] }} · 预算 {{ money(o.budget) }}</b>
+          <div>
+            {{ parts.cpu?.code || '未选 CPU' }} / {{ parts.gpu?.code || '无独显' }} · {{ money(amount) }}
+          </div>
+          <p class="fine">
+            当前使用本地规则引擎实时核算（离线可用，不消耗外部额度）。
             <button class="text" @click="go('setup')">模型设置</button>
           </p>
         </div>
+        <details class="modelMeta">
+          <summary>
+            切换推理模式（当前：{{
+              { rule: '本地规则', local: '本机模型', cloud: '云端模型', demo: '离线演练' }[s.aiMode] ||
+              '本地规则'
+            }}）
+          </summary>
+          <div class="row pills gapTop">
+            <button
+              v-for="[k, label] in [
+                ['rule', '本地规则'],
+                ['local', '本机模型'],
+                ['cloud', '云端'],
+                ['demo', '离线演练'],
+              ]"
+              :disabled="busy || (!['rule', 'demo'].includes(k) && !data.ai[k])"
+              :class="{ active: s.aiMode === k }"
+              @click="s.aiMode = k"
+            >
+              {{ label }}
+            </button>
+          </div>
+          <p class="fine gapTop">
+            {{ data.ai.local ? '本机模型已就绪。' : '未检测到本机模型。'
+            }}{{ data.ai.cloud ? '云端模型已配置。' : '云端模型未配置。'
+            }}<button class="text" @click="go('setup')">前往配置</button>
+          </p>
+        </details>
         <div class="row pills">
           <button v-for="q in s.aiMode === 'demo' ? examples : quick" :disabled="busy" @click="ask(q)">
             {{ q }}

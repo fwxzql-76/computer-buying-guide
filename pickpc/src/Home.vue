@@ -116,7 +116,7 @@ const watchlist = computed(() =>
     .filter(Boolean)
 );
 const tools = [
-  { icon: 'ScanLine', page: 'check', title: '帮我看报价单', desc: '上传截图，查型号与溢价' },
+  { icon: 'ScanLine', page: 'check', title: '帮我看报价单', desc: '贴图或文字，查溢价' },
   { icon: 'Monitor', page: 'upgrade', title: '升级旧电脑', desc: '检测配置，少换配件' },
   { icon: 'Activity', page: 'radar', title: '查单件价格', desc: '部分型号可查商家标价' },
   { icon: 'Scale', page: 'sim', title: '加预算值吗？', desc: '比较差价和换件收益' },

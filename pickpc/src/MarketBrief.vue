@@ -13,16 +13,23 @@ function onToggle(e) {
     // Reveal the entire interaction area so none of its buttons straddle the sticky header.
     const photo = e.target.closest('.home')?.querySelector('.photo');
     const anchor = photo && window.innerWidth <= 880 ? photo : e.target;
-    window.scrollTo({ top: window.scrollY + anchor.getBoundingClientRect().top - header, behavior: 'instant' });
+    window.scrollTo({
+      top: window.scrollY + anchor.getBoundingClientRect().top - header,
+      behavior: 'instant',
+    });
   }
 }
 </script>
 <template>
-  <section class="marketBrief" :class="pulse[0]" aria-label="渠道行情核对">
+  <section
+    class="marketBrief"
+    :class="pulse[1] === '超过两天' ? 'stale' : pulse[0]"
+    aria-label="渠道行情核对"
+  >
     <details @toggle="onToggle">
       <summary>
         <span class="briefHead"
-          ><span class="feedDot"></span><b>{{ pulse[1] }}</b>
+          ><span class="feedDot"></span><b>{{ pulse[1] === '超过两天' ? '本地快照' : pulse[1] }}</b>
           <span>渠道批次 {{ clockLabel(data.updated) }}</span></span
         >
         <span v-if="counts" class="totals"
@@ -88,8 +95,12 @@ function onToggle(e) {
       </div>
     </details>
     <div v-if="busy || pulse[0] === 'error' || data.audit.warning" class="briefError" role="status">
-      {{ sync || data.audit.warning || '当前报价已超过两天，请核对后再购买。' }}
-      <button v-if="!busy && !feed.offline" class="text" @click="refresh">重试</button>
+      {{
+        sync ||
+        data.audit.warning ||
+        '当前使用 ' + data.date + ' 本地基准快照，购买前建议联网核对最新渠道价。'
+      }}
+      <button v-if="!busy && !feed.offline" class="text" @click="refresh">联网核价</button>
     </div>
   </section>
 </template>

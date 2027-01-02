@@ -57,6 +57,7 @@ export function readNotebook(q, budget = 8000) {
   if (drive) f.disk = +drive[1] * 1024
   if (/(?:1[.]3|1[.]6|1[.]8|2[.]2)\s*(?:kg|公斤|千克)/i.test(q))
     f.weight = +q.match(/(1[.]3|1[.]6|1[.]8|2[.]2)\s*(?:kg|公斤|千克)/i)[1]
+  else if (/轻薄|便携/.test(q) && !/游戏|大屏|1[568](?:\.\d)?\s*(?:英)?寸/.test(q)) f.weight = 1.6
   if (/小屏|1[34](?:\.\d)?\s*(?:英)?寸/.test(q)) f.size = 'small'
   if (/大屏|1[568](?:\.\d)?\s*(?:英)?寸/.test(q)) f.size = 'large'
   return f

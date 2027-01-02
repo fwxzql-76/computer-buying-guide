@@ -44,6 +44,7 @@ const result = computed(() =>
     return { mem, avg, low, part };
   })
 );
+const maxBar = computed(() => Math.max(100, ...result.value.map((r) => Math.max(r.avg, r.low))));
 const improvement = computed(() => result.value[1].low - result.value[0].low);
 const pass = computed(() =>
   games.filter((row) => row[bus.value + 'x8'][1] < target.value && row[bus.value + 'x16'][1] >= target.value)
@@ -121,7 +122,12 @@ const pass = computed(() =>
                 {{ t }} <b class="push">{{ v }} FPS</b>
               </div>
               <div class="bar">
-                <i :style="{ width: v / 1.2 + '%', background: r.mem === 8 ? '#b38762' : '#47836c' }" />
+                <i
+                  :style="{
+                    width: Math.min(100, (v / maxBar) * 100) + '%',
+                    background: r.mem === 8 ? 'var(--bar-gpu)' : 'var(--down)',
+                  }"
+                />
               </div>
             </div>
           </div>
@@ -227,7 +233,7 @@ const pass = computed(() =>
         }}
       </p>
       <p class="fine gapTop">
-        <a :href="gpuSource" rel="noreferrer" target="_blank">Tom’s Hardware 同套件 <ArrowUpRight /></a> ·
+        <a :href="gpuSource" rel="noreferrer" target="_blank">Tom's Hardware 同套件 <ArrowUpRight /></a> ·
         按显卡核心与容量对应，不代表任一具体游戏或整机实测。切换测试分辨率不会改动清单的屏幕，采用显卡后请核对工作台条件。
       </p>
     </div>

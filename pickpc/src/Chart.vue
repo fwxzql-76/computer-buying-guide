@@ -293,8 +293,10 @@ function track(e) {
 <style scoped>
 .graph:not(.mini) {
   touch-action: pan-y;
+  padding-top: 38px;
 }
 .graph .graphlabel {
+  top: 0;
   width: max-content;
   max-width: 100%;
   pointer-events: none;

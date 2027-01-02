@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import {
   initial,
   choose,
+  shellUpgrade,
   frontier,
   inventory,
   conflicts,
@@ -212,4 +213,33 @@ test('旧备份兼容，外观和笔记本选择可恢复，损坏参数不进�
   delete src.books
   delete src.last.appearance
   assert.deepEqual(readBackup(JSON.stringify(src)).last.appearance, appearanceOf())
+})
+
+test('升级机箱和散热保留外观、散热约束、已有件和预算', () => {
+  const opt = { ...initial, budget: 8000 }
+  const f = frontier(items, opt)
+  const current = choose(f, opt.budget)
+  assert.ok(current)
+  for (const [key, options] of [
+    ['case', 'qualityCases'],
+    ['cooler', 'qualityCoolers'],
+  ]) {
+    const locks = { [key]: current.parts[key].id }
+    assert.equal(frontier(items, opt, locks)[options].length, 0)
+    assert.equal(frontier(items, opt, locks, locks)[options].length, 0)
+  }
+  assert.equal(shellUpgrade(f, current, current.cost), null)
+  const up = shellUpgrade(f, current, 12000)
+  assert.ok(up && up.cost > current.cost && up.cost <= 12000)
+  assert.equal(up.cost, cost(up.parts))
+  assert.equal(conflicts(up.parts, opt).errors.length, 0)
+  const preferred = frontier(items, { ...opt, white: true, glass: true, cooler: 'air' })
+  assert.ok(preferred.qualityCases.every((x) => x.white && x.style === 'glass'))
+  assert.ok(preferred.qualityCoolers.every((x) => !x.radiator))
+})
+test('笔记本关键词按已记录的机身重量筛选', () => {
+  const f = readNotebook('预算一万，轻薄本')
+  assert.equal(f.weight, 1.6)
+  const ok = rankNotebooks({ ...notebookDefaults, search: '轻薄本', budget: 30000 }).ok
+  assert.ok(ok.length > 0 && ok.every((x) => x.kg && x.kg <= 1.6))
 })

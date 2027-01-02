@@ -186,3 +186,19 @@ test('不完整报价不推定显卡缺失，已确认的插槽冲突仍报错',
   assert.deepEqual(report.errors, [])
   assert.ok(assess({ cpu, mb }, initial, 0, {}, null, true).errors.some((x) => x.keys.includes('mb')))
 })
+
+test('一行报价中的品类、型号与规格保持在一起', () => {
+  const q = parseQuote(
+    'CPU i5-13400F 主板 B760M 显卡 RTX 5060 Ti 16G 内存 32G DDR5 固态 1T SSD 电源 650W 总价 7,599'
+  )
+  assert.deepEqual(q.items, [
+    'CPU i5-13400F',
+    '主板 B760M',
+    '显卡 RTX 5060 Ti 16G',
+    '内存 32G DDR5',
+    '固态 1T SSD',
+    '电源 650W',
+  ])
+  assert.equal(q.total, 7599)
+  assert.equal(parseQuote('i5 12400F B760M RTX 5060 1T SSD 650W 报价 5999').items.length, 5)
+})

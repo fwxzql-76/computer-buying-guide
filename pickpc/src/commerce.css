@@ -1,0 +1,853 @@
+/* Commercial Flagship Visual Polish & Mobile UX Overrides
+ * Strict token compliance: zero bare hex colors, zero numeric font-size/border-radius units.
+ */
+
+/* 1. Commercial Frosted Header & Segmented Navigation */
+header {
+  background: var(--head);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--e1);
+}
+
+header .top {
+  height: 64px;
+}
+
+header .logo b {
+  font-family: var(--font-display);
+  letter-spacing: -0.04em;
+}
+
+header .logo strong {
+  color: var(--brand-warm);
+}
+
+header #siteNav {
+  flex: 0 1 auto;
+  height: auto;
+  gap: 4px;
+  padding: 4px;
+  background: var(--nav-well);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+}
+
+header #siteNav a {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  color: var(--ink-2);
+  font-weight: 560;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+header #siteNav a:hover {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+header #siteNav a.on {
+  background: var(--nav-pill-bg);
+  color: var(--ink);
+  font-weight: 680;
+  box-shadow: var(--nav-pill-shadow);
+}
+
+header #siteNav a.on:after {
+  display: none;
+}
+
+header .tools .helper,
+header .tools .helper:hover {
+  background: var(--brand-warm-soft);
+  color: var(--brand-warm-ink);
+  border: 1px solid var(--brand-warm-line);
+  border-radius: var(--r-full);
+  padding-inline: 14px;
+  font-weight: 620;
+}
+
+header .tools .savedbtn em {
+  background: var(--brand-warm);
+  color: var(--white);
+  border-radius: var(--r-full);
+  padding: 1px 6px;
+  line-height: 1.35;
+}
+
+.subRail {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.subRail .subTabs a {
+  padding: 9px 10px 8px;
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
+  color: var(--ink-2);
+}
+
+.subRail a[aria-current] {
+  border-color: var(--brand-warm);
+  color: var(--ink);
+  font-weight: 680;
+}
+
+.subRail a:hover {
+  color: var(--brand-warm-ink);
+  background: var(--brand-warm-soft);
+}
+
+/* 2. Sculpted Commercial Buttons & Active Pills */
+:root .primary,
+:root .wish .primary,
+:root .estimate button {
+  background: var(--cta-grad);
+  color: var(--cta-ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--e1);
+  font-weight: 620;
+}
+
+:root .primary:hover,
+:root .wish .primary:hover,
+:root .estimate button:hover {
+  background: var(--cta-grad);
+  color: var(--cta-ink);
+  box-shadow: var(--e2), var(--glow);
+  filter: brightness(1.06);
+}
+
+:root .outline {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  border-radius: var(--r-sm);
+}
+
+:root .soft {
+  background: var(--brand-warm-soft);
+  color: var(--brand-warm-ink);
+  border: 1px solid var(--brand-warm-line);
+  border-radius: var(--r-sm);
+  font-weight: 600;
+}
+
+:root .soft:hover {
+  background: var(--brand-warm-soft);
+  border-color: var(--brand-warm);
+  color: var(--brand-warm-ink);
+}
+
+:root .pills button:not(.active):not([aria-pressed='true']):hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+:root .goals button.active,
+:root .pills button.active,
+:root .pills button[aria-pressed='true'] {
+  background: var(--brand-warm-soft);
+  color: var(--brand-warm-ink);
+  border-color: var(--brand-warm);
+  font-weight: 640;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--brand-warm);
+}
+
+.intro .goals button.active {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-ink);
+  border-color: var(--pill-active-bg);
+  box-shadow: var(--e1);
+}
+
+/* 3. Flagship Showroom Hero & Commercial Cards */
+.hero {
+  background: var(--hero-glow);
+  border-bottom: 1px solid var(--line);
+}
+
+.hero .photo:before {
+  background: none;
+}
+
+.hero .photo .casepic {
+  mask-image: linear-gradient(90deg, transparent 0%, black 34%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 34%);
+}
+
+.hero .photo .estimate {
+  gap: 14px;
+}
+
+.hero .photo .estimate .estimateInfo small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 245px;
+}
+
+.moneyValue[data-difference]:after {
+  pointer-events: none;
+  bottom: 108%;
+}
+
+.hero .intro h1 {
+  font-family: var(--font-display);
+  letter-spacing: -0.045em;
+}
+
+.hero .intro .wish {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--e2);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.hero .intro .wish:focus-within {
+  border-color: var(--brand-warm);
+  box-shadow: var(--e2), var(--glow);
+}
+
+.hero .photo .estimate {
+  background: var(--glass);
+  backdrop-filter: saturate(160%) blur(18px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e3);
+}
+
+.hero .photo .estimate .estimateInfo strong {
+  color: var(--brand-warm);
+}
+
+.taskRail {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e1);
+  overflow: hidden;
+}
+
+.taskRail button {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.taskRail button:hover {
+  background: var(--brand-warm-soft);
+}
+
+.taskRail svg:first-child {
+  color: var(--brand-warm);
+  background: var(--tile-bg);
+  padding: 6px;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+}
+
+.surface,
+.builder .bill,
+.builder .toolpanel,
+.builder .autoSide,
+.builder .preview {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e1);
+}
+
+.surface:has(.rankrow),
+.bookCard,
+.watch button,
+.ideas button {
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    translate var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .bookCard:hover,
+  .watch button:hover,
+  .ideas button:hover {
+    border-color: var(--card-border-hover);
+    box-shadow: var(--e2);
+  }
+}
+
+/* 4. Workbench Commercial Refinements: Budget Mix Bar, Thumbnails, Surplus */
+.workMode {
+  background: var(--nav-well);
+  padding: 3px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--line);
+}
+
+.workMode button {
+  border-radius: var(--r-full);
+}
+
+.workMode button[aria-pressed='true'] {
+  background: var(--nav-pill-bg);
+  color: var(--ink);
+  box-shadow: var(--nav-pill-shadow);
+  font-weight: 650;
+}
+
+.surplus {
+  background: var(--brand-warm-soft);
+  border: 1px solid var(--brand-warm-line);
+  border-radius: var(--r-md);
+}
+
+.surplus > strong,
+.surplus > b {
+  color: var(--brand-warm-ink);
+}
+
+.surplus button {
+  background: var(--surface);
+  border: 1px solid var(--brand-warm-line);
+  color: var(--brand-warm-ink);
+  border-radius: var(--r-full);
+  padding: 6px 12px;
+  font-weight: 560;
+}
+
+.surplus button:hover {
+  background: var(--brand-warm);
+  border-color: var(--brand-warm);
+  color: var(--white);
+}
+
+.mixWrap {
+  margin: 4px 0 12px;
+}
+
+.mixBar {
+  display: flex;
+  height: 7px;
+  gap: 2px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.mixBar i {
+  display: block;
+  height: 100%;
+  transition: width var(--dur) var(--ease);
+}
+
+.mixBar .segGpu {
+  background: var(--bar-gpu);
+}
+
+.mixBar .segCpu {
+  background: var(--bar-cpu);
+}
+
+.mixBar .segOther {
+  background: var(--bar-other);
+}
+
+.mixLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+
+@media (max-width: 880px) {
+  .mixLegend {
+    gap: 3px 10px;
+    align-items: center;
+  }
+  .mixWrap {
+    margin-bottom: 5px;
+  }
+}
+.mixLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mixLegend b {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+}
+
+.mixLegend .dotGpu {
+  background: var(--bar-gpu);
+}
+
+.mixLegend .dotCpu {
+  background: var(--bar-cpu);
+}
+
+.mixLegend .dotOther {
+  background: var(--bar-other);
+}
+
+/* Uniform matte hardware thumbnail tile (fixes white-box starkness in dark mode across ALL pages) */
+.builder .bill .billrow .productThumb {
+  background: var(--thumb-bg);
+  border: 1px solid var(--thumb-border);
+  border-radius: var(--r-sm);
+  padding: 4px;
+  overflow: hidden;
+}
+
+.part.diskIcon {
+  border-radius: var(--r-sm);
+}
+
+.dark .part {
+  background-color: var(--thumb-bg);
+  border: 1px solid var(--thumb-border);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--shade);
+  filter: brightness(0.84) sepia(0.08) contrast(1.06);
+}
+
+.dark svg.part.diskIcon {
+  padding: 6px;
+  background: var(--thumb-bg) !important;
+  filter: none;
+}
+
+.dark .builder .bill .billrow .productThumb .part {
+  border: 0;
+  box-shadow: none;
+}
+
+.dark .builder .bill .billrow .productThumb img,
+.dark .product img,
+.dark .flatRig .part {
+  border-radius: var(--r-xs);
+}
+
+/* Unified secondary page accents (category strip, guides, bars, notebooks, brands, catalog) */
+.category {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--e1);
+}
+
+.category button:not(.active):hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.category button.active {
+  background: var(--brand-warm-soft);
+  color: var(--brand-warm-ink);
+  border-color: var(--brand-warm);
+  font-weight: 700;
+}
+
+.guide {
+  background: var(--guide-bg);
+  border: 1px solid var(--guide-border);
+  color: var(--guide-ink);
+  border-radius: var(--r-md);
+}
+
+.brandChoice[aria-pressed='true'],
+.brandChoice:hover {
+  background: var(--brand-warm-soft);
+  color: var(--brand-warm-ink);
+  border-radius: var(--r-sm);
+}
+
+.bar i {
+  background: var(--brand-warm);
+}
+
+.bookPick {
+  background: var(--book-hero-bg);
+  border-color: var(--brand-warm-line);
+  box-shadow: var(--e2);
+}
+
+.bookBands [aria-pressed='true'] {
+  background: var(--brand-warm-soft);
+  border-color: var(--brand-warm);
+  color: var(--brand-warm-ink);
+}
+
+.tagprice small {
+  white-space: nowrap;
+}
+
+.watch b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.devSection {
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+}
+
+.devSection summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+/* Floating compare bar: bottom-right on desktop + scroll clearance so rows are never covered */
+main.has-compare {
+  padding-bottom: 96px;
+}
+
+.floatcompare {
+  right: 24px;
+  left: auto;
+  bottom: 24px;
+  transform: none;
+  background: var(--cta-grad);
+  color: var(--cta-ink);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--e3);
+  padding: 11px 18px;
+}
+
+.floatcompare button:hover {
+  color: var(--brand-warm);
+}
+
+.builder .bill .billrow {
+  border-radius: var(--r-sm);
+  padding-inline: 8px;
+  margin-inline: -8px;
+}
+
+:root .builder .billrow:hover,
+.billrow.linked,
+.selectedTrial {
+  background: var(--brand-warm-soft);
+}
+
+.trialNote {
+  background: var(--brand-warm-soft);
+  border: 1px solid var(--brand-warm-line);
+  color: var(--brand-warm-ink);
+  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  font-size: var(--t-sm);
+}
+
+.trialNote em {
+  font-style: normal;
+  font-family: var(--font-num);
+  margin-left: 4px;
+}
+
+.warnLine {
+  background: var(--warn-soft);
+  border: 1px solid var(--brand-warm-line);
+  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  color: var(--warn);
+  font-size: var(--t-sm);
+  margin: 10px 0;
+  line-height: 1.65;
+}
+
+.warnLine b {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.savedHint {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line-strong);
+}
+
+.savedParts {
+  margin-top: 6px;
+  font-size: var(--t-sm);
+}
+
+.savedParts summary {
+  color: var(--signal);
+  cursor: pointer;
+}
+
+.savedPartsList {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+}
+
+.savedPartsList > div {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  font-size: var(--t-xs);
+}
+
+.modelMeta {
+  margin: 8px 0 12px;
+  font-size: var(--t-sm);
+}
+
+.modelMeta summary {
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+/* 5. Top-Centered Floating Toast (never blocks bottom CTAs, forms, or modal center) */
+.toast,
+.statusbad {
+  top: 14px;
+  bottom: auto;
+  width: max-content;
+  max-width: min(92vw, 480px);
+  text-align: center;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  border: 1px solid var(--toast-border);
+  border-radius: var(--r-full);
+  padding: 10px 20px;
+  box-shadow: var(--e3);
+  backdrop-filter: blur(12px);
+  font-size: var(--t-sm);
+  font-weight: 560;
+}
+
+.statusbad {
+  top: 62px;
+  background: var(--danger);
+  color: var(--white);
+}
+
+.toastUndo {
+  color: var(--brand-warm);
+  font-weight: 680;
+}
+
+/* 6. Crisp Centered Modals & Opaque Slide-Over Side Drawer */
+dialog:not(.sidePanel)[open] {
+  width: min(560px, 92vw);
+  max-width: 92vw;
+  margin: auto;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e3);
+}
+
+dialog.wide:not(.sidePanel)[open] {
+  width: min(860px, 94vw);
+  max-width: 94vw;
+}
+
+dialog::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(4px);
+}
+
+dialog.sidePanel[open] {
+  background: var(--surface);
+  color: var(--ink);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: var(--e3);
+}
+
+/* 7. Full-Bleed Commercial Footer */
+footer.siteFooter {
+  width: 100%;
+  display: block;
+  background: var(--footer-bg);
+  border-top: 1px solid var(--line);
+  padding: 26px 0 44px;
+  margin-top: 36px;
+}
+
+footer.siteFooter .footerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+/* 8. Mobile 390x844 Layout & Dark-Mode Polish */
+@media (max-width: 880px) {
+  header #siteNav {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  header #siteNav.expanded {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line-strong);
+    box-shadow: var(--e3);
+    padding: 12px 18px 16px;
+    z-index: 45;
+  }
+
+  header #siteNav a {
+    border-radius: var(--r-sm);
+  }
+
+  .mobileTabs {
+    background: var(--nav-well);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: 4px;
+  }
+
+  .mobileTabs button {
+    color: var(--ink-2);
+  }
+
+  .mobileTabs [aria-pressed='true'] {
+    background: var(--pill-active-bg);
+    color: var(--pill-active-ink);
+    font-weight: 680;
+    box-shadow: var(--e1);
+  }
+
+  /* Ensure 3D stage controls are never covered by sticky .jumpList on mobile/narrow */
+  .page-build .work .preview {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom));
+  }
+
+  /* Mobile slide-over drawer search & filter row wraps cleanly */
+  dialog.sidePanel[open] {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  dialog.sidePanel .searchbox {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
+
+  dialog.sidePanel .searchbox input {
+    width: 100%;
+  }
+
+  /* Fix top-bar saved badge clipping/overlap on narrow 390px screens */
+  header .top .tools {
+    gap: 4px;
+  }
+
+  header .top .tools .savedbtn {
+    padding: 0 6px;
+    gap: 4px;
+    min-width: auto;
+  }
+
+  header .top .tools .savedbtn em {
+    position: static;
+    margin-left: 0;
+    font-size: var(--t-xs);
+    padding: 0 5px;
+  }
+
+  .toast,
+  .statusbad {
+    top: 70px;
+    max-width: 92vw;
+    padding: 9px 16px;
+  }
+
+  .floatcompare {
+    left: 50%;
+    right: auto;
+    bottom: 16px;
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 720px) {
+  .page .tabs,
+  .priceDesk .tabs,
+  .page .simSections {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    gap: 8px;
+  }
+
+  .page .tabs button,
+  .priceDesk .tabs button,
+  .page .simSections button {
+    flex: none;
+    white-space: nowrap;
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  header .top .tools {
+    gap: 2px;
+  }
+
+  header .top .tools button {
+    min-width: 34px;
+    padding-inline: 5px;
+  }
+}
+
+/* Keep parts visible above the action bar on short laptop displays. */
+@media (min-width: 881px) and (max-height: 960px) {
+  .page-build .builder .work .bill {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .page-build .bill .billFoot {
+    padding-block: 8px;
+  }
+  .page-build .builder .work .bill .billrow {
+    padding-block: 7px;
+  }
+  .page-build .bill .explainPlan {
+    margin-block: 4px;
+    padding-block: 5px;
+  }
+}

@@ -817,10 +817,25 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
           .filter((x) => x.gb >= 4000 && !x.bulk && !x.jump && !x.used)
           .sort((a, b) => a.price - b.price || b.gb - a.gb)
       : []
+  const qualityCases =
+    !locks.case && !own.case && !reuse.case
+      ? groups.case
+          .filter((x) => x.price >= 180 && x.price <= 650 && !x.bulk && !x.used && !x.jump)
+          .sort((a, b) => a.price - b.price)
+      : []
+  const qualityCoolers =
+    !locks.cooler && !own.cooler && !reuse.cooler
+      ? groups.cooler
+          .filter((x) => x.price >= 140 && x.price <= 500 && !x.bulk && !x.used && !x.jump)
+          .sort((a, b) => (b.cooling || 0) - (a.cooling || 0) || a.price - b.price)
+      : []
   return {
     list,
     usage: o.use,
     storageOptions,
+    qualityCases,
+    qualityCoolers,
+    preferences: o,
     combos,
     reason: !combos ? '没有同时满足接口、供电、空间及锁定条件的组合。试试解锁配件或放宽品牌限制。' : '',
   }
@@ -831,17 +846,56 @@ export function choose(f, budget, mode = 0) {
   if (!viable.length) return null
   const best = viable.at(-1),
     loss = [1.5, 9, 0, 1][mode] ?? 1.5
-  const selected = viable.find((x) => x.u >= best.u - loss)
+  let selected = viable.find((x) => x.u >= best.u - loss)
   if (f.usage === 1 && mode === 0) return viable.find((x) => x.u >= best.u - 0.55)
-  if (mode !== 0 || !f.storageOptions?.length || selected.parts.ssd?.gb !== 2000) return selected
-  const before = selected.parts.ssd
-  const drive = f.storageOptions.find((x) => x.gb >= 2 * before.gb)
-  if (!drive) return selected
-  const extra = addPrice(drive.price, -before.price)
-  const cost = addPrice(selected.cost, extra)
-  // Do not move down a CPU or GPU tier, or charge over 15% extra for capacity.
-  if (cost > budget || extra <= 0 || extra > selected.cost * 0.15) return selected
-  return { ...selected, cost, parts: { ...selected.parts, ssd: drive }, storageUpgrade: { before, extra } }
+  if (mode === 0 && f.storageOptions?.length && selected.parts.ssd?.gb === 2000) {
+    const before = selected.parts.ssd
+    const drive = f.storageOptions.find((x) => x.gb >= 2 * before.gb)
+    if (drive) {
+      const extra = addPrice(drive.price, -before.price)
+      const cost = addPrice(selected.cost, extra)
+      // Do not move down a CPU or GPU tier, or charge over 15% extra for capacity.
+      if (cost <= budget && extra > 0 && extra <= selected.cost * 0.15)
+        selected = {
+          ...selected,
+          cost,
+          parts: { ...selected.parts, ssd: drive },
+          storageUpgrade: { before, extra },
+        }
+    }
+  }
+  if (mode === 0 && budget >= 25000 && selected.cost >= 21000)
+    return shellUpgrade(f, selected, budget) ?? selected
+  return selected
+}
+
+// Both automatic upgrades and the optional button use the same filtered candidates.
+// Preserve previously owned items and never charge them again.
+export function shellUpgrade(f, selected, budget) {
+  if (!selected || !Number.isFinite(+budget)) return null
+  const parts = { ...selected.parts }
+  const changed = {}
+  let total = selected.cost
+  for (const key of ['case', 'cooler']) {
+    const current = parts[key]
+    if (!current || current.price >= (key === 'case' ? 150 : 120)) continue
+    const candidates = key === 'case' ? f.qualityCases : f.qualityCoolers
+    const next = candidates?.find((item) => {
+      if (item.price <= current.price || addPrice(total, item.price - current.price) > budget) return false
+      if (
+        key === 'cooler' &&
+        (!parts.cpu || item.cooling <= current.cooling || parts.cpu.watts > item.cooling * 55 + 95)
+      )
+        return false
+      if (key === 'case' && item.limit < current.limit && item.height < current.height) return false
+      return !conflicts({ ...parts, [key]: item }, f.preferences).errors.length
+    })
+    if (!next) continue
+    total = addPrice(total, next.price - current.price)
+    parts[key] = next
+    changed[key] = next.id
+  }
+  return Object.keys(changed).length ? { ...selected, parts, cost: total, shellChanges: changed } : null
 }
 
 // Only matched rows with sufficient metadata contribute to the known part of a score.
@@ -887,22 +941,24 @@ export function assess(c, o, quoted = 0, own = {}, best = null, partial = false)
     '与预算、有效报价合计及可行备选比较，不含服务费'
   )
   // This is a relative headroom indicator, never a claim about measured bottlenecks.
-  const raster = c.gpu?.fps?.[o.res] || 0
+  const raster = c.gpu?.fps?.[o.res] || (o.use === 1 || o.use === 2 ? c.gpu?.fps?.[0] || 0 : 0)
   const gpuDemand = (raster / [166.9, 128.3, 77.4][o.res]) * [75, 62, 46][o.res]
   const inference = o.use === 3
-  const balance = inference
-    ? cap(b.multi / 54)
-    : !c.gpu
-      ? 1
-      : raster
-        ? cap(b.game / Math.max(1, gpuDemand))
-        : 0
+  const nonGamingFallback = (o.use === 1 || o.use === 2) && !!c.gpu && !raster
+  const balance =
+    inference || nonGamingFallback
+      ? cap(b.multi / 54)
+      : !c.gpu
+        ? 1
+        : raster
+          ? cap(b.game / Math.max(1, gpuDemand))
+          : 0
   item(
     '搭配均衡',
     15,
     full('cpu', 'gpu', 'mb', 'ssd') &&
-      (inference
-        ? b.multi > 0 && !!c.gpu?.vram && !!boardMax(c.mb) && !!c.cpu?.watts && !!c.ssd?.gb
+      (inference || nonGamingFallback
+        ? b.multi > 0 && !!boardMax(c.mb) && !!c.cpu?.watts && !!c.ssd?.gb && (!inference || !!c.gpu?.vram)
         : !c.gpu || !!raster),
     b.disk * 0.3 + 0.35 * cap(boardMax(c.mb) / c.cpu?.watts) + 0.35 * balance,
     inference
@@ -1002,9 +1058,15 @@ export function suggest(line, list) {
     ].find((z) => z[1].test(line))?.[0]
   const multiCPU =
     (text.match(/(?:[ir]\s*[3579]|ryzen\s*[3579]|ultra\s*[579])\s*[- ]?\d{3,5}/gi) || []).length > 1
+  const wantServerRam = /ecc|recc|服务器|笔记本|so-?dimm|2rx4/i.test(line)
+  const isServerOrLaptopRam = (r) =>
+    r.cat === 'ram' &&
+    !wantServerRam &&
+    /ecc|recc|2rx4|pc[345]-\d{4}[pr]|服务器|笔记本|so-?dimm/i.test(r.name)
   const matched = []
   for (const r of list) {
     if (forced && r.cat !== forced) continue
+    if (isServerOrLaptopRam(r)) continue
     const n = clean(r.name).replace(/(\d+)gb/g, '$1g'),
       code = clean(r.code).replace(/gb$/, 'g')
     let score = 0,
@@ -1033,8 +1095,53 @@ export function suggest(line, list) {
       const terms = s.match(/[a-z]{2,}|[\u4e00-\u9fff]{2,4}|\d{1,4}[gtw]/g) || []
       for (const q of terms) if (n.includes(q)) score += 8
       for (let i = 0; i < s.length - 2; i++) if (n.includes(s.slice(i, i + 3))) score += 2
+      // Penalize Ti/XT/Super mismatch when user explicitly named a non-Ti/non-XT GPU
+      if (r.cat === 'gpu') {
+        const wantTi = /ti\b|ti\d/.test(s),
+          isTi = /ti\b|ti\d/i.test(n)
+        if (!wantTi && isTi) score -= 24
+        if (wantTi && !isTi) score -= 24
+      }
+      if (r.verified) score += 6
     }
     if (score > 15) matched.push({ r, score, exact: exact && !printed, conflict: !!printed })
+  }
+  // Fallback generic spec suggestions (e.g. "RTX5060Ti 16G", "32G DDR5", "1T固态", "650W电源", "内存 32GB")
+  if (!matched.length && forced) {
+    const capGb = +(s.match(/(\d{1,3})g/)?.[1] || 0)
+    const capTb = +(s.match(/(\d)t/)?.[1] || 0)
+    const ddr = +(s.match(/ddr([45])|d([45])/)?.[1] || s.match(/ddr([45])|d([45])/)?.[2] || 0)
+    const watts = +(s.match(/(\d{3,4})w/)?.[1] || 0)
+    const gpuNum = s.match(/(?:rtx|rx|gtx)?(\d{4})(ti|xt|gre)?/)?.[0] || ''
+    const fallback = list
+      .filter((r) => {
+        if (r.cat !== forced || !r.price || r.used || r.bulk || isServerOrLaptopRam(r)) return false
+        if (forced === 'gpu' && gpuNum) {
+          const wantTi = /ti/.test(s),
+            wantXt = /xt/.test(s)
+          const rn = clean(r.name + ' ' + (r.chip || ''))
+          return (
+            rn.includes(gpuNum.replace(/^(?:rtx|rx|gtx)/, '')) &&
+            (!capGb || r.vram === capGb || rn.includes(capGb + 'g')) &&
+            wantTi === /ti/.test(rn) &&
+            wantXt === /xt/.test(rn)
+          )
+        }
+        if (forced === 'ram')
+          return (
+            (!capGb || r.capacity === capGb || clean(r.name).includes(capGb + 'g')) && (!ddr || r.ddr === ddr)
+          )
+        if (forced === 'ssd') {
+          const needGb = capTb ? capTb * 1000 : capGb
+          return !needGb || r.gb === needGb || clean(r.name).includes(capTb ? capTb + 't' : capGb + 'g')
+        }
+        if (forced === 'psu') return !watts || r.power === watts || clean(r.name).includes(watts + 'w')
+        return false
+      })
+      .sort((a, b) => +b.verified - +a.verified || a.price - b.price)
+      .slice(0, 6)
+      .map((r) => ({ r, score: 25, exact: false, conflict: false }))
+    if (fallback.length) return fallback
   }
   return matched.sort((a, b) => b.score - a.score || +b.r.verified - +a.r.verified).slice(0, 6)
 }

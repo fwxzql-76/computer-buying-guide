@@ -7,6 +7,7 @@ import './observatory.css'
 import './desk.css'
 import './layout.css'
 import './adaptive.css'
+import './commerce.css'
 import Part from './Part.vue'
 import Chart from './Chart.vue'
 import {

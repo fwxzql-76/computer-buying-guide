@@ -1,29 +1,24 @@
 <script setup>
-import { useNarrow } from './screen';
+import NotebookOffers from './NotebookOffers.vue';
 import { computed, ref, watch } from 'vue';
 import { desk, go, note, download, queue, flush } from './state';
 import { money } from './engine';
 import { validUnit } from './input';
 import { MAX_BUDGET } from './budget';
-import {
-  notebooks,
-  jobs,
-  rankNotebooks,
-  notebookDefaults,
-  findBook,
-  quoteBook,
-  brands,
-  sourceType,
-} from './notebooks';
+import { notebooks, jobs, rankNotebooks, notebookDefaults, findBook, quoteBook, brands } from './notebooks';
 import { useNotebookPrices } from './useNotebookPrices';
 import BudgetSlider from './BudgetSlider.vue';
 import { Heart, Check, ArrowUpRight, SlidersHorizontal, Scale, RotateCcw, Download } from 'lucide-vue-next';
 const store = desk.books,
   f = store.filters;
 store.visited = true;
-const narrow = useNarrow();
+
 const filtersVisible = ref(
   !!(f.search || f.os || f.gpu || f.size || f.weight || f.ram || f.disk || f.platform || f.minPrice)
+);
+const showEmptyBrands = ref(false);
+const visibleBrands = computed(() =>
+  showEmptyBrands.value ? brands : brands.filter((b) => counts.value[b]?.[0] > 0 || f.brand === b)
 );
 const tab = ref('match'),
   freshOnly = ref(false),
@@ -117,7 +112,7 @@ const targets = computed(() => {
   const checks = arr.filter((x) => !x.personal && x.provider);
   if (!checks.length && !saved.value && !pending.value && budgetOk.value)
     checks.push(...[result.value.above, ...result.value.pending].filter(Boolean).slice(0, 4));
-  return checks.slice(0, Math.min(24, limit.value)).map((x) => x.id);
+  return checks.slice(0, Math.min(24, limit.value + (tab.value === 'match' ? 1 : 0))).map((x) => x.id);
 });
 watch(
   [f, tab, freshOnly],
@@ -139,6 +134,13 @@ const rows = computed(() =>
         : []
 );
 const first = computed(() => rows.value[0]);
+const listRows = computed(() =>
+  !saved.value && !pending.value && first.value ? rows.value.slice(1) : rows.value
+);
+const bandLabel = (a, b) => {
+  const fmt = (v) => (v >= 10000 ? v / 10000 + '万' : v / 1000 + '千');
+  return a ? fmt(a) + '–' + fmt(b) : '4千内';
+};
 const closest = computed(() => rows.value.reduce((a, x) => (!a || x.paid > a.paid ? x : a), null));
 const compare = computed(() => store.compared.map(findBook).filter(Boolean).map(withPrice));
 const edit = ref(''),
@@ -177,9 +179,8 @@ function savePrice(x) {
   note('已按本机报价重新筛选。');
 }
 function clear() {
-  const budget = budgetOk.value ? f.budget : 8000;
   freshOnly.value = false;
-  Object.assign(f, notebookDefaults, { budget, job: f.job });
+  Object.assign(f, notebookDefaults);
   tab.value = 'match';
   edit.value = '';
 }
@@ -262,7 +263,7 @@ watch(
           }}%）<span v-if="enabled"> · 近 15 分钟核实 {{ freshMerchants }} 个</span>
         </p>
       </div>
-      <button class="outline push" @click="go('home')">返回台式机装机</button>
+      <button class="outline push" @click="go('build')">返回台式机工作台</button>
     </div>
     <div class="notebookLayout">
       <aside class="surface bookFilter">
@@ -288,18 +289,23 @@ watch(
             :aria-pressed="f.minPrice === a && f.budget === b"
             @click="band(a, b)"
           >
-            {{ a ? a / 1000 + '–' + b / 1000 + ' 千' : '4 千内' }}
+            {{ bandLabel(a, b) }}
           </button>
         </div>
         <button class="text lower" v-if="f.minPrice" @click="f.minPrice = 0">
           清除下限 {{ money(f.minPrice) }} ×
         </button>
-        <label class="bookBrand"
-          >品牌与系列 <small>商家有价 / 全部</small>
+        <label class="bookBrand">
+          <span class="bookBrandHead"><span>品牌与系列</span><small>商家有价 / 全部</small></span>
           <select aria-label="笔记本品牌" v-model="f.brand">
-            <option value="">全部品牌</option>
-            <option v-for="b in brands" :value="b">{{ b }}　{{ counts[b][0] }} / {{ counts[b][1] }}</option>
-          </select></label
+            <option value="">全部有价品牌（{{ visibleBrands.length }}）</option>
+            <option v-for="b in visibleBrands" :value="b">
+              {{ b }}　{{ counts[b][0] }} / {{ counts[b][1] }}
+            </option>
+          </select>
+        </label>
+        <label class="bookCheck"
+          ><input type="checkbox" v-model="showEmptyBrands" />显示暂无商家报价的品牌（含待核价）</label
         >
         <input
           type="search"
@@ -318,15 +324,10 @@ watch(
             {{ job }}
           </button>
         </div>
-        <button
-          class="outline"
-          v-if="narrow"
-          @click="filtersVisible = !filtersVisible"
-          :aria-expanded="filtersVisible"
-        >
-          <SlidersHorizontal />{{ filtersVisible ? '收起筛选' : '系统、尺寸与更多筛选' }}
+        <button class="outline" @click="filtersVisible = !filtersVisible" :aria-expanded="filtersVisible">
+          <SlidersHorizontal />{{ filtersVisible ? '收起高级筛选' : '系统、尺寸、重量与显卡筛选' }}
         </button>
-        <div v-show="!narrow || filtersVisible" class="bookMore">
+        <div v-show="filtersVisible" class="bookMore">
           <div class="bookFields">
             <label
               >操作系统<select v-model="f.os">
@@ -496,6 +497,43 @@ watch(
                 ? '本机个人报价'
                 : first.basis + ' · ' + first.source + ' · ' + stamp(first.checked)
             }}</small>
+            <div class="row links gapTop">
+              <button
+                class="soft"
+                :aria-pressed="store.compared.includes(first.id)"
+                @click="toggle(store.compared, first)"
+              >
+                <Scale />{{ store.compared.includes(first.id) ? '已加入对比' : '加入对比' }}
+              </button>
+              <button
+                class="outline"
+                :aria-pressed="store.favorites.includes(first.id)"
+                @click="toggle(store.favorites, first)"
+              >
+                <Heart :fill="store.favorites.includes(first.id) ? 'currentColor' : 'none'" />{{
+                  store.favorites.includes(first.id) ? '已收藏' : '收藏'
+                }}
+              </button>
+              <button class="text" @click="startPrice(first)">记到手价</button>
+            </div>
+            <NotebookOffers
+              :x="first"
+              :key="first.id"
+              :busy="active.includes(first.id)"
+              :enabled="enabled"
+              @check="refresh([$event])"
+            />
+            <form v-if="edit === first.id" @submit.prevent="savePrice(first)" class="bookEdit row gapTop">
+              <input
+                v-model="amount"
+                type="number"
+                step="0.01"
+                placeholder="留空取消个人价"
+                aria-label="笔记本到手价"
+              /><button class="soft">应用个人价</button
+              ><button type="button" class="text" @click="edit = ''">取消</button
+              ><span role="alert">{{ warning }}</span>
+            </form>
             <button
               v-if="closest && closest.paid > first.paid && f.budget - first.paid > f.budget * 0.12"
               class="text bookPair"
@@ -564,7 +602,7 @@ watch(
           </button>
           <button class="outline" @click="clear">重置筛选</button>
         </div>
-        <article v-for="x in rows.slice(0, limit)" :key="x.id" class="surface bookRow">
+        <article v-for="x in listRows.slice(0, limit)" :key="x.id" class="surface bookRow">
           <div>
             <small
               >{{ x.brand || x.source }}　{{ x.os }}　{{ x.size }}″ {{ x.display }}
@@ -577,44 +615,12 @@ watch(
               {{ !x.personal && x.selected?.variant ? ' · ' + x.selected.variant : '' }}
               {{ !x.personal && x.checked ? ' · ' + stamp(x.checked) : '' }}
             </p>
-            <div class="row links">
-              <button
-                class="text"
-                v-if="enabled && x.provider"
-                :disabled="active.includes(x.id)"
-                @click="refresh([x.id])"
-              >
-                {{ active.includes(x.id) ? '核价中…' : '查现价' }}
-              </button>
-              <a :href="x.url" target="_blank" rel="noreferrer"
-                >{{ x.provider && x.provider !== 'zol' ? '官网商品' : '报价原页' }} <ArrowUpRight
-              /></a>
-              <a v-if="x.specs && x.specs !== x.url" :href="x.specs" target="_blank" rel="noreferrer">规格</a>
-            </div>
-            <details class="offerList">
-              <summary>配置编号 {{ x.sku || x.id }} · {{ x.offers.length }} 条报价</summary>
-              <p>{{ x.title }} · {{ stamp(x.checked) }}</p>
-              <p v-if="x.variants">
-                同配置不同配色只计一次，按下方货号和规格在商城选择。若默认选项不同，请切换后复核。
-              </p>
-              <p v-for="item in x.conditional" :key="item.variant">
-                限时或优惠参考 {{ money(item.price) }} · {{ item.shop }} {{ item.variant }}，不计入推荐。{{
-                  item.label
-                }}
-              </p>
-              <p v-if="x.failed">来源或配置未能核实，请打开原页检查。存档不代表现价。</p>
-              <p v-if="x.held">{{ x.held }} 条价格偏差过大，已暂缓采用。</p>
-              <div v-for="item in x.offers" :key="item.variant || item.link" class="quoteLine">
-                <a :href="item.link" target="_blank" rel="noreferrer">{{ item.shop }} <ArrowUpRight /></a>　{{
-                  money(item.price)
-                }}
-                · {{ sourceType[item.kind] }}
-                <p v-if="item.variant">{{ item.variant }} · {{ item.label }}</p>
-                <small v-if="item.updated">列表更新 {{ stamp(item.updated) }}</small
-                ><small v-if="item.kind === 'platform'">　需在京东核对版本和到手价</small>
-              </div>
-              <p v-if="!x.offers.length && !x.conditional.length">暂未取得可信的同配置报价。</p>
-            </details>
+            <NotebookOffers
+              :x="x"
+              :busy="active.includes(x.id)"
+              :enabled="enabled"
+              @check="refresh([$event])"
+            />
           </div>
           <div class="bookActions">
             <strong>{{ label(x) }}</strong>
@@ -650,21 +656,14 @@ watch(
             ><span role="alert">{{ warning }}</span>
           </form>
         </article>
-        <button class="outline" v-if="limit < rows.length" @click="limit += 12">
-          继续查看 · 还有 {{ rows.length - limit }} 款
+        <button class="outline" v-if="limit < listRows.length" @click="limit += 12">
+          继续查看 · 还有 {{ listRows.length - limit }} 款
         </button>
       </section>
     </div>
   </div>
 </template>
 <style scoped>
-.quoteLine {
-  border-top: 1px solid var(--line);
-  padding: 7px 0;
-}
-.quoteLine p {
-  overflow-wrap: anywhere;
-}
 .bookBands {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -682,8 +681,7 @@ watch(
   background: var(--signal-soft);
   border-color: var(--signal);
 }
-.bookBrand,
-.offerList {
+.bookBrand {
   font-size: var(--t-sm);
   color: var(--ink-2);
 }
@@ -691,13 +689,23 @@ watch(
   display: block;
   min-width: 0;
 }
-.bookBrand small {
-  float: right;
+.bookBrandHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 .bookBrand select {
   display: block;
   width: 100%;
+  height: 42px;
+  max-height: 42px;
+  padding: 0 12px;
   margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 40px;
 }
 .marketBar {
   border-block: 1px solid var(--line);
@@ -713,14 +721,6 @@ watch(
 .links {
   margin-block: 5px;
 }
-.offerList summary {
-  cursor: pointer;
-}
-.offerList div {
-  margin-top: 6px;
-  line-height: 1.6;
-}
-.offerList,
 .bookRow,
 .bookPick {
   overflow-wrap: anywhere;

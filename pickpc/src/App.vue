@@ -6,7 +6,7 @@ import { sections, groupFor } from './navigation';
 import { revertAction } from './state';
 import { feed, pulse, monitorFeed, clockLabel, refresh, busy, sync } from './priceSync';
 import GuideMode from './GuideMode.vue';
-import { watch, computed, onMounted, defineAsyncComponent } from 'vue';
+import { watch, computed, onMounted, defineAsyncComponent, h } from 'vue';
 import { s, desk, boot, go, data, byId, blank, compareAdd, note, see, parts, status } from './state';
 import Extra from './Extra.vue';
 import Upgrade from './Upgrade.vue';
@@ -44,12 +44,29 @@ function finishGuide() {
 // The catalog uses different initial controls per legacy view. Other routes
 // reuse the component instance whenever they share an implementation.
 const viewKey = computed(() => (['parts', 'market', 'brands', 'rank'].includes(s.page) ? s.page : undefined));
+const asyncPage = (loader) =>
+  defineAsyncComponent({
+    loader,
+    delay: 120,
+    errorComponent: {
+      render: () =>
+        h('section', { class: 'max page', role: 'alert' }, [
+          h('h2', '页面暂时无法打开'),
+          h('p', '网站可能已更新。请先确认当前清单已保存，再刷新页面。'),
+          h('button', { class: 'primary', onClick: () => location.reload() }, '刷新当前页面'),
+        ]),
+    },
+    onError(_err, retry, fail, attempts) {
+      if (attempts <= 2) retry();
+      else fail();
+    },
+  });
 const panelPages = {
-  notebooks: defineAsyncComponent(() => import('./Notebooks.vue')),
-  coverage: defineAsyncComponent(() => import('./Coverage.vue')),
-  prices: defineAsyncComponent(() => import('./PriceCheck.vue')),
-  device: defineAsyncComponent(() => import('./Device.vue')),
-  radar: defineAsyncComponent(() => import('./Radar.vue')),
+  notebooks: asyncPage(() => import('./Notebooks.vue')),
+  coverage: asyncPage(() => import('./Coverage.vue')),
+  prices: asyncPage(() => import('./PriceCheck.vue')),
+  device: asyncPage(() => import('./Device.vue')),
+  radar: asyncPage(() => import('./Radar.vue')),
   extra: Extra,
   upgrade: Upgrade,
   lab: Lab,
@@ -143,10 +160,12 @@ onMounted(() => {
           v-if="data"
           class="feedBeacon"
           role="status"
-          :class="pulse[0]"
-          :title="'最近核对 ' + clockLabel(feed.checkedAt)"
-          :aria-label="pulse[1] + '，报价同步状态'"
-          ><i class="feedDot" />{{ pulse[1] }}</span
+          :class="pulse[1] === '超过两天' ? 'stale' : pulse[0]"
+          :title="'基准报价日期 ' + data.date + ' · 最近核对 ' + clockLabel(feed.checkedAt)"
+          :aria-label="(pulse[1] === '超过两天' ? '基准快照 ' + data.date : pulse[1]) + '，报价同步状态'"
+          ><i class="feedDot" />{{
+            pulse[1] === '超过两天' ? '快照 · ' + data.date.slice(5) : pulse[1]
+          }}</span
         >
         <button @click="desk.dark = !desk.dark" aria-label="切换明暗模式">
           <Sun v-if="desk.dark" /><Moon v-else /></button
@@ -174,7 +193,17 @@ onMounted(() => {
     </div>
     <SubNav v-if="data && s.page !== 'home'" />
   </header>
-  <main v-if="data" :class="[{ expert: desk.expert, novice: !desk.expert }, 'page-' + s.page]">
+  <main
+    v-if="data"
+    :class="[
+      {
+        expert: desk.expert,
+        novice: !desk.expert,
+        'has-compare': s.compare.length && ['parts', 'rank', 'market', 'brands'].includes(s.page),
+      },
+      'page-' + s.page,
+    ]"
+  >
     <div
       v-if="feed.state === 'error' && !['home', 'setup', 'radar', 'prices'].includes(s.page)"
       class="max briefError"
@@ -209,7 +238,7 @@ onMounted(() => {
       >
       <button class="text push" @click="s.guide = false">结束引导</button>
     </div>
-    <Transition :name="'nav-' + s.navDir"
+    <Transition :name="'nav-' + s.navDir" mode="out-in"
       ><KeepAlive :include="['Checkup', 'Learn', 'Catalog']" :max="6"
         ><component :is="panelPages[s.page]" :key="viewKey" /></KeepAlive
     ></Transition>
@@ -219,14 +248,16 @@ onMounted(() => {
     <h2>{{ s.error || '正在打开本机硬件库…' }}</h2>
     <button v-if="!s.error.includes('停止')" class="primary" @click="boot">重新连接</button>
   </div>
-  <footer class="max" v-if="data">
-    <div>
-      <b>装机雷达</b>　<a href="https://diannaobaojia.com/llms.txt" rel="noreferrer" target="_blank"
-        >电脑报价网 <ArrowUpRight /></a
-      >　{{ data.date }} 渠道参考价 · 未税 · 非最终售价
-      <p>效果图仅作示意。下单前请确认完整型号、到手价和保修。仅供课程与个人评估。</p>
+  <footer class="siteFooter" v-if="data">
+    <div class="max footerInner">
+      <div>
+        <b>装机雷达</b>　<a href="https://diannaobaojia.com/" rel="noreferrer" target="_blank"
+          >电脑报价网 <ArrowUpRight /></a
+        >　{{ data.date }} 渠道参考价 · 未税 · 非最终售价
+        <p>效果图仅作示意。下单前请确认完整型号、到手价和保修。仅供课程与个人评估。</p>
+      </div>
+      <button class="text" @click="s.panel = 'source'">数据与许可说明</button>
     </div>
-    <button class="text" @click="s.panel = 'source'">数据与许可说明</button>
   </footer>
   <div v-if="s.compare.length && ['parts', 'rank', 'market', 'brands'].includes(s.page)" class="floatcompare">
     <button @click="s.panel = 'compare'"><Scale />对比 {{ s.compare.length }} / 4</button

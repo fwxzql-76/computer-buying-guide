@@ -59,7 +59,7 @@ function allot() {
         <h1>整套预算</h1>
         <p>先给键鼠、音频和额外花费留位置，再用剩下的钱配主机。</p>
       </div>
-      <button class="outline push" @click="go('parts')">返回硬件库</button>
+      <button class="outline push" @click="go('build')">返回工作台</button>
     </div>
     <div class="simgrid alignStart">
       <div class="surface">

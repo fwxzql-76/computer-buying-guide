@@ -3,17 +3,46 @@ import { chargeLine, lineMoney } from './reconcile.js'
 // Only explicit quote totals get a value. A model, date or order ID is never a price.
 const amount = '(?:[¥￥]\\s*)?((?:\\d{1,3}(?:,\\d{3})+|\\d{3,6})(?:\\.\\d{1,2})?)'
 const totalPattern = new RegExp(
-  '(?:商家总价|报价总额|整机(?:总价|报价|合计)|应付(?:金额)?|总价(?:格)?|合计(?:金额)?|总计|到手价|^报价)\\s*(?:为|是|[:：=])?\\s*' +
+  '(?:商家总价|报价总额|整机(?:总价|报价|合计)|应付(?:金额)?|总价(?:格)?|合计(?:金额)?|总计|到手价|(?:^|\\s)报价)\\s*(?:为|是|[:：=])?\\s*' +
     amount +
     '\\s*(?:元|人民币|RMB)?(?=$|[\\s,;()])',
   'i'
 )
+function splitInlineQuote(text) {
+  if (/[\r\n;]/.test(text)) return text
+  // Do not split '显卡 RTX 5060' into a detached category and an anonymous model.
+  // Use named fields first, and only infer model boundaries for unlabelled lists.
+  const labelled = text.split(
+    /(?:[,、|]\s*|\s+)(?=(?:CPU\b|GPU\b|显卡|处理器|主板|内存|固态(?:硬盘)?|电源|硬盘|机箱|显示器|散热|风冷|水冷|商家总价|整机总价|整机报价|总价|总计|合计|报价(?=\s*[¥￥]?\d)))/i
+  )
+  const field = /^(?:CPU\b|GPU\b|显卡|处理器|主板|内存|固态|电源|硬盘|机箱|显示器|散热|风冷|水冷)/i
+  if (labelled.filter((v) => field.test(v)).length >= 2) return labelled.join('\n')
+  if (/[,、|]/.test(text.replace(/(\d),(?=\d{3}(?!\d))/g, '$1'))) return text
+  const parts = text
+    .replace(
+      /\s+(?=(?:CPU|GPU|显卡|处理器|主板|内存|固态|电源|硬盘|机箱|显示器|SSD|散热|风冷|水冷|商家总价|整机总价|整机报价|总价|总计|合计|报价(?=\s*[¥￥]?\d)|i[3579][-\s]?\d{4,5}|r[3579][-\s]?\d{4}|ultra\s*[579]|(?:华硕|微星|技嘉|七彩虹|华擎|铭瑄|影驰|索泰|蓝宝石|映泰)?\s*[abxzh]\d{3}m?|rtx\s*\d{4}|rx\s*\d{4}|gtx\s*\d{4}|(?:8|16|24|32|48|64)\s*g(?:b)?\s*ddr|[1248]\s*t(?:b)?\s*(?:固态|ssd|nvme|机械)|[3-9]\d0\s*w|1\d{3}\s*w))/gi,
+      '\n'
+    )
+    .split('\n')
+  const merged = []
+  for (const part of parts) {
+    const prev = merged.at(-1) || ''
+    if (
+      /^(?:CPU|GPU|显卡|处理器|内存|主板|固态|电源|硬盘|SSD|散热|机箱|显示器)\s*:?$/i.test(prev) ||
+      (/^\d+\s*(?:T|G)B?$/i.test(prev) && /^(?:SSD|固态|内存)/i.test(part))
+    )
+      merged[merged.length - 1] += ' ' + part
+    else merged.push(part)
+  }
+  return merged.length >= 3 ? merged.join('\n') : text
+}
 export function parseQuote(input) {
   const raw = input.normalize('NFKC').trim()
   if (!raw) throw Error('先粘贴文字或上传图片。')
   if (raw.length > 15000) throw Error('报价内容过长，请只保留配件和金额。')
   const internal = /装机雷达/.test(raw) && /采购参考合计|电脑报价网.*未税/.test(raw)
-  const lines = raw
+  const expanded = internal ? raw : splitInlineQuote(raw)
+  const lines = expanded
     .replace(
       /[,、|]\s*(?=(?:CPU|GPU|显卡|处理器|内存|主板|固态|电源|硬盘|机箱|显示器|SSD|散热|总价|总计|合计|报价|商家总价)(?:\s|:|\d))/gi,
       '\n'

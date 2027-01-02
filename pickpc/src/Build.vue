@@ -40,7 +40,6 @@ import {
   amount,
   report,
   result,
-  picks,
   api,
   data,
   performance,
@@ -68,9 +67,10 @@ import {
   draw,
   psNeed,
   choose,
-  assess,
+  shellUpgrade,
   round,
   unionHistory,
+  cost,
 } from './engine';
 const narrow = useNarrow();
 const mobileTab = ref(s.page === 'auto' ? 'needs' : 'list');
@@ -155,6 +155,42 @@ const fePreview = computed(() =>
 const viewParts = computed(
   () => trial.value || (s.previewIds ? decode(s.previewIds) : fePreview.value?.parts || parts.value)
 );
+const previewCost = computed(() => {
+  const active = trial.value || (s.previewIds ? decode(s.previewIds) : null);
+  if (!active || !active.cpu) return null;
+  return cost(active, own.value);
+});
+const budgetSplit = computed(() => {
+  const total = amount.value || 1;
+  const p = parts.value;
+  const gpu = p.gpu && own.value.gpu !== p.gpu.id ? p.gpu.price || 0 : 0;
+  const cpu = p.cpu && own.value.cpu !== p.cpu.id ? p.cpu.price || 0 : 0;
+  const other = Math.max(0, total - gpu - cpu);
+  return {
+    gpu: Math.round((gpu / total) * 100),
+    cpu: Math.min(100 - Math.round((gpu / total) * 100), Math.round((cpu / total) * 100)),
+    other: Math.max(0, 100 - Math.round((gpu / total) * 100) - Math.round((cpu / total) * 100)),
+    gpuCost: gpu,
+    cpuCost: cpu,
+    otherCost: other,
+  };
+});
+const shellOption = computed(() =>
+  s.edit || !result.value ? null : shellUpgrade(front.value, result.value, +o.budget)
+);
+function upgradeShell() {
+  const proposal = shellOption.value;
+  if (!proposal) return;
+  remember();
+  Object.assign(locks.value, proposal.shellChanges);
+  note(
+    '已升级并锁定' +
+      Object.keys(proposal.shellChanges)
+        .map((k) => names[k])
+        .join('和') +
+      '，可撤销'
+  );
+}
 const budgetOpen = ref(false),
   hovered = ref(''),
   recent = ref([]),
@@ -399,16 +435,7 @@ const reasons = computed(() => {
         </p>
       </div>
       <div class="row push buildMenu">
-        <button
-          class="outline"
-          @click="
-            s.radarId = parts.cpu?.id || parts.gpu?.id || '';
-            s.sandbox = false;
-            go('radar');
-          "
-        >
-          <Activity />清单比价
-        </button>
+        <button class="outline" @click="go('prices')"><Activity />整单核价</button>
         <button v-if="!narrow" class="primary" @click="s.panel = 'save'" :disabled="!parts.cpu && !s.edit">
           <Bookmark />{{ savedNow ? '已保存' : '保存配置' }}
         </button>
@@ -539,7 +566,7 @@ const reasons = computed(() => {
             {{ o.modelGPU }} {{ o.gpuMemory ? o.gpuMemory + 'GB' : '' }} <X />
           </button>
         </div>
-        <Flagship v-if="o.budget < 25000 && o.vram <= 16 && o.modelGPU !== 'RTX 5090'" />
+        <Flagship v-if="o.budget >= 20000 || o.vram > 16 || o.modelGPU === 'RTX 5090'" />
         <div class="eyeline">最低容量</div>
         <div class="two">
           <label class="column"
@@ -669,17 +696,30 @@ const reasons = computed(() => {
         <div class="row">
           <div class="pills row">
             <button v-for="v in ['3D', '平面']" @click="mode = v" :class="{ active: mode === v }">
-              {{ v }} 预览
+              {{ v }}预览
             </button>
           </div>
           <button class="more" @click="go('auto')"><SlidersHorizontal />详细需求</button>
         </div>
         <div class="trialNote" v-if="fePreview">公版尺寸试装 · 显卡待核价，暂不计整机总价</div>
         <div class="trialNote" v-if="s.previewIds">
-          <span>仅试装，尚未应用</span><button @click="s.previewIds = null">退出预览</button>
+          <span
+            >仅试装，尚未应用<template v-if="previewCost != null">
+              · 试装总价 <b>{{ money(previewCost) }}</b>
+              <em v-if="previewCost !== amount"
+                >（{{ previewCost > amount ? '+' : '' }}{{ money(previewCost - amount) }}）</em
+              ></template
+            ></span
+          ><button @click="s.previewIds = null">退出预览</button>
         </div>
         <div class="trialNote" v-if="trial" role="status">
-          <span>试装预览 · 清单尚未修改</span
+          <span
+            >试装预览 · 清单尚未修改<template v-if="previewCost != null">
+              · 试装总价 <b>{{ money(previewCost) }}</b>
+              <em v-if="previewCost !== amount"
+                >（{{ previewCost > amount ? '+' : '' }}{{ money(previewCost - amount) }}）</em
+              ></template
+            ></span
           ><button class="text" @click="finishTrial">返回原方案 <RotateCcw /></button>
         </div>
         <Rig
@@ -822,12 +862,13 @@ const reasons = computed(() => {
               >{{ amount <= o.budget ? '剩余 ' : '超出 ' }}{{ money(Math.abs(o.budget - amount)) }}</b
             >
             <button v-if="narrow" class="text" :aria-expanded="budgetOpen" @click="budgetOpen = !budgetOpen">
-              {{ budgetOpen ? '收起' : '调策略' }}<ChevronDown />
+              {{ budgetOpen ? '收起' : '调整预算与策略' }}<ChevronDown />
             </button>
           </div>
           <div
             v-if="!s.edit && result && (result.storageUpgrade || o.budget - amount > o.budget * 0.08)"
             class="surplus"
+            v-show="!narrow || budgetOpen"
           >
             <strong v-if="result.storageUpgrade">固态从 2 TB 升至 {{ parts.ssd.gb / 1000 }} TB</strong>
             <b v-else>还可用 {{ money(o.budget - amount) }}</b>
@@ -872,13 +913,29 @@ const reasons = computed(() => {
               <button @click="go('extra')">预留外设费用</button>
             </div>
           </div>
-          <div
-            class="budgetMeter"
-            v-if="o.budget > 0"
-            :class="{ over: amount > o.budget }"
-            aria-hidden="true"
-          >
-            <i :style="{ width: Math.min(100, (amount / o.budget) * 100) + '%' }" />
+          <div class="mixWrap" v-if="amount > 0 && parts.cpu">
+            <div class="mixBar" aria-hidden="true">
+              <i class="segGpu" v-if="budgetSplit.gpu > 0" :style="{ width: budgetSplit.gpu + '%' }" />
+              <i class="segCpu" v-if="budgetSplit.cpu > 0" :style="{ width: budgetSplit.cpu + '%' }" />
+              <i class="segOther" v-if="budgetSplit.other > 0" :style="{ width: budgetSplit.other + '%' }" />
+            </div>
+            <div class="mixLegend">
+              <span v-if="budgetSplit.gpu > 0"><b class="dotGpu" />显卡 {{ budgetSplit.gpu }}%</span>
+              <span v-if="budgetSplit.cpu > 0"><b class="dotCpu" />处理器 {{ budgetSplit.cpu }}%</span>
+              <span v-if="budgetSplit.other > 0"
+                ><b class="dotOther" />其余配件 {{ budgetSplit.other }}%</span
+              >
+              <button v-if="shellOption" class="text push" @click="upgradeShell">
+                升级{{
+                  Object.keys(shellOption.shellChanges)
+                    .map((k) => names[k])
+                    .join('和')
+                }}
+              </button>
+            </div>
+          </div>
+          <div class="budgetMeter over" v-if="o.budget > 0 && amount > o.budget" aria-hidden="true">
+            <i :style="{ width: '100%' }" />
           </div>
           <small v-if="Object.values(parts).some((x) => x.custom) || Object.keys(own).length"
             >个人输入报价优先，已有配件不计费。渠道参考价未税，非最终售价。</small
@@ -893,7 +950,19 @@ const reasons = computed(() => {
               查看少换件方案 <ArrowRight />
             </button>
           </div>
-          <div v-else class="guide buildSummary" v-show="!narrow || budgetOpen || (!s.edit && !result)">
+          <div
+            v-else-if="
+              s.edit ||
+              desk.expert ||
+              own.gpu ||
+              !parts.gpu ||
+              report.missing.length ||
+              parts.ram?.quantity === 2 ||
+              o.use === 3
+            "
+            class="guide buildSummary"
+            v-show="!narrow || budgetOpen || (!s.edit && !result)"
+          >
             <template v-if="!desk.expert && parts.cpu && !report.missing.length">
               <b>{{ gpuShare }}</b>
               <span v-if="parts.gpu">　{{ parts.gpu.code }}</span>
