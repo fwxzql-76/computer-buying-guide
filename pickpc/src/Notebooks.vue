@@ -39,10 +39,24 @@ const counts = computed(() => {
   const stats = Object.fromEntries(brands.map((b) => [b, [0, 0]]));
   for (const x of notebooks) {
     stats[x.brand][1]++;
-    if (withPrice(x).offers.some((o) => o.kind !== 'platform')) stats[x.brand][0]++;
+    const read = live.value[x.id];
+    const entry = read && (!read.failed || read.rejected) ? read : x.snapshot;
+    if (entry?.offers?.some((o) => o.kind === 'direct' || o.kind === 'dealer')) stats[x.brand][0]++;
   }
   return stats;
 });
+const officialIds = computed(() =>
+  notebooks.filter((x) => x.brand === f.brand && x.provider !== 'zol').map((x) => x.id)
+);
+const freshMerchants = computed(
+  () =>
+    notebooks.filter((x) => {
+      const q = live.value[x.id];
+      if (!q || q.failed || !q.offers.some((v) => v.kind !== 'platform')) return false;
+      const elapsed = now.value - Date.parse(q.checked);
+      return elapsed >= 0 && elapsed < 900000;
+    }).length
+);
 const merchantCount = computed(() => Object.values(counts.value).reduce((n, p) => n + p[0], 0));
 const stamp = (s) => (s ? s.slice(0, 10) + ' ' + s.slice(11, 16) : '—');
 const label = (x) => (x.paid ? money(x.paid) : '待核价');
@@ -171,7 +185,7 @@ function clear() {
 }
 function explain(x) {
   const reason = [
-    x.ram >= 32 ? '适合多开表格和应用' : '适合普通文档与网课',
+    x.ram >= 32 ? '适合多开表格和应用' : x.ram >= 24 ? '适合多开文档和浏览器标签页' : '适合普通文档与网课',
     x.kg ? weight(x) + '，可按通勤负担取舍' : x.size < 15 ? '小屏机身，重量待核' : '大屏便于并排看文档',
     x.gpu + ' 笔记本显卡，购买前核对整机功耗限制',
     x.disk >= 1024 ? '至少 1 TB，便于暂存视频素材' : '建议为素材预留外置存储',
@@ -180,6 +194,9 @@ function explain(x) {
   return reason[f.job];
 }
 function trade(x) {
+  if (x.provider === 'ms' && x.name.includes('Surface Pro'))
+    return '二合一机身，确认键盘是否另购及应用兼容性';
+  if (/Snapdragon|骁龙/.test(x.cpu)) return 'Windows on Arm，先确认常用软件与外设驱动兼容性';
   if (x.ram < 16) return '内存不足 16 GB，多开需谨慎';
   if (x.os === '鸿蒙' || x.os === '其他/待核') return '先核对常用软件是否支持此系统';
   if (x.os === 'macOS') return '先确认专业软件支持 macOS';
@@ -188,6 +205,8 @@ function trade(x) {
 const specs = [
   ['当前选价', label],
   ['配置编号', (x) => x.sku || '旧版'],
+  ['对应商品', (x) => (x.personal ? '—' : x.selected?.label || x.title)],
+  ['商家货号', (x) => (x.personal ? '—' : x.selected?.variant || '—')],
   ['商家 / 平台', (x) => (x.personal ? '个人填写' : x.selected?.shop || '—')],
   ['采集时间（北京）', (x) => (x.personal ? '—' : stamp(x.checked))],
   ['价格类型', (x) => (x.personal ? '本人填写' : x.basis)],
@@ -238,7 +257,9 @@ watch(
         <h1>笔记本选购</h1>
         <p>
           {{ brands.length }} 个品牌与系列 · {{ notebooks.length }} 个配置 ·
-          {{ merchantCount }} 个有商家报价记录
+          {{ merchantCount }} 个有商家报价记录（{{
+            ((merchantCount * 100) / notebooks.length).toFixed(1)
+          }}%）<span v-if="enabled"> · 近 15 分钟核实 {{ freshMerchants }} 个</span>
         </p>
       </div>
       <button class="outline push" @click="go('home')">返回台式机装机</button>
@@ -374,8 +395,7 @@ watch(
               机型，本地 AI 还允许 24 GB 起的 Mac。具体软件、显存、功耗、接口与库存请逐项确认。
             </p>
             <p>
-              重量缺失时按尺寸粗分便携性，不推算重量。默认使用戴尔或 Apple
-              官网同配置标价或中关村在线同配置商家列表中的最低合格报价。经销商按页面默认地区展示，库存、发货地、运费和税费请先问店。京东商品卡来自比价页，未直连京东，不能保证结算价。
+              重量缺失时按尺寸粗分便携性，不推算重量。默认使用品牌商城的同配置标价或中关村在线同配置商家列表中的最低合格报价。经销商按页面默认地区展示，库存、发货地、运费和税费请先问店。京东商品卡来自比价页，未直连京东，不能保证结算价。
             </p>
           </details>
         </div>
@@ -409,11 +429,18 @@ watch(
             >
               {{ batch ? '停止核价' : '刷新报价' + (targets.length ? ' · ' + targets.length + ' 款' : '') }}
             </button>
+            <button
+              class="text"
+              v-if="tab === 'match' && officialIds.length && !batch"
+              @click="refresh(officialIds)"
+            >
+              核对库内{{ f.brand }}官网价 · {{ officialIds.length }}
+            </button>
             <label class="bookCheck" v-if="tab === 'match'"
               ><input type="checkbox" v-model="freshOnly" />只看刚核价 {{ currentCount }}</label
             >
           </div>
-          <p class="fine" v-if="enabled">
+          <p class="fine" v-if="enabled" role="status">
             {{ progress || '自动核对前 4 款，每次可刷新前 24 款。' }}　15 分钟内标记刚核价，1
             分钟内重复刷新复用缓存。
           </p>
@@ -546,17 +573,18 @@ watch(
             <h3>{{ x.name }}</h3>
             <p>{{ x.cpu }}　{{ x.ram }} GB 内存　{{ disk(x) }} SSD　{{ x.gpu }}</p>
             <p class="byline">
-              {{ x.basis }} {{ x.selected ? ' · ' + x.selected.shop : '' }}
+              {{ x.basis }} {{ !x.personal && x.selected ? ' · ' + x.selected.shop : '' }}
+              {{ !x.personal && x.selected?.variant ? ' · ' + x.selected.variant : '' }}
               {{ !x.personal && x.checked ? ' · ' + stamp(x.checked) : '' }}
             </p>
             <div class="row links">
               <button
                 class="text"
                 v-if="enabled && x.provider"
-                :disabled="active === x.id"
+                :disabled="active.includes(x.id)"
                 @click="refresh([x.id])"
               >
-                {{ active === x.id ? '核价中…' : '查现价' }}
+                {{ active.includes(x.id) ? '核价中…' : '查现价' }}
               </button>
               <a :href="x.url" target="_blank" rel="noreferrer"
                 >{{ x.provider && x.provider !== 'zol' ? '官网商品' : '报价原页' }} <ArrowUpRight
@@ -566,17 +594,26 @@ watch(
             <details class="offerList">
               <summary>配置编号 {{ x.sku || x.id }} · {{ x.offers.length }} 条报价</summary>
               <p>{{ x.title }} · {{ stamp(x.checked) }}</p>
-              <p v-if="x.failed">来源未能核实，存档不代表现价。</p>
+              <p v-if="x.variants">
+                同配置不同配色只计一次，按下方货号和规格在商城选择。若默认选项不同，请切换后复核。
+              </p>
+              <p v-for="item in x.conditional" :key="item.variant">
+                限时或优惠参考 {{ money(item.price) }} · {{ item.shop }} {{ item.variant }}，不计入推荐。{{
+                  item.label
+                }}
+              </p>
+              <p v-if="x.failed">来源或配置未能核实，请打开原页检查。存档不代表现价。</p>
               <p v-if="x.held">{{ x.held }} 条价格偏差过大，已暂缓采用。</p>
-              <div v-for="item in x.offers" :key="item.link">
+              <div v-for="item in x.offers" :key="item.variant || item.link" class="quoteLine">
                 <a :href="item.link" target="_blank" rel="noreferrer">{{ item.shop }} <ArrowUpRight /></a>　{{
                   money(item.price)
                 }}
                 · {{ sourceType[item.kind] }}
+                <p v-if="item.variant">{{ item.variant }} · {{ item.label }}</p>
                 <small v-if="item.updated">列表更新 {{ stamp(item.updated) }}</small
                 ><small v-if="item.kind === 'platform'">　需在京东核对版本和到手价</small>
               </div>
-              <p v-if="!x.offers.length">暂未取得可信的同配置报价。</p>
+              <p v-if="!x.offers.length && !x.conditional.length">暂未取得可信的同配置报价。</p>
             </details>
           </div>
           <div class="bookActions">
@@ -621,6 +658,13 @@ watch(
   </div>
 </template>
 <style scoped>
+.quoteLine {
+  border-top: 1px solid var(--line);
+  padding: 7px 0;
+}
+.quoteLine p {
+  overflow-wrap: anywhere;
+}
 .bookBands {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

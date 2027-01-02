@@ -112,6 +112,27 @@ test('价位、型号与品牌筛选始终约束结果，换档后预算生效',
     [...list.ok, ...list.pending].every((b) => !/(RTX|GTX|MX|待核)/.test(b.gpu) && b.brand === '华硕')
   )
 })
+test('同配置多种颜色只计一次，指定货号不能借用其他颜色的价格', () => {
+  const x = notebooks.find((x) => x.provider === 'mi' && x.snapshot.offers.length >= 2)
+  const variant = x.snapshot.offers[1].variant
+  const filters = { ...notebookDefaults, search: variant, budget: 50000 }
+  const { ok } = rankNotebooks(filters)
+  assert.equal(ok.length, 1)
+  assert.equal(ok[0].selected.variant, variant)
+  const missing = { [x.id]: { ...x.snapshot, offers: x.snapshot.offers.slice(0, 1) } }
+  assert.equal(rankNotebooks(filters, {}, missing).ok.length, 0)
+  assert.equal(rankNotebooks(filters, {}, missing).pending.length, 1)
+  assert.equal(quoteBook(x, {}, { [x.id]: { failed: true, rejected: true, offers: [] } }).paid, null)
+})
+test('四个重点品牌均有官网在售记录，条件价不计入可推荐商家价', () => {
+  const { ok, pending } = rankNotebooks({ ...notebookDefaults, budget: 500000 })
+  for (const brand of ['小米', 'Redmi', '惠普', '荣耀', '机械革命']) {
+    const direct = ok.filter((x) => x.brand === brand && x.selected.kind === 'direct')
+    assert.ok(direct.length > 0, brand)
+    for (const x of direct) assert.ok(x.variants[x.selected.variant] && x.selected.link === x.url)
+  }
+  assert.ok(pending.some((b) => b.conditional.length && !b.paid))
+})
 test('预算不能把 5090 当金额，桌面公版不能替代 D 版或移动版', () => {
   for (const text of ['5090', '预算50000，5090，4K游戏', '预算25万，我要RTX 5090 32G']) {
     const f = parseWish(text)

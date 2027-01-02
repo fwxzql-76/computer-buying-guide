@@ -1,8 +1,8 @@
 # 装机雷达
 
-[下载笔记本核价版（Windows x64）](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/radar-notebooks-20270102)　[查看选购与实价统计](docs/SELECTION.md)
+[下载笔记本多商城核价版（Windows x64）](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/radar-notebook-stores-20270102)　[查看价格口径与复验方法](docs/SELECTION.md)
 
-笔记本目录有 29 个品牌与系列的 765 个配置。2027 年 1 月 2 日复核后，131 个配置有官网或具名经销商报价，另有 14 个仅平台商品卡。联网核价可展开商家明细，缺价机型单列。使用本机版可点“只看刚核价”。
+共 840 个笔记本配置，342 个有官网或具名商家报价，覆盖率 40.7%。对照上版 765 个原始编号，有价配置从 131 个增加到 267 个，覆盖率从 17.1% 升至 34.9%。本次复核时间为 2027 年 1 月 2 日。上线后各家价格和库存仍会变化。 选择品牌后可以批量核对该品牌在库的官网配置。选择“只看刚核价”可排除存档与个人价。
 
 [第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-choice-20270102)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
 

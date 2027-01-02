@@ -24,16 +24,32 @@ const aliases = {
 }
 const compact = (s) => s.normalize('NFKC').toLowerCase().replace(/[\s-]/g, '')
 export const notebooks = market.models.map((x) => {
-  const base = 'https://detail.zol.com.cn/' + (Math.floor(Number(x.sku) / 1000) + 1) + '/' + x.sku + '/'
-  const direct = x.provider !== 'zol'
+  const code = x.zol || x.sku
+  const base = 'https://detail.zol.com.cn/' + (Math.floor(Number(code) / 1000) + 1) + '/' + code + '/'
   const url =
-    x.provider === 'apple'
+    x.url ||
+    (x.provider === 'apple'
       ? 'https://www.apple.com.cn/shop/buy-mac/' + x.slug
-      : direct
+      : x.provider === 'dell'
         ? 'https://www.dell.com/zh-cn/shop/laptop-computers/spd/' + x.slug + '/' + x.sku
-        : base + 'price.shtml'
-  const specs = direct ? url : base + 'param.shtml'
-  const index = compact([x.brand, aliases[x.brand], x.title, x.cpu, x.gpu, x.display, x.os, x.sku].join('|'))
+        : base + 'price.shtml')
+  const specs = x.zol || x.provider === 'zol' ? base + 'param.shtml' : url
+  const index = compact(
+    [
+      x.brand,
+      aliases[x.brand],
+      x.brand === 'Redmi' ? '小米' : '',
+      x.title,
+      x.cpu,
+      x.gpu,
+      x.display,
+      x.os,
+      x.sku,
+      x.name,
+      x.zol,
+      ...Object.keys(x.variants || {}),
+    ].join('|')
+  )
   return { ...x, url, specs, index }
 })
 export const brands = [...new Set(notebooks.map((x) => x.brand))].sort((a, b) => a.localeCompare(b, 'zh-CN'))
@@ -46,11 +62,16 @@ export const sourceType = { dealer: 'ZOL 经销商', direct: '官方直营', pla
 export function quoteBook(x, manual = {}, live = {}, options = {}) {
   const update = live[x.id]
   const failed = !!update?.failed
-  const quote = update && !failed ? update : x.snapshot
+  const quote = update && (!failed || update.rejected) ? update : x.snapshot
   const age = (options.now ?? Date.now()) - Date.parse(quote?.checked)
   const recent = !!update && !failed && age >= 0 && age < 900000
-  const offers = quote?.offers || []
-  const selected = offers.find((v) => v.kind !== 'platform' || options.platform)
+  // A search for a particular SKU must not pick a cheaper finish with another code.
+  const requested = Object.keys(x.variants || {}).find((code) => options.words?.includes(compact(code)))
+  const offers = (quote?.offers || []).filter((v) => !requested || v.variant === requested)
+  const conditional = (quote?.conditional || []).filter((v) => !requested || v.variant === requested)
+  const selected = offers.find(
+    (v) => v.kind === 'direct' || v.kind === 'dealer' || (v.kind === 'platform' && options.platform)
+  )
   const personal = Number.isFinite(manual[x.id]) && manual[x.id] > 0
   const paid = personal ? manual[x.id] : (selected?.price ?? null)
   const fresh = !!selected && recent
@@ -62,13 +83,16 @@ export function quoteBook(x, manual = {}, live = {}, options = {}) {
         ? '旧版收藏'
         : offers.length
           ? '仅有平台商品卡'
-          : quote?.held
-            ? '价格异常待核'
-            : failed
-              ? '核价失败'
-              : '待核价'
+          : conditional.length
+            ? '仅限时或优惠参考'
+            : quote?.held
+              ? '价格异常待核'
+              : failed
+                ? '核价失败'
+                : '待核价'
   return {
     ...x,
+    sku: requested || selected?.variant || x.sku,
     paid,
     personal,
     basis,
@@ -76,6 +100,7 @@ export function quoteBook(x, manual = {}, live = {}, options = {}) {
     fresh,
     failed,
     selected,
+    conditional,
     checked: quote?.checked,
     held: quote?.held,
     source: selected?.shop || x.brand,
@@ -132,7 +157,7 @@ export function rankNotebooks(f, manual = {}, live = {}, options = {}) {
             : dedicated(x) && (f.gpu === 'rtx' || x.gpu.includes(f.gpu)))) &&
         words.every((w) => x.index.includes(w))
     )
-    .map((x) => ({ ...quoteBook(x, manual, live, options), score: score(x, f.job) }))
+    .map((x) => ({ ...quoteBook(x, manual, live, { ...options, words }), score: score(x, f.job) }))
   const fit = (a, b) => b.score - a.score || a.paid - b.paid
   const priced = rows.filter((x) => x.paid !== null && x.paid >= (f.minPrice || 0))
   const matching = priced

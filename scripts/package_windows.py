@@ -130,6 +130,7 @@ def main():
             "store_quotes.py",
             "batch_prices.py",
             "notebook_prices.py",
+            "notebook_stores.py",
             "runner.py",
             "childjob.py",
             "sources.py",
@@ -166,7 +167,11 @@ def main():
                 str(runtime / "python.exe"),
                 "-B",
                 "-c",
-                "import server,requests,rapidocr_onnxruntime,openpyxl; assert server.ocr_available()",
+                (
+                    "import server,requests,rapidocr_onnxruntime,openpyxl,notebook_prices,notebook_stores; "
+                    "assert server.ocr_available() and notebook_prices.catalog(); "
+                    "assert all(notebook_prices.source_url(row) for row in notebook_prices.catalog().values())"
+                ),
             ],
             bundle,
         )

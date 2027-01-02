@@ -11,6 +11,8 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
+import notebook_stores as stores
+
 CN = timezone(timedelta(hours=8))
 TTL = 900
 DATA = Path(__file__).resolve().parent / "data" / "notebook-market.json"
@@ -45,6 +47,8 @@ def spec_url(uid, kind="price"):
 
 
 def source_url(row):
+    if row["provider"] in stores.SHOPS:
+        return stores.source(row)
     if row["provider"] == "apple" and re.fullmatch(r"macbook-(?:neo|air|pro)/[a-z0-9-]{8,145}", row["slug"]):
         return APPLE + row["slug"]
     if row["provider"] == "zol":
@@ -224,7 +228,9 @@ def jd_cards(page):
 
 
 def observe(row, page, now):
-    if row["provider"] == "dell":
+    if row["provider"] in stores.SHOPS:
+        offers = stores.observe(row, page, amount)
+    elif row["provider"] == "dell":
         offers = dell_offer(row, page)
     elif row["provider"] == "apple":
         offers = apple_offer(row, page)
@@ -248,12 +254,20 @@ def observe(row, page, now):
     # Withhold sharp deviations from the last audited price. Never silently assume a new variant.
     base = row.get("anchor")
     accepted = [v for v in offers if not base or 0.70 * base <= v["price"] <= base * 1.30]
+    # No historical anchor: do not promote an isolated low quote from a conflicting dealer list.
+    dealers = [v["price"] for v in accepted if v["kind"] == "dealer"]
+    if not base and dealers and max(dealers) > min(dealers) * 1.30:
+        accepted = [v for v in accepted if v["kind"] != "dealer"]
     accepted.sort(key=lambda x: (x["kind"] == "platform", x["price"]))
+    conditional = [v for v in accepted if v.get("conditional")]
+    held = len(offers) - len(accepted)
+    accepted = [v for v in accepted if not v.get("conditional")]
     return dict(
         id=row["id"],
         offers=accepted,
         checked=now.isoformat(timespec="seconds"),
-        held=len(offers) - len(accepted),
+        held=held,
+        **({"conditional": conditional} if conditional else {}),
     )
 
 
@@ -263,6 +277,8 @@ def catalog():
 
 
 def download(row):
+    if row["provider"] in stores.SHOPS:
+        return stores.fetch(row)
     import requests
 
     with requests.get(
@@ -287,7 +303,7 @@ class PriceBook:
 
     def __init__(self):
         self.lock = threading.Lock()
-        self.lanes = {p: threading.Lock() for p in ("zol", "dell", "apple")}
+        self.lanes = {p: threading.Lock() for p in ("zol", "dell", "apple", *stores.SHOPS)}
         self.cache = {}
         self.next_at = {}
 
@@ -314,9 +330,29 @@ class PriceBook:
             time.sleep(max(0, self.next_at.get(source, 0) - time.monotonic()))
             self.next_at[source] = time.monotonic() + 1.2
             try:
-                reply = observe(row, read(row), datetime.now(CN))
-            except Exception:
+                pages = read(row)
+                at = datetime.now(CN)
+                reply = observe(row, pages, at)
+                # One Microsoft product group contains all its exact variants. Cache the
+                # parsed quotes together, keeping the original observation time.
+                if source == "ms" and read is download:
+                    observed = {key: reply}
+                    for other in catalog().values():
+                        if (
+                            other["provider"] == source
+                            and other["slug"] == row["slug"]
+                            and other["id"] != key
+                        ):
+                            try:
+                                observed[other["id"]] = observe(other, pages, at)
+                            except (KeyError, ValueError, TypeError):
+                                continue
+                    with self.lock:
+                        stamp = time.monotonic()
+                        self.cache.update({k: (stamp, q) for k, q in observed.items()})
+            except Exception as exc:
                 reply = {
+                    "rejected": isinstance(exc, (ValueError, KeyError, TypeError)),
                     "id": key,
                     "failed": True,
                     "message": "来源暂不可达或型号未核实",

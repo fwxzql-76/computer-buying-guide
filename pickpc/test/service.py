@@ -24,7 +24,23 @@ class NotebookPriceTests(unittest.TestCase):
         self.assertEqual(list(rows), json.loads(p.DATA.with_name("notebook-ids.json").read_text("utf8")))
         self.assertEqual(len(rows), len(json.loads(p.DATA.read_text("utf8"))["models"]))
         for row in rows.values():
-            self.assertTrue(p.source_url(row).startswith((p.APPLE, p.DELL, p.ZOL)))
+            self.assertTrue(
+                p.source_url(row).startswith(
+                    (
+                        p.APPLE,
+                        p.DELL,
+                        p.ZOL,
+                        p.stores.HP,
+                        p.stores.MI,
+                        p.stores.MS,
+                        p.stores.MECH,
+                        p.stores.HONOR,
+                    )
+                )
+            )
+            if row["provider"] in p.stores.SHOPS:
+                self.assertEqual(row["url"], p.source_url(row))
+                self.assertIn(row["sku"], row["variants"])
             for offer in row.get("snapshot", {}).get("offers", []):
                 self.assertTrue(p.amount(offer["price"]))
                 self.assertIn(offer["kind"], ("direct", "dealer", "platform"))
@@ -32,6 +48,178 @@ class NotebookPriceTests(unittest.TestCase):
         for invalid in ["https://example.com", None, "../", []]:
             with self.assertRaises(ValueError):
                 p.prices.lookup(invalid)
+
+    def test_mi_live_price_must_match_goods_and_stock(self):
+        import notebook_prices as p
+        from notebook_stores import proof
+
+        item = dict(
+            goods_id=1234567890,
+            product_id=23472,
+            name="样本 16GB",
+            sku=23,
+            is_stock=True,
+            is_sale=True,
+            price="6950",
+            market_price="6950",
+        )
+        row = dict(
+            id="mi-unit", slug="23472", provider="mi", variants={"1234567890": proof(23, item["name"])}
+        )
+        data = dict(product_id=item["goods_id"], price={"price": 6950})
+
+        def quote():
+            pages = (
+                json.dumps(dict(code=200, data={"goods_list": [{"goods_info": item}]})),
+                json.dumps(dict(code=200, data={"1234567890": {"first": {"price": data}}})),
+            )
+            return p.observe(row, pages, p.datetime.now(p.CN))
+
+        self.assertEqual(quote()["offers"][0]["variant"], "1234567890")
+        item["is_stock"] = False
+        self.assertFalse(quote()["offers"])
+        item["is_stock"] = True
+        data["price"]["price"] = 6700
+        self.assertFalse(quote()["offers"])
+        data["price"]["price"] = 6950
+        data["product_id"] = 1111111111
+        self.assertFalse(quote()["offers"])
+        data["product_id"] = item["goods_id"]
+        item["market_price"] = "7200"
+        self.assertTrue(quote()["conditional"])
+        self.assertFalse(quote()["offers"])
+        item["name"] = "样本 32GB"
+        with self.assertRaises(ValueError):
+            quote()
+
+    def test_disagreeing_initial_sellers_are_held_for_review(self):
+        import notebook_prices as p
+
+        row = {"id": "sample", "provider": "zol", "title": "测试机型", "sku": "1234567"}
+        page = '<h1 class="product-model__name">测试机型比价</h1>/1234567/price.shtml'
+        with patch.object(
+            p, "local_offers", return_value=[dict(kind="dealer", price=4500), dict(kind="dealer", price=6900)]
+        ):
+            result = p.observe(row, page, p.datetime.now(p.CN))
+            self.assertEqual(result["held"], 2)
+            self.assertFalse(result["offers"])
+
+    def test_hp_in_stock_and_cart_price_scoped_to_laptop(self):
+        import notebook_stores as s
+
+        row = dict(provider="hp", slug="sample-abcdefg")
+        body = (
+            '<link rel="canonical" href="' + s.source(row) + '" />'
+            '<h1 class="page-title">测试电脑</h1><div itemprop="sku">ABCDEFG</div>'
+            '<div class="stock available"><span>有货</span></div><div data-stock="有现货可选购">'
+            '<input type="hidden" name="product" value="123">'
+            '<span id="product-price-999" data-price-amount="1200" data-price-type="finalPrice"><span class="price">¥1200</span></span>'
+            '<span id="product-price-123" data-price-amount="7899" data-price-type="finalPrice"><span class="price">¥7899</span></span>'
+        )
+        row["variants"] = {"ABCDEFG": s.hp_details(body)[3]}
+        self.assertEqual(s.hp_offers(row, body)[0][1], "7899")
+        for a, b in [("有现货可选购", "即将到货"), ("¥7899", "¥6789"), ('value="123"', 'value="222"')]:
+            self.assertFalse(s.hp_offers(row, body.replace(a, b)))
+
+    def test_honor_inventory_and_discounts(self):
+        import notebook_prices as p
+        import notebook_stores as s
+
+        code = "10086513875759"
+        r = dict(
+            id="sample", provider="honor", slug="10086518268449", variants={code: s.proof("11", "测试配置")}
+        )
+        html = (
+            '<link rel="canonical" href="' + s.source(r) + '" />'
+            'ec.product.setSku("' + code + '" , { code : "11", price : "6000", originPrice : "6000", '
+            'name : "测试配置", type : "normal", buttonMode : "1", isProm : false, isEasyBuy : "0", handPrice : "" });'
+        )
+        stock = json.dumps(dict(prdSKUList=[dict(id=code, state=True)]))
+        self.assertEqual(len(s.honor_offers(r, html, stock)), 1)
+        self.assertFalse(s.honor_offers(r, html, stock.replace("true", "false")))
+        self.assertFalse(s.honor_offers(r, html, stock.replace(code, "000")))
+        offer = p.observe(
+            r, (html.replace('originPrice : "6000"', 'originPrice : "6500"'), stock), p.datetime.now(p.CN)
+        )
+        self.assertFalse(offer["offers"])
+        self.assertEqual(offer["conditional"][0]["price"], 6000)
+
+    def test_mech_uses_sku_price_and_deducts_locked_stock(self):
+        import notebook_stores as s
+
+        product = dict(
+            id=89,
+            name="演示机型",
+            price=1999,
+            publishStatus=1,
+            deleteStatus=0,
+            previewStatus=0,
+            promotionType=0,
+        )
+        item = dict(
+            id=295,
+            productId=89,
+            skuCode="A",
+            skuName="32G RTX 5070 Ti",
+            parameters=[],
+            price=15000,
+            educationPrice=8888,
+            stock=2,
+            lockStock=1,
+        )
+        row = dict(slug="89", variants={"295": s.mech_identity(product, item)})
+
+        def read():
+            return s.mech_offers(
+                row, json.dumps(dict(code=200, data=dict(product=product, skuStockList=[item])))
+            )
+
+        self.assertEqual(read()[0][1], 15000)
+        item["lockStock"] = 2
+        self.assertFalse(read())
+        item["lockStock"] = 1
+        item["parameters"] = [dict(title="显卡", value="5060")]
+        with self.assertRaises(ValueError):
+            read()
+
+    def test_ms_repeated_part_is_not_multiple_offers(self):
+        import notebook_stores as s
+
+        row = dict(provider="ms", slug="surface-laptop-15-inch")
+        url = s.source(row) + "#MIC1234"
+        variant = {
+            "@type": "Product",
+            "sku": "MIC1234",
+            "@id": url,
+            "name": "测试机型",
+            "additionalProperty": [],
+        }
+        row["variants"] = {"MIC1234": s.ms_identity(variant)}
+        offer = {
+            "@type": "Offer",
+            "seller": {"name": s.SHOPS["ms"]},
+            "price": 12300,
+            "url": url,
+            "priceCurrency": "CNY",
+            "availability": "https://schema.org/InStock",
+            "itemCondition": "https://schema.org/NewCondition",
+        }
+
+        def read(price):
+            obj = {
+                "@type": "ProductGroup",
+                "hasVariant": [
+                    {**variant, "offers": offer},
+                    {**variant, "offers": {**offer, "price": price}},
+                ],
+            }
+            return s.ms_offers(row, '<script type="application/ld+json">' + json.dumps(obj) + "</script>")
+
+        self.assertEqual(len(read(12300)), 1)
+        with self.assertRaises(ValueError):
+            read(10300)
+        offer["availability"] = "https://schema.org/OutOfStock"
+        self.assertFalse(read(12300))
 
     def test_seller_scope_timestamp_and_cross_year(self):
         import notebook_prices as p

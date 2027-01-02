@@ -7,7 +7,7 @@ export function useNotebookPrices(filters, targets) {
   const live = shallowRef({}),
     now = ref(Date.now()),
     progress = ref(''),
-    active = ref(''),
+    active = ref([]),
     batch = ref(false)
   const enabled = computed(() => !!data.value && !data.value.container && !data.value.liveDisabled)
   let generation = 0,
@@ -20,7 +20,7 @@ export function useNotebookPrices(filters, targets) {
     generation++
     clearTimeout(timer)
     batch.value = false
-    active.value = ''
+    active.value = []
     progress.value = ''
   }
   async function refresh(ids, force = true) {
@@ -35,32 +35,47 @@ export function useNotebookPrices(filters, targets) {
       platform = 0,
       empty = 0
     batch.value = true
-    for (const [i, id] of keys.entries()) {
-      if (job !== generation) return
-      progress.value = '正在核价 ' + (i + 1) + ' / ' + keys.length + ' · ' + findBook(id).name
-      active.value = id
-      let item
-      try {
-        for (let n = 0; n < 5; n++) {
-          if (job !== generation) return
-          item = await api('notebook-prices', { id, refresh: force })
-          if (!item.busy) break
-          await sleep(900)
+    // Independent retailers can load together. Issue only one request per retailer at a time.
+    const providers = new Set()
+    const waiting = keys.slice()
+    let complete = 0
+    async function next() {
+      while (job === generation) {
+        const index = waiting.findIndex((k) => !providers.has(findBook(k).provider))
+        if (index < 0) return
+        const [id] = waiting.splice(index, 1)
+        const provider = findBook(id).provider
+        providers.add(provider)
+        active.value.push(id)
+        progress.value = '正在核价 ' + complete + ' / ' + keys.length + ' · ' + findBook(id).name
+        let item
+        try {
+          for (let n = 0; n < 5; n++) {
+            if (job !== generation) return
+            item = await api('notebook-prices', { id, refresh: force })
+            if (!item.busy) break
+            await sleep(900)
+          }
+          if (item.busy || item.id !== id || item.disabled) throw Error()
+        } catch {
+          item = { id, failed: true }
         }
-        if (item.busy || item.id !== id || item.disabled) throw Error()
-      } catch {
-        item = { id, failed: true }
+        if (job !== generation) return
+        if (item.failed) failed++
+        else if (item.offers.some((v) => v.kind !== 'platform')) priced++
+        else if (item.offers.length) platform++
+        else empty++
+        if (item.cached) cached++
+        now.value = Date.now()
+        live.value = { ...live.value, [id]: item }
+        active.value = active.value.filter((k) => k !== id)
+        providers.delete(provider)
+        complete++
       }
-      if (job !== generation) return
-      if (item.failed) failed++
-      else if (item.offers.some((v) => v.kind !== 'platform')) priced++
-      else if (item.offers.length) platform++
-      else empty++
-      if (item.cached) cached++
-      now.value = Date.now()
-      live.value = { ...live.value, [id]: item }
     }
-    active.value = ''
+    await Promise.all([next(), next(), next()])
+    if (job !== generation) return
+    active.value = []
     batch.value = false
     progress.value =
       '本轮 ' +
@@ -82,15 +97,16 @@ export function useNotebookPrices(filters, targets) {
     clock = setInterval(() => {
       now.value = Date.now()
     }, 15000)
+    const started = generation
     try {
       const result = await api('notebook-prices', { action: 'recent' })
       if (disposed) return
-      live.value = Object.fromEntries((result.recent || []).map((x) => [x.id, x]))
+      live.value = { ...Object.fromEntries((result.recent || []).map((x) => [x.id, x])), ...live.value }
     } catch {
       /* Individual checks remain available. */
     }
     ready = true
-    plan()
+    if (started === generation || !batch.value) plan()
   })
   onBeforeUnmount(() => {
     disposed = true
