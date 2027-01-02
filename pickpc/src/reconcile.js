@@ -1,3 +1,4 @@
+import { MAX_BUDGET } from './budget.js'
 import { validUnit, sumYuan } from './input.js'
 import { money, names } from './engine.js'
 import { splitFields } from './offers.js'
@@ -61,7 +62,7 @@ export function reconcile(lines, fees, total) {
   const invalid =
     parts.some((x) => !isNumber(x.amount) || !validUnit(x.amount)) ||
     fees.some((x) => x.amount !== '' && !validUnit(x.amount, true)) ||
-    (total !== '' && total != null && (!validUnit(total) || Number(total) > 100000))
+    (total !== '' && total != null && (!validUnit(total) || Number(total) > MAX_BUDGET))
   const missing = lines.length - parts.length + fees.filter((x) => x.amount === '' || x.amount == null).length
   const items = invalid ? null : sumYuan(parts.map((x) => +x.amount))
   const added = invalid ? null : sumYuan(fees.filter((x) => !x.discount).map((x) => +x.amount || 0))

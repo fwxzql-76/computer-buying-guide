@@ -1,4 +1,9 @@
 <script setup>
+import Flagship from './Flagship.vue';
+import { chooseNotebook } from './state';
+import { portableRequest } from './notebooks';
+
+import { MAX_BUDGET } from './budget.js';
 import BudgetSlider from './BudgetSlider.vue';
 import { defineAsyncComponent, nextTick } from 'vue';
 import MarketBrief from './MarketBrief.vue';
@@ -23,6 +28,7 @@ import {
   catalog,
   daily,
   see,
+  locks,
   reset,
   result,
   front,
@@ -188,12 +194,20 @@ const hotspots = [
               >
             </div>
             <div v-else class="estimateInfo">
-              <strong>预算内暂无组合</strong><small>试着放宽要求或调整预算</small>
+              <strong>{{
+                o.modelGPU === 'RTX 5090' && !front.list.length ? '先核实显卡报价' : '预算内暂无组合'
+              }}</strong><small>{{
+                front.list.length ? '至少需要 ' + money(front.list[0].cost) : '请核对指定型号或调整条件'
+              }}</small>
             </div>
             <button @click="openModel"><Box />查看 3D 装机</button>
           </div>
         </div>
         <div class="intro">
+          <div class="deviceSwitch">
+            <strong>台式机组装</strong
+            ><button class="text" @click="chooseNotebook(s.q)">笔记本选购 <ArrowRight /></button>
+          </div>
           <h1>这笔预算，<br />能配怎样的电脑？</h1>
           <p>按用途和预算挑配件，自动核对兼容性。</p>
           <div class="goals">
@@ -210,6 +224,20 @@ const hotspots = [
               <component :is="modes[i]" />{{ m }}
             </button>
           </div>
+          <div v-if="o.use === 1" class="officeChoices">
+            <button
+              v-for="[k, t] of [
+                ['', '综合办公'],
+                ['daily', '文档网课'],
+                ['code', '编程多开'],
+              ]"
+              :aria-pressed="o.workload === k"
+              @click="o.workload = k"
+            >
+              {{ t }}
+            </button>
+            <button @click="chooseNotebook('办公本')">找办公本</button>
+          </div>
           <div class="budget">
             <b>{{ budgetFloor ? '整机预算' : '新增预算' }}</b>
             <div>
@@ -218,7 +246,7 @@ const hotspots = [
                 :aria-label="budgetFloor ? '整机预算' : '新增预算'"
                 type="number"
                 :min="budgetFloor"
-                max="100000"
+                :max="MAX_BUDGET"
                 step="0.01"
                 v-model.number="o.budget"
                 @input="s.explicitBudget = true"
@@ -232,18 +260,28 @@ const hotspots = [
             :min="budgetFloor"
             @update:model-value="s.explicitBudget = true"
           />
-          <div class="scale">
-            <span>{{ money(budgetFloor) }}</span><span>¥100,000</span>
-          </div>
           <form class="wish" @submit.prevent="generate">
             <input
               v-model="s.q"
               placeholder="比如 2K 游戏、32 GB 内存"
               aria-label="补充需求"
               maxlength="200"
-            /><button class="primary">生成配置<ArrowRight /></button>
+            /><button class="primary">
+              {{ portableRequest(s.q) ? '选笔记本' : '生成配置' }}<ArrowRight />
+            </button>
           </form>
           <NeedsPreview />
+          <Flagship
+            v-if="!portableRequest(s.q) && !s.q.trim() && (o.budget >= 25000 || o.modelGPU === 'RTX 5090')"
+            entry
+          />
+
+          <div
+            v-if="Object.keys(locks).length || o.modelGPU || o.modelCPU || o.vram || o.fps || o.integrated"
+            class="row fine"
+          >
+            <span>沿用工作台的指定型号或限制</span><button class="text" @click="reset">清除并重配</button>
+          </div>
           <div class="links">
             <button @click="go('auto')"><SlidersHorizontal />详细需求</button>
             <button @click="blank"><Plus />从空清单开始</button>

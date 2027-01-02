@@ -1,16 +1,21 @@
 <script setup>
+import { portableRequest, readNotebook, jobs } from './notebooks';
 import { computed } from 'vue';
 import { s, o, go } from './state';
 import { parseWish, money } from './engine';
 import { describeNeeds, findMoney, unhandled } from './needs.js';
 const removeBudget = (t) => findMoney(t).withBudget(o.budget);
+const book = computed(() => (portableRequest(s.q) ? readNotebook(s.q, o.budget) : null));
 const read = computed(() => parseWish(s.q));
 const missed = computed(() => unhandled(s.q));
 const labels = computed(() => describeNeeds(read.value));
 </script>
 <template>
   <div v-if="s.q.trim()" aria-live="polite" class="needPreview">
-    <template v-if="read.unsupported"
+    <template v-if="book">{{
+      book.error || '笔记本选购 · ' + jobs[book.job] + ' · ' + money(book.budget) + ' · 进入后可细选整机规格'
+    }}</template>
+    <template v-else-if="read.unsupported"
       >{{ read.unsupported }}
       <button v-if="read.unsupported.includes('已有配件')" type="button" class="text" @click="go('upgrade')">
         去确认已有配件</button

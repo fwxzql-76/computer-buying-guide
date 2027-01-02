@@ -1,16 +1,20 @@
 # 装机雷达
 
-[第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-defense-d0dcc20)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
+[第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-choice-20270102)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
 
-> 新版为第 09 组待录工作包，应用版本 d0dcc20。21 页演示、16 页报告和 28 段视频讲解使用同一批课堂案例。公开版已脱敏，尚需本人或组员录音。
+> 新版为第 09 组待录工作包，应用版本 2027.01.02。24 页演示、18 页报告和 32 段视频讲解使用同一批课堂案例。公开版已脱敏，尚需本人或组员录音。
 
-[网页评估复验与操作截图](docs/WEB_REVIEW.md)　[本轮测试明细](docs/review-verification.json)
+[网页评估复验与操作截图](docs/WEB_REVIEW.md)　[本轮测试明细](docs/choice-verification.json)
+
+[查看整机选购与预算复验](docs/SELECTION.md)　[本机笔记本入口](http://127.0.0.1:8456/#notebooks)
+
+试着输入“预算25000配办公本”，按整机筛选、对比和收藏。台式机最高可设 50 万元，支持公版 RTX 5090 个人价与已有卡试配，外观随清单保存。
 
 输入预算和用途，选一台装得下、买得起的电脑。也可以直接上传商家报价，检查型号、兼容性和预算，再比较多花 2,000 元能换来什么。
 
 **从仓库根目录的 [启动装机雷达.cmd](启动装机雷达.cmd) 进入融合版。** 默认打开 [本机网站](http://127.0.0.1:8456/)。端口占用时会自动换到空闲地址，请用启动窗口给出的网址。同一份程序重复启动会复用该地址。首次使用请先按下方步骤准备环境。
 
-[直接下载 7 分 49 秒的无声预览](https://github.com/fwxzql-76/computer-buying-guide/releases/download/course-09-defense-d0dcc20/09-Radar-d0dcc20-NoAudio-1080p.mp4)　[查看报价缺口、备选升级和试配结果](docs/CONTINUITY.md)　[数据覆盖](http://127.0.0.1:8456/#coverage)
+[直接下载 8 分 53 秒的无声预览](https://github.com/fwxzql-76/computer-buying-guide/releases/download/course-09-choice-20270102/09-Radar-20270102-NoAudio-1080p.mp4)　[查看报价缺口、备选升级和试配结果](docs/CONTINUITY.md)　[数据覆盖](http://127.0.0.1:8456/#coverage)
 
 **预算与自动核价**　[查看四项复查和安装步骤](docs/FOUR_CHECKS.md)。游戏均衡档 15,000 元与 20,000 元分别推荐 2 TB 和 4 TB，性能档展示显卡与容量的取舍。本机服务 11:05 复查公开渠道目录，Windows 用户可另装 11:10 关站核价任务。
 

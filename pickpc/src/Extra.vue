@@ -1,4 +1,5 @@
 <script setup>
+import { MAX_BUDGET } from './budget.js';
 import { sumYuan, validUnit } from './input.js';
 import { computed, ref } from 'vue';
 import { s, o, desk, go, note, amount, remember, own, locks, manual } from './state';
@@ -30,7 +31,7 @@ const sum = computed(() =>
   )
 );
 const validBudget = computed(
-  () => validUnit(basket.total) && +basket.total <= 100000 && validUnit(basket.tax, true)
+  () => validUnit(basket.total) && +basket.total <= MAX_BUDGET && validUnit(basket.tax, true)
 );
 const left = computed(() =>
   Math.floor(
@@ -42,7 +43,8 @@ function selectItem(c, name) {
 }
 function allot() {
   if (pending.value.length) return note('请为每个选件填写查到的金额，或移除暂时不买的选件。');
-  if (!validBudget.value || left.value < 500 || left.value > 100000) return note('请调整整套预算或预留费用');
+  if (!validBudget.value || left.value < 500 || left.value > MAX_BUDGET)
+    return note('请调整整套预算或预留费用');
   remember();
   s.edit = false;
   s.quoted = 0;
@@ -64,7 +66,7 @@ function allot() {
         <h2>给主机留多少钱？</h2>
         <div class="options">
           <label
-            >整套预算（元）<input v-model.number="basket.total" type="number" min="500" max="100000"
+            >整套预算（元）<input v-model.number="basket.total" type="number" min="500" :max="MAX_BUDGET"
           /></label>
           <label
             >装机、运费及其他（元）<input

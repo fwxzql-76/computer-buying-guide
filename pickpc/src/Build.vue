@@ -1,4 +1,11 @@
 <script setup>
+import { appearance, feTrial } from './state';
+
+import { FE_ID } from './flagship';
+import Flagship from './Flagship.vue';
+import { portableRequest } from './notebooks';
+
+import { MAX_BUDGET } from './budget.js';
 import BudgetSlider from './BudgetSlider.vue';
 import { onUnmounted } from 'vue';
 import { decode } from './state';
@@ -105,7 +112,14 @@ const list = computed(() => [
   ...(parts.value.hdd ? ['hdd'] : []),
 ]);
 const expanded = ref(false),
-  mode = ref('3D'),
+  failed3D = ref(false),
+  mode = computed({
+    get: () => (failed3D.value ? '平面' : appearance.mode),
+    set: (value) => {
+      failed3D.value = false;
+      appearance.mode = value;
+    },
+  }),
   stats = ref(false);
 const styles = ['均衡', '省预算', '优先性能', '看重扩展'];
 const bad = (k) => report.value.errors.some((x) => x.keys.includes(k));
@@ -133,7 +147,14 @@ watch(
     budgetOpen.value = false;
   }
 );
-const viewParts = computed(() => trial.value || (s.previewIds ? decode(s.previewIds) : parts.value));
+const fePreview = computed(() =>
+  !s.edit && !result.value && o.modelGPU === 'RTX 5090' && !byId.value[FE_ID]?.price && !own.value.gpu
+    ? feTrial.value
+    : null
+);
+const viewParts = computed(
+  () => trial.value || (s.previewIds ? decode(s.previewIds) : fePreview.value?.parts || parts.value)
+);
 const budgetOpen = ref(false),
   hovered = ref(''),
   recent = ref([]),
@@ -181,6 +202,10 @@ function showTrial(value) {
   if (narrow.value) chooseTab('preview');
 }
 function previewPick(k) {
+  if (fePreview.value) {
+    if (fePreview.value.parts[k]) see(fePreview.value.parts[k]);
+    return;
+  }
   if (trial.value) {
     if (trial.value[k]) see(trial.value[k]);
     return;
@@ -249,6 +274,21 @@ const gain = computed(() => {
         ' FPS。'
     : '当前预算的最高效用方案没有更高的显卡基准。';
 });
+const budgetAdvice = computed(() => {
+  if (o.workload === 'daily') return '轻办公优先控制成本。编程、多开虚拟机时可改为综合办公。';
+  if (!front.value.list.length) return '';
+  const next = front.value.list.find((x) => x.cost > +o.budget);
+  if (next) return '下一档还需 ' + money(next.cost - o.budget) + '，可在预算模拟查看变化。';
+  if (o.use === 1 && !parts.value.gpu)
+    return '核显办公的处理器、内存与固态已到当前候选上限。可按需增加显示器、资料盘或兼顾图形工作。';
+  return '已覆盖当前可自动搭配的最高性能组合。请核对锁定项、显存和容量需求，余款可保留。';
+});
+function officeProfile(profile) {
+  remember();
+  o.workload = profile;
+  o.secondary = profile === 'daily' ? -1 : 2;
+  s.edit = false;
+}
 const minimum = computed(() => front.value.list[0]?.cost);
 const kitChoices = computed(() =>
   [
@@ -411,9 +451,11 @@ const reasons = computed(() => {
             v-model.number="o.budget"
             step="0.01"
             :min="budgetFloor"
-            max="100000"
+            :max="MAX_BUDGET"
             @input="s.explicitBudget = true"
-            @change="o.budget = Math.max(budgetFloor, Math.min(100000, Math.round(+o.budget * 100) / 100))"
+            @change="
+              o.budget = Math.max(budgetFloor, Math.min(MAX_BUDGET, Math.round(+o.budget * 100) / 100))
+            "
         /></label>
         <div class="row">
           <h3>装机需求</h3>
@@ -427,7 +469,9 @@ const reasons = computed(() => {
             placeholder="例如 8500 玩游戏，白色海景房，32G 内存"
             maxlength="200"
           ></textarea
-          ><button class="soft full">识别并生成 <ArrowRight /></button>
+          ><button class="soft full">
+            {{ portableRequest(s.q) ? '按需求选笔记本' : '识别并生成' }} <ArrowRight />
+          </button>
         </form>
         <NeedsPreview />
         <div class="eyeline">常用场景</div>
@@ -485,7 +529,7 @@ const reasons = computed(() => {
           >
             {{ o.modelCPU }} <X /></button
           ><button
-            v-if="o.modelGPU"
+            v-if="o.modelGPU && o.modelGPU !== 'RTX 5090'"
             @click="
               o.modelGPU = '';
               o.gpuMemory = 0;
@@ -495,6 +539,7 @@ const reasons = computed(() => {
             {{ o.modelGPU }} {{ o.gpuMemory ? o.gpuMemory + 'GB' : '' }} <X />
           </button>
         </div>
+        <Flagship v-if="o.budget < 25000 && o.vram <= 16 && o.modelGPU !== 'RTX 5090'" />
         <div class="eyeline">最低容量</div>
         <div class="two">
           <label class="column"
@@ -594,7 +639,7 @@ const reasons = computed(() => {
             >
             <label
               >显存下限<select v-model="o.vram" @change="modify">
-                <option v-for="n in [0, 8, 12, 16, 24, 32, 48]" :value="n" :disabled="n > 16 && o.use !== 3">
+                <option v-for="n in [0, 8, 12, 16, 24, 32, 48]" :value="n" :disabled="n > 32 && o.use !== 3">
                   {{ n ? n + ' GB' : '不限' }}
                 </option>
               </select></label
@@ -629,6 +674,7 @@ const reasons = computed(() => {
           </div>
           <button class="more" @click="go('auto')"><SlidersHorizontal />详细需求</button>
         </div>
+        <div class="trialNote" v-if="fePreview">公版尺寸试装 · 显卡待核价，暂不计整机总价</div>
         <div class="trialNote" v-if="s.previewIds">
           <span>仅试装，尚未应用</span><button @click="s.previewIds = null">退出预览</button>
         </div>
@@ -638,12 +684,12 @@ const reasons = computed(() => {
         </div>
         <Rig
           v-if="mode === '3D'"
-          :trial="!!trial || !!s.previewIds"
+          :trial="!!trial || !!s.previewIds || !!fePreview"
           :focus-key="hovered"
           :pc="viewParts"
           @pick="previewPick"
           @fallback="
-            mode = '平面';
+            failed3D = true;
             note('3D 暂不可用，已切换为平面预览。');
           "
         />
@@ -683,12 +729,12 @@ const reasons = computed(() => {
                 aria-label="调整预算金额"
                 type="number"
                 :min="budgetFloor"
-                max="100000"
+                :max="MAX_BUDGET"
                 step="0.01"
                 v-model.number="o.budget"
                 @input="s.explicitBudget = true"
                 @change="
-                  o.budget = Math.max(budgetFloor, Math.min(100000, Math.round(+o.budget * 100) / 100))
+                  o.budget = Math.max(budgetFloor, Math.min(MAX_BUDGET, Math.round(+o.budget * 100) / 100))
                 "
             /></label>
             <span class="push">{{ o.use === 1 ? '办公' : resolutions[o.res] + ' · ' + scenes[o.use] }}</span>
@@ -714,7 +760,7 @@ const reasons = computed(() => {
               "
             >
               按剩余预算重新搭配</button
-            ><small v-else>手选时调整预算不会覆盖清单</small
+            ><button v-else class="text" @click="solve">手选中 · 按新预算重配</button
             ><button
               class="text push"
               v-if="!report.errors.length && (report.missing.length || amount > o.budget)"
@@ -724,6 +770,9 @@ const reasons = computed(() => {
             </button>
           </div>
         </div>
+        <Flagship
+          v-if="o.budget >= 25000 || o.vram > 16 || o.modelGPU === 'RTX 5090' || parts.gpu?.specOnly"
+        />
         <div class="row billActions">
           <button @click="back()" :disabled="!s.undo.length" class="text"><RotateCcw />撤销</button
           ><button @click="back(true)" :disabled="!s.redo.length" class="text"><RotateCw />重做</button
@@ -741,7 +790,7 @@ const reasons = computed(() => {
         <div v-if="!s.edit && (o.modelCPU || o.modelGPU)" class="lockline">
           <button v-if="o.modelCPU" @click="o.modelCPU = ''">{{ o.modelCPU }} <X /></button
           ><button
-            v-if="o.modelGPU"
+            v-if="o.modelGPU && o.modelGPU !== 'RTX 5090'"
             @click="
               o.modelGPU = '';
               o.gpuMemory = 0;
@@ -786,9 +835,7 @@ const reasons = computed(() => {
               保留处理器和显卡，扩容多花 {{ money(result.storageUpgrade.extra) }}。
             </p>
             <p v-else>
-              {{
-                o.style === 0 ? '均衡档在接近最高综合分的方案中优先省钱。' : '已满足当前条件，可保留余款。'
-              }}
+              {{ budgetAdvice }}
             </p>
             <div v-if="o.style !== 2 && fastest?.cost > amount && compareGpu" class="gpuDelta">
               <b>{{ fastest.parts.gpu.code }} · 再花 {{ money(round(fastest.cost - amount)) }}</b>
@@ -809,6 +856,18 @@ const reasons = computed(() => {
               <button v-if="!o.monitor" @click="invest('monitor', true)">含显示器</button>
               <button v-if="parts.ssd?.gb < 4000" @click="invest('ssd', parts.ssd.gb < 2000 ? 2000 : 4000)">
                 升至 {{ parts.ssd.gb < 2000 ? 2 : 4 }} TB
+              </button>
+              <button v-if="parts.ram?.capacity < 64 && !locks.ram" @click="invest('ram', 64)">
+                多开升至 64 GB
+              </button>
+              <button v-if="!parts.hdd && o.budget - amount >= 2000" @click="invest('hdd', 8000)">
+                加 8 TB 资料盘
+              </button>
+              <button v-if="o.use === 1 && o.workload === 'daily'" @click="o.workload = 'code'">
+                改为编程多开
+              </button>
+              <button v-if="o.use === 1 && !parts.gpu && !o.integrated" @click="officeProfile('code')">
+                兼顾图形创作
               </button>
               <button @click="go('extra')">预留外设费用</button>
             </div>
@@ -998,7 +1057,13 @@ const reasons = computed(() => {
           </div>
         </template>
         <div class="blank" v-else>
-          <h3>当前条件下没有可行方案</h3>
+          <h3>
+            {{
+              o.modelGPU === 'RTX 5090' && !byId[FE_ID]?.price && !own.gpu
+                ? '请补充显卡报价或确认已有'
+                : '当前条件下没有可行方案'
+            }}
+          </h3>
           <p>
             {{
               front.reason ||

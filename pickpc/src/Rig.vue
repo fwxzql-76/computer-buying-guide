@@ -3,11 +3,16 @@ import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { desk } from './state';
+import { desk, appearance, queue, flush } from './state';
+import { toRefs } from 'vue';
 import { names } from './engine';
 const p = defineProps({ pc: Object, trial: Boolean, compact: Boolean, focusKey: String }),
   emit = defineEmits(['pick', 'fallback']);
-const airflow = ref(false);
+const { airflow, spread, glass, tint, color } = toRefs(appearance);
+function persistLook() {
+  queue();
+  flush();
+}
 const gaps = computed(() =>
   [
     ['显卡', p.pc.case?.limit, p.pc.gpu?.length, 'gpu'],
@@ -26,11 +31,7 @@ const boardClash = computed(() => p.pc.mb?.size === 'ATX' && p.pc.case?.size ===
 const radClash = computed(
   () => p.pc.cooler?.radiator && p.pc.case && !p.pc.case.top?.includes(p.pc.cooler.radiator)
 );
-const root = ref(),
-  spread = ref(false),
-  glass = ref(false),
-  tint = ref('#f6c785'),
-  color = ref('auto');
+const root = ref();
 let renderer,
   camera,
   scene,
@@ -584,7 +585,7 @@ function home() {
 }
 function applySize() {
   if (!root.value) return;
-  const { clientWidth: w, clientHeight: h } = renderer.domElement;
+  const { clientWidth: w, clientHeight: h } = root.value;
   if (w < 1 || h < 1) return;
   renderer.setSize(w, h, false);
   const z = Math.max(3.18, (3.23 * h) / w);
@@ -780,12 +781,12 @@ onBeforeUnmount(() => {
     <div class="row rigCtl">
       <label
         >饰面
-        <select v-model="color">
-          <option value="auto">随机箱</option>
+        <select v-model="color" aria-label="机箱饰面" @change="persistLook">
+          <option value="auto">跟随机箱</option>
           <option value="dark">石墨</option>
           <option value="light">珍珠白</option>
         </select></label
-      ><label>灯光 <input type="color" v-model="tint" /></label>
+      ><label>灯光 <input type="color" aria-label="机箱灯光" v-model="tint" @change="persistLook" /></label>
     </div>
     <p class="fine" v-if="airflow">
       {{ pc.case?.style === 'glass' ? '底部或侧面进风' : '前部进风' }}，顶部和后部排风。{{
@@ -797,7 +798,7 @@ onBeforeUnmount(() => {
     <p class="fine" v-else>
       {{
         trial ? '试装时点配件可查看详情。' : '点击部件可换件。'
-      }}橙红色标记空间冲突，尺寸按标称值估算，须复核线材与冷排位置。
+      }}饰面与灯光仅改变预览，随方案保存。实际颜色请在需求中选择。
     </p></template
   >
 </template>

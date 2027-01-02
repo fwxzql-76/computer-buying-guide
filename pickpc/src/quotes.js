@@ -1,3 +1,4 @@
+import { MAX_BUDGET } from './budget.js'
 import { chargeLine, lineMoney } from './reconcile.js'
 // Only explicit quote totals get a value. A model, date or order ID is never a price.
 const amount = '(?:[¥￥]\\s*)?((?:\\d{1,3}(?:,\\d{3})+|\\d{3,6})(?:\\.\\d{1,2})?)'
@@ -58,7 +59,7 @@ export function parseQuote(input) {
     if (found?.index > 0 && /(?:单项|行|小|分项)$/.test(line.slice(0, found.index))) found = null
     if (found) {
       const n = +found[1].replaceAll(',', '')
-      if (n > 0 && n <= 100000) values.add(n)
+      if (n > 0 && n <= MAX_BUDGET) values.add(n)
       else values.add(null)
     }
     if (

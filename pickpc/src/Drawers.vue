@@ -1,4 +1,6 @@
 <script setup>
+import { flagship } from './state';
+
 import { ask as confirmAction } from './confirmation';
 import { priceContext } from './market.js';
 import { referenceRows } from './evidence.js';
@@ -98,12 +100,15 @@ const close = () => {
 };
 const compared = computed(() => s.compare.map((id) => byId.value[id]).filter(Boolean));
 const candidates = computed(() =>
-  (s.panel === 'pick' && s.cat === 'ram' ? [...catalog.value, ...pairs.value] : catalog.value)
+  (s.panel === 'pick' && s.cat === 'ram'
+    ? [...catalog.value, ...pairs.value]
+    : [...catalog.value, flagship.value]
+  )
     .filter(
       (v) =>
         s.panel === 'search' ||
         (v.cat === s.cat &&
-          v.price &&
+          (v.price || v.specOnly) &&
           (!localOnly.value || v.verified) &&
           (!s.filter || v.brand === s.filter))
     )
@@ -609,8 +614,8 @@ function apply(m) {
           >
             试装
           </button>
-          <button class="soft" @click="s.panel === 'pick' ? manualPick(v) : see(v)">
-            {{ s.panel === 'pick' ? '换成这款' : '查看' }}
+          <button class="soft" @click="s.panel === 'pick' && v.price ? manualPick(v) : see(v)">
+            {{ v.specOnly && !v.price ? '填写报价' : s.panel === 'pick' ? '换成这款' : '查看' }}
           </button>
         </div>
         <button class="text full" v-if="showNum < candidates.length" @click="showNum += 50">显示更多</button>
@@ -674,7 +679,7 @@ function apply(m) {
           >
             看对比</button
           ><a :href="rawURL(x)" target="_blank" class="text push" rel="noreferrer"
-            >原始渠道记录 <ArrowUpRight
+            >{{ x.specOnly ? '厂商规格' : '原始渠道记录' }} <ArrowUpRight
           /></a>
         </div>
         <div class="rule"></div>

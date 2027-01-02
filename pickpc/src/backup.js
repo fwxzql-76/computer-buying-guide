@@ -1,3 +1,6 @@
+import { MAX_BUDGET } from './budget.js'
+import { notebookDefaults, notebooks } from './notebooks.js'
+import { appearanceOf } from './appearance.js'
 import { cats, initial } from './engine.js'
 import { validUnit } from './input.js'
 import { safeUrl } from './offers.js'
@@ -15,7 +18,10 @@ function specs(v) {
     if (v[field] == null) continue
     check(typeof v[field] === typeof defaultValue, field)
     if (typeof defaultValue === 'number')
-      check(Number.isFinite(v[field]) && v[field] >= -1 && v[field] <= 100000, field)
+      check(
+        Number.isFinite(v[field]) && v[field] >= -1 && v[field] <= (field === 'budget' ? MAX_BUDGET : 100000),
+        field
+      )
     clean[field] = v[field]
   }
   check(
@@ -39,6 +45,7 @@ function snapshot(s) {
   check(record(s), '清单')
   return {
     pref: specs(s.pref),
+    appearance: appearanceOf(s.appearance),
     manual: parts(s.manual || {}),
     locks: parts(s.locks || {}),
     own: parts(s.own || {}),
@@ -148,6 +155,28 @@ export function readBackup(text) {
       '外设预算'
     )
     desk.extra = raw.extra
+  }
+  const ids = new Set(notebooks.map((x) => x.id))
+  const b = raw.books
+  const filters = { ...notebookDefaults }
+  if (record(b?.filters))
+    for (const [k, v] of Object.entries(filters)) {
+      const val = b.filters[k]
+      if (typeof v === typeof val && (typeof v !== 'string' || val.length <= 100)) filters[k] = val
+    }
+  if (!(filters.budget >= 1 && filters.budget <= MAX_BUDGET)) filters.budget = 8000
+  if (![0, 1, 2, 3, 4].includes(filters.job)) filters.job = 0
+  const safeIds = (rows) => (Array.isArray(rows) ? [...new Set(rows.filter((id) => ids.has(id)))] : [])
+  desk.books = {
+    filters,
+    visited: !!b?.visited,
+    favorites: safeIds(b?.favorites),
+    compared: safeIds(b?.compared).slice(0, 3),
+    prices: Object.fromEntries(
+      Object.entries(b?.prices || {}).filter(
+        ([id, v]) => ids.has(id) && typeof v === 'number' && validUnit(v)
+      )
+    ),
   }
   return desk
 }

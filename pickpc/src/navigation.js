@@ -1,6 +1,9 @@
 // Hash aliases keep shared links working without duplicating destinations in the toolbar.
 export const sections = [
-  { label: '装机', links: { build: '装机工作台', check: '配置体检', upgrade: '旧机升级' } },
+  {
+    label: '装机',
+    links: { build: '装机工作台', check: '配置体检', upgrade: '旧机升级', notebooks: '笔记本' },
+  },
   { label: '查价', links: { radar: '实时查价', prices: '整单核价', parts: '硬件库' } },
   { label: '决策', links: { sim: '预算模拟', lab: '游戏实测', learn: '选购指南' } },
   { label: '个人', links: { saved: '我的清单', setup: '设置和数据' } },

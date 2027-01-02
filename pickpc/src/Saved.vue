@@ -220,7 +220,11 @@ async function restoreFile(e) {
   }
 }
 function saveCopy(b) {
-  download(JSON.stringify(share(b.ids, b.pref, b.own), null, 2), '装机雷达分享.json', 'application/json');
+  download(
+    JSON.stringify(share(b.ids, b.pref, b.own, b.appearance), null, 2),
+    '装机雷达分享.json',
+    'application/json'
+  );
 }
 </script>
 <template>
@@ -237,6 +241,10 @@ function saveCopy(b) {
       >
         去装机 <ArrowRight />
       </button>
+    </div>
+    <div v-if="desk.books.favorites.length" class="surface row">
+      <strong>已收藏 {{ desk.books.favorites.length }} 款笔记本</strong
+      ><button class="text push" @click="go('notebooks')">查看笔记本</button>
     </div>
     <div class="surface" v-if="waiting.length">
       <h3>已经达到目标价</h3>

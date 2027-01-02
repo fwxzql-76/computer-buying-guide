@@ -1,4 +1,5 @@
 <script setup>
+import { MAX_BUDGET, BUDGET_LABEL } from './budget.js';
 import { ask } from './confirmation';
 import InvoiceCheck from './InvoiceCheck.vue';
 import { fromColumns, fromDelimited, reconcile } from './reconcile.js';
@@ -95,7 +96,7 @@ const problem = ref(''),
   inquiryText = ref(''),
   edited = ref(false);
 const invalidPrice = computed(
-  () => askPrice.value !== '' && (!validUnit(askPrice.value) || +askPrice.value > 100000)
+  () => askPrice.value !== '' && (!validUnit(askPrice.value) || +askPrice.value > MAX_BUDGET)
 );
 const alternative = computed(() => ({
   ...initial,
@@ -416,14 +417,14 @@ const missing = computed(() =>
                 inquiryText = '';
               "
               :aria-invalid="invalidPrice"
-              max="100000"
+              :max="MAX_BUDGET"
               step="0.01" /></label
           ><select v-model="o.use" aria-label="用途">
             <option v-for="(t, i) in scenes" :value="i">{{ t }}</option>
           </select>
         </div>
         <p v-if="problem || invalidPrice" class="warning" role="alert">
-          {{ invalidPrice ? '请填写大于 0 且不超过 100,000 元的总价，或留空。' : problem }}
+          {{ invalidPrice ? '请填写大于 0 且不超过 ' + BUDGET_LABEL + ' 元的总价，或留空。' : problem }}
         </p>
         <p class="fine gapTop" v-else-if="touched && lines.length">
           {{ lines.filter((l) => l.id).length }} / {{ lines.length }} 行已确认 · 请核对识别的总价与型号
@@ -491,8 +492,7 @@ const missing = computed(() =>
         <div class="guide sampleFlag" v-if="demo">演示清单 · 仅供练习。示例金额不代表商家成交价。</div>
         <small>用途 · {{ scenes[o.use] }}</small>
         <div class="grade" aria-live="polite">
-          <strong>{{ grade[0] }}</strong
-          ><span>{{ grade[1] }}</span>
+          <strong>{{ grade[0] }}</strong><span>{{ grade[1] }}</span>
         </div>
         <p v-if="incomplete && score.missing.length" class="fine">
           待补全或复核：{{ score.missing.join('、') }}。确认型号后再判断供电、显示输出与尺寸。

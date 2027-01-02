@@ -1,3 +1,4 @@
+import { MAX_BUDGET } from './budget.js'
 import { initial, cats, frontier, benefit, conflicts, cost, round, names } from './engine.js'
 import { metric } from './decision.js'
 import { validUnit } from './input.js'
@@ -110,7 +111,7 @@ export function upgradeSpace(items, existing, pinned, { use, res, cuda, proGPU }
   }
 }
 export function upgradeOptions(space, budget) {
-  if (!validUnit(budget, true) || +budget > 100000) return { invalid: true, choices: [] }
+  if (!validUnit(budget, true) || +budget > MAX_BUDGET) return { invalid: true, choices: [] }
   const available = space.pool.filter((x) => x.total <= +budget)
   const best = available[0]
   const zero = space.details.some((x) => x.canKeep)
@@ -150,7 +151,7 @@ export function upgradeOptions(space, budget) {
     }
   }
   const next = space.pool
-    .filter((x) => x.total > +budget && x.total <= 100000 && (!best || x.score > best.score + 0.5))
+    .filter((x) => x.total > +budget && x.total <= MAX_BUDGET && (!best || x.score > best.score + 0.5))
     .sort((a, b) => a.total - b.total || b.score - a.score)[0]
   const rows = space.details.map((r) => {
     const found = r.choices

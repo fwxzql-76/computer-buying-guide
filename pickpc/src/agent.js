@@ -1,3 +1,4 @@
+import { MAX_BUDGET, BUDGET_LABEL } from './budget.js'
 // Model output is a proposed route only. All facts come from the local snapshot.
 import {
   parseWish,
@@ -139,8 +140,8 @@ export function evaluate(plan, ctx) {
     base = null
   const candidates = () => (base ??= frontier(items, prefs, locks, own))
   if (plan.problem) return { text: plan.problem, steps }
-  if (!(prefs.budget >= 500 && prefs.budget <= 100000))
-    return { text: '请填写 500 到 100,000 元之间的预算。', steps }
+  if (!(prefs.budget >= 500 && prefs.budget <= MAX_BUDGET))
+    return { text: '请填写 500 到 ' + BUDGET_LABEL + ' 元之间的预算。', steps }
   for (const tool of plan.calls) {
     if (tool === 'solve_build') {
       const f = candidates(),
@@ -197,7 +198,7 @@ export function evaluate(plan, ctx) {
         continue
       }
       const limit = +prefs.budget + plan.delta
-      if (limit < 500 || limit > 100000) {
+      if (limit < 500 || limit > MAX_BUDGET) {
         record(tool, '超出预算范围')
         lines.push('调整后预算超出支持范围。')
         continue

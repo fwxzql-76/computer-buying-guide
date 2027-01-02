@@ -45,6 +45,7 @@ function finishGuide() {
 // reuse the component instance whenever they share an implementation.
 const viewKey = computed(() => (['parts', 'market', 'brands', 'rank'].includes(s.page) ? s.page : undefined));
 const panelPages = {
+  notebooks: defineAsyncComponent(() => import('./Notebooks.vue')),
   coverage: defineAsyncComponent(() => import('./Coverage.vue')),
   prices: defineAsyncComponent(() => import('./PriceCheck.vue')),
   device: defineAsyncComponent(() => import('./Device.vue')),

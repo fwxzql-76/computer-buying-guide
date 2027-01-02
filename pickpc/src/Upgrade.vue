@@ -1,4 +1,5 @@
 <script setup>
+import { MAX_BUDGET, BUDGET_LABEL } from './budget.js';
 import BudgetSlider from './BudgetSlider.vue';
 import { defineAsyncComponent } from 'vue';
 const Device = defineAsyncComponent(() => import('./Device.vue'));
@@ -198,7 +199,7 @@ const active = computed(() => plan.value || null);
                 type="number"
                 v-model.number="cash"
                 min="0"
-                max="100000"
+                :max="MAX_BUDGET"
                 step="0.01"
               />
             </div>
@@ -226,7 +227,7 @@ const active = computed(() => plan.value || null);
             {{ data.date }} 渠道参考价 · 未税 · 非最终售价，已采用的个人价优先。暂不扣除转卖收入。
           </p>
         </section>
-        <p v-if="report.invalid" class="warning">请填写 0 至 100,000 元，最多两位小数。</p>
+        <p v-if="report.invalid" class="warning">请填写 0 至 {{ BUDGET_LABEL }} 元，最多两位小数。</p>
         <template v-else>
           <div v-if="!space.complete" class="partialAdvice">
             <b>这台电脑还没有核对完整</b>

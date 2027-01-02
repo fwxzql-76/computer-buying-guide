@@ -1,4 +1,5 @@
 <script setup>
+import { MAX_BUDGET } from './budget.js';
 import BudgetStress from './BudgetStress.vue';
 import { percent } from './input.js';
 import { ref, computed, watch } from 'vue';
@@ -60,9 +61,9 @@ watch(
     exact.value = false;
   }
 );
-s.sim = Math.min(100000 - o.budget, Math.max(budgetFloor.value - o.budget, +s.sim || 0));
-const sliderMin = computed(() => Math.max(-6000, budgetFloor.value - o.budget));
-const sliderMax = computed(() => Math.min(8000, 100000 - o.budget));
+s.sim = Math.min(MAX_BUDGET - o.budget, Math.max(budgetFloor.value - o.budget, +s.sim || 0));
+const sliderMin = computed(() => Math.max(budgetFloor.value - o.budget, Math.min(+s.sim || 0, -6000)));
+const sliderMax = computed(() => Math.min(MAX_BUDGET - o.budget, Math.max(+s.sim || 0, 8000)));
 const changed = computed(
   () =>
     (!balanced.value && !exact.value && gaming.value) ||
@@ -73,7 +74,7 @@ const profile = computed(() => profileLabels[o.use]);
 const oldScore = computed(() => metric(parts.value, o));
 const newScore = computed(() => metric(changed.value?.parts || {}, o));
 const cap = computed(() =>
-  Math.min(100000, Math.max(budgetFloor.value, Math.round((+o.budget + (+s.sim || 0)) * 100) / 100))
+  Math.min(MAX_BUDGET, Math.max(budgetFloor.value, Math.round((+o.budget + (+s.sim || 0)) * 100) / 100))
 );
 const steps = computed(() => landmarks(front.value.list, Math.max(o.budget, cap.value)));
 const better = computed(() => opportunity(front.value.list, parts.value, changed.value, cap.value, o));
@@ -218,7 +219,7 @@ const waitFields = {
           <div class="row pills gapTop">
             <button
               v-for="v in [-2000, -1000, 500, 1000, 2000]"
-              :disabled="+o.budget + v < budgetFloor || +o.budget + v > 100000"
+              :disabled="+o.budget + v < budgetFloor || +o.budget + v > MAX_BUDGET"
               :class="{ active: s.sim === v }"
               @click="s.sim = v"
             >
@@ -230,7 +231,7 @@ const waitFields = {
             type="range"
             :min="sliderMin"
             :max="sliderMax"
-            step="100"
+            step="0.01"
             v-model.number="s.sim"
             :style="{
               '--fill': percent(s.sim, sliderMin, sliderMax),
@@ -242,7 +243,7 @@ const waitFields = {
               v-model.number="s.sim"
               :min="budgetFloor - o.budget"
               step="0.01"
-              :max="100000 - o.budget"
+              :max="MAX_BUDGET - o.budget"
               @change="s.sim = Math.round((cap - o.budget) * 100) / 100"
             />
             元</label

@@ -286,7 +286,20 @@ onMounted(() => {
               <Heart :fill="desk.favorites.includes(active.id) ? 'currentColor' : 'none'" />
             </button>
           </div>
-          <LivePrice v-if="!s.sandbox" :key="active.id" :item="active" @fill="fillQuote" />
+          <p class="guide" v-if="!s.sandbox && active.specOnly">
+            公版显卡仅按已填个人价或已有件计算，不提供渠道走势。<a
+              :href="active.ref"
+              target="_blank"
+              rel="noreferrer"
+              >查看官方规格</a
+            >
+          </p>
+          <LivePrice
+            v-if="!s.sandbox && !active.specOnly"
+            :key="active.id"
+            :item="active"
+            @fill="fillQuote"
+          />
           <div class="historyRail row" v-if="!s.sandbox">
             <h3>渠道走势</h3>
             <small>电脑报价网 · {{ data.date }} · 未税</small

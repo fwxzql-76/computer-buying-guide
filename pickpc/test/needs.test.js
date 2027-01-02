@@ -101,7 +101,8 @@ test('order ID or timestamp never substitutes for a total price', () => {
   assert.equal(parseQuote(q.items.join('\n')).total, '')
   assert.equal(parseQuote('合计 ￥9,099.50 元').total, 9099.5)
   assert.ok(parseQuote('合计 5000\n总价 5200').problem)
-  assert.equal(parseQuote('商家总价 199999').total, '')
+  assert.equal(parseQuote('商家总价 199999').total, 199999)
+  assert.equal(parseQuote('商家总价 500001').total, '')
 })
 test('quote input limits and checklist preserve relevant details only', () => {
   assert.throws(() => parseQuote('   '))

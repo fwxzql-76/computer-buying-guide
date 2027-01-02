@@ -9,7 +9,7 @@ const rows = ref([]),
   running = ref(false),
   count = ref(0);
 const online = computed(() => !feed.value.offline && !data.value?.liveDisabled);
-const targets = computed(() => p.lines.filter((r) => !r.held));
+const targets = computed(() => p.lines.filter((r) => !r.held && !r.x?.specOnly));
 const signature = computed(() => JSON.stringify([data.value?.updated, targets.value.map((r) => r.id)]));
 let version = 0;
 function stop() {

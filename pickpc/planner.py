@@ -6,7 +6,7 @@ import re
 TOOLS = ("solve_build", "compare_budget", "check_conflicts", "query_price_trend", "find_alternatives")
 CATEGORIES = ("cpu", "gpu", "mb", "ram", "ssd", "hdd", "case", "cooler", "monitor", "psu")
 COMPAT = {
-    "budget": {"type": "integer", "minimum": 500, "maximum": 100000},
+    "budget": {"type": "integer", "minimum": 500, "maximum": 500000},
     "use": {"enum": [0, 1, 2, 3]},
     "res": {"enum": [0, 1, 2]},
     "gpuBrand": {"enum": ["RTX", "RX"]},

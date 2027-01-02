@@ -58,7 +58,7 @@ export const money = (v) =>
 export const gpuSource = 'https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html'
 export const cpuSource = 'https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html'
 export const sourceId = (id) => id.replace(/-x2$/, '')
-export const rawURL = (x) => 'https://diannaobaojia.com/p/' + sourceId(x.id) + '.html'
+export const rawURL = (x) => (x.specOnly ? x.ref : 'https://diannaobaojia.com/p/' + sourceId(x.id) + '.html')
 // The provider's undated "prev" can differ from the last dated observation.
 // Never treat it as yesterday's price or substitute it into a time series.
 export function datedChange(row, day, series) {
@@ -223,6 +223,10 @@ export function matchQuery(x, s) {
 }
 export function parseWish(s) {
   s = s.normalize('NFKC')
+  if (/5090\s*(?:d|ti|super|24\s*g|laptop|移动|笔记本)/i.test(s))
+    return { unsupported: '当前台式机仅支持 RTX 5090 FE 32 GB，D 版、移动版或其他规格不能套用公版参数。' }
+  if (/(?:不要|不考虑|排除|不需要|不用|不想要?)\s*(?:英伟达|nvidia)?\s*(?:rtx\s*)?5090/i.test(s))
+    return { unsupported: '要排除 5090，请清除显卡指定或更换系列。' }
   if (
     /(?:^|[^\d零〇一二两三四五六七八九十百千万])[一二两三四五六七八九]{2}[千万]/.test(s) ||
     /(?:\d{3,6}|\d+(?:\.\d+)?[k千万]|[一二两三四五六七八九][千万][零一二三四五六七八九]?)\s*(?:元|块)?\s*(?:到|至|[~\-—])\s*(?:\d{3,6}|\d+[k千万]|[一二两三四五六七八九][千万])/i.test(
@@ -336,6 +340,13 @@ export function parseWish(s) {
     if (core.startsWith('RX')) o.cuda = false
     if (t.match(/amd\s*(显卡|rx)/)) o.platform = ''
   }
+  if (/(?:^|[^\d])5090(?!\d)/.test(price.text) && !wantGPU && !/(?:预算|元|块钱?)\s*5090|5090\s*元/.test(s)) {
+    o.modelGPU = 'RTX 5090'
+    o.gpuMemory = 32
+    o.integrated = false
+  }
+  if (o.modelGPU === 'RTX 5090' && o.gpuMemory && o.gpuMemory !== 32)
+    return { unsupported: 'RTX 5090 FE 为 32 GB，请核实显卡版本。' }
   const pro = t.match(/\brtx\s*(?:pro\s*(4000|4500|5000)|a\s*(5000))\b/i)
   if (pro) {
     o.modelGPU = pro[1] ? 'RTX PRO ' + pro[1] + ' Blackwell' : 'RTX A5000'
@@ -360,6 +371,7 @@ export function parseWish(s) {
     const shortCPU = rest.match(/(?:^|\D)(\d{4,5}(?:x3d|kf|ks|gt|xt|x|k|f))(?=\s|[，。+]|$|[\u4e00-\u9fff])/i)
     if (shortCPU) o.modelCPU = shortCPU[1].toUpperCase()
   }
+  if (o.modelGPU === 'RTX 5090') o.gpuMemory = 32
   if (o.integrated || /(?:只用|只要|使用)核显|核显办公/.test(t)) {
     o.use ??= 1
     o.gpuBrand = ''
@@ -392,6 +404,10 @@ export function conflicts(c, o = {}) {
     if (!c[k] && !(k === 'gpu' && a?.igpu)) missing.push(names[k])
   }
   for (const x of Object.values(c).filter(Boolean)) {
+    if (x.specOnly)
+      warnings.push(
+        'RTX 5090 FE 仅核对公版规格，须确认 600 W PCIe 5 线材或四根独立 8-pin 转接线、侧板余量和库存。'
+      )
     if (x.derived) warnings.push(names[x.cat] + '按渠道原文提取，需复核厂商规格与实际兼容。')
     if (!x.verified) warnings.push(names[x.cat] + '仅有报价，需人工核对 ' + x.name)
     if (x.priceHold) warnings.push(x.priceHold)
@@ -507,7 +523,11 @@ export function benefit(c, o) {
   const cpuWeight = profiles[task]?.cpu ?? 0.28
   const work = [
     raster * (1 - cpuWeight) + game * cpuWeight,
-    task === 'code' ? daily * 0.65 + multi * 0.35 : daily,
+    task === 'daily'
+      ? daily
+      : task === 'code'
+        ? daily * 0.28 + multi * 0.72
+        : daily * 0.47 + multi * 0.46 + game * 0.07,
     task === 'render' ? multi * 0.25 + raster * 0.45 + cap(gb / 16) * 30 : render,
     ai * 0.85 + multi * 0.15,
   ]
@@ -517,13 +537,32 @@ export function benefit(c, o) {
     disk = cap((c.ssd?.gb || 0) / (o.use === 1 ? 1000 : 2000))
   const platform = (m?.socket === 'AM5' ? 4 : 0) + (m?.wifi ? 1.2 : 0) + (m?.boardClass || 0) * 0.6
   return {
-    score: round(main * 0.78 + mem * 11 + disk * 5 + platform * 0.8),
+    score: round(
+      main * 0.78 +
+        resources(o, c.ram?.capacity || 0, 0).memory +
+        resources(o, 0, c.ssd?.gb || 0).storage +
+        platform * 0.8
+    ),
     fps,
     game,
     multi,
     mem,
     disk,
     platform,
+  }
+}
+// The first GB matter most; large builds retain smaller gains for project files and concurrent tasks.
+// No bonus for price itself. A light office profile deliberately stops at everyday requirements.
+function resources(o, ram, gb) {
+  const light = o.use === 1 && o.workload === 'daily'
+  const extra = o.use !== 0 && !light
+  return {
+    memory:
+      11 * cap(ram / (o.use === 1 ? 16 : 32)) +
+      (extra ? (o.use === 1 ? 4 * cap((ram - 16) / 16) : 0) + 5 * cap((ram - 32) / 32) : 0),
+    storage:
+      5 * cap(gb / (o.use === 1 ? 1000 : 2000)) +
+      (extra ? (o.use === 1 ? 2 * cap((gb - 1000) / 1000) : 0) + 2.5 * cap((gb - 2000) / 2000) : 0),
   }
 }
 // Keep only non-dominated candidates. Monotonic constraints are resolved before each merge.
@@ -544,7 +583,10 @@ const supportsMemory = (m, r) =>
   (!m.dimm || m.dimm >= (r.kit || r.quantity === 2 ? 2 : 1))
 export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
   if (
-    (o.ram > 32 || locks.ram?.endsWith('-x2') || reuse.ram?.endsWith('-x2')) &&
+    ((o.use !== 0 && o.workload !== 'daily') ||
+      o.ram > 32 ||
+      locks.ram?.endsWith('-x2') ||
+      reuse.ram?.endsWith('-x2')) &&
     !items.some((x) => x.quantity === 2)
   )
     items = [...items, ...memoryPairs(items)]
@@ -584,6 +626,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
   groups.gpu = valid(
     'gpu',
     (g) =>
+      (!g.specOnly || o.modelGPU === g.chip || locks.gpu === g.id) &&
       (!g.workstation || locks.gpu === g.id || (o.use === 3 && o.proGPU)) &&
       (o.use !== 3 || o.cuda === false || /^(RTX|GTX)/.test(g.chip)) &&
       (!o.gpuMemory || o.gpuMemory === g.vram) &&
@@ -594,6 +637,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
   )
   if (
     !groups.gpu.length &&
+    !o.modelGPU?.includes('5090') &&
     !o.integrated &&
     o.use === 3 &&
     !o.proGPU &&
@@ -608,7 +652,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
       ? valid('monitor', (x) => !o.monitor || (x.res === o.res && (!o.monitorHz || x.hz >= o.monitorHz)))
       : [null]
   if (o.integrated && locks.gpu) return { list: [], reason: '核显模式与锁定的独显冲突，请解除其中一项。' }
-  if (o.integrated && (o.fps || o.vram || o.gpuBrand))
+  if (o.integrated && (o.fps || o.vram || o.gpuBrand || o.modelGPU))
     return { list: [], reason: '核显模式无法同时满足独立显卡的条件。' }
   if (o.integrated) groups.gpu = [null]
   if (
@@ -618,12 +662,18 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
     !o.gpuBrand &&
     !o.modelGPU &&
     !o.vram &&
-    !o.fps
+    !o.fps &&
+    !o.rt
   )
     groups.gpu = groups.cpu.some((a) => a.igpu) ? [null] : groups.gpu
   if (locks.hdd || o.hdd) groups.hdd = valid('hdd', (x) => !o.hdd || x.gb >= o.hdd)
   for (let [k, rows] of Object.entries(groups))
-    if (!rows.length)
+    if (!rows.length && k === 'gpu' && o.modelGPU === 'RTX 5090')
+      return {
+        list: [],
+        reason: 'RTX 5090 FE 需要单独核价。请填写实际报价或选择已有显卡，并核对显存、品牌与锁定条件。',
+      }
+    else if (!rows.length)
       return {
         list: [],
         reason:
@@ -647,12 +697,17 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
     pack(
       'ram',
       x,
-      11 * cap(x.capacity / (o.use === 1 ? 16 : 32)) +
+      resources(o, x.capacity, 0).memory +
         (x.kit || x.quantity === 2 ? (o.integrated || o.workload === 'esports' ? 2 : 0.5) : 0)
     )
   )
-  const storage = skyline(groups.ssd.map((x) => pack('ssd', x, 5 * cap(x.gb / (o.use === 1 ? 1000 : 2000)))))
-  let misc = join(storage, skyline(groups.monitor.map((x) => pack('monitor', x, 0))))
+  const storage = skyline(groups.ssd.map((x) => pack('ssd', x, resources(o, 0, x.gb).storage)))
+  let misc = join(
+    storage,
+    skyline(
+      groups.monitor.map((x) => pack('monitor', x, o.use === 0 || !x?.hz ? 0 : cap((x.hz - 60) / 120) * 1.8))
+    )
+  )
   if (groups.hdd)
     misc = join(
       misc,
@@ -764,6 +819,7 @@ export function frontier(items, o, locks = {}, own = {}, reuse = {}) {
       : []
   return {
     list,
+    usage: o.use,
     storageOptions,
     combos,
     reason: !combos ? '没有同时满足接口、供电、空间及锁定条件的组合。试试解锁配件或放宽品牌限制。' : '',
@@ -776,6 +832,7 @@ export function choose(f, budget, mode = 0) {
   const best = viable.at(-1),
     loss = [1.5, 9, 0, 1][mode] ?? 1.5
   const selected = viable.find((x) => x.u >= best.u - loss)
+  if (f.usage === 1 && mode === 0) return viable.find((x) => x.u >= best.u - 0.55)
   if (mode !== 0 || !f.storageOptions?.length || selected.parts.ssd?.gb !== 2000) return selected
   const before = selected.parts.ssd
   const drive = f.storageOptions.find((x) => x.gb >= 2 * before.gb)

@@ -1,4 +1,5 @@
 <script setup>
+import Flagship from './Flagship.vue';
 import BatchCheck from './BatchCheck.vue';
 import { mainstream } from './segments.js';
 const includeOther = ref(false);
@@ -545,6 +546,14 @@ const family = computed(() =>
         依据
         {{ audit?.at?.slice(0, 10) }} 的商家和供货报价记录筛选。列表金额仍按清单口径展示，打开单品后重新查价。
       </p>
+      <div
+        v-if="!market && s.cat === 'gpu' && (!s.search.trim() || s.search.includes('5090'))"
+        class="guide gapTop"
+      >
+        <strong>RTX 5090 FE · 32 GB</strong>
+        <span>公版规格单独试配，不计入渠道报价数量。</span>
+        <Flagship />
+      </div>
       <div class="surface tablewrap">
         <div v-for="x in list.slice(0, limit)" class="catalogrow" :key="x.id">
           <button class="product" @click="see(x)">

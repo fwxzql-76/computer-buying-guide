@@ -1,3 +1,7 @@
+import { MAX_BUDGET, BUDGET_LABEL } from './budget.js'
+import { notebookDefaults, portableRequest, readNotebook } from './notebooks'
+import { referenceCard, FE_ID, FE } from './flagship'
+import { appearanceOf } from './appearance.js'
 import { ask } from './confirmation'
 import { unhandled } from './needs'
 import { makeCard } from './shareCard.js'
@@ -48,6 +52,7 @@ export const data = shallowRef(null),
     },
   }),
   desk = reactive({
+    books: { filters: { ...notebookDefaults }, favorites: [], compared: [], prices: {} },
     builds: [],
     favorites: [],
     alerts: {},
@@ -110,6 +115,7 @@ export const s = reactive({
   orderSeed: null,
   priceCat: '',
 })
+export const appearance = reactive(appearanceOf())
 export const o = reactive({ ...initial }),
   manual = ref({}),
   locks = ref({}),
@@ -128,10 +134,11 @@ document.addEventListener('keydown', refreshDate, true)
 export const currentPrices = computed(() => effectivePrices(desk, today.value))
 export const catalog = computed(() => (data.value ? inventory(data.value, currentPrices.value) : []))
 export const pairs = computed(() => memoryPairs(catalog.value, currentPrices.value))
+export const flagship = computed(() => referenceCard(currentPrices.value[FE_ID]))
 export const byId = computed(() =>
-  Object.fromEntries([...catalog.value, ...pairs.value].map((v) => [v.id, v]))
+  Object.fromEntries([...catalog.value, ...pairs.value, flagship.value].map((v) => [v.id, v]))
 )
-export const picks = computed(() => catalog.value.filter((x) => x.verified))
+export const picks = computed(() => [...catalog.value.filter((x) => x.verified), flagship.value])
 export const detail = computed(() => byId.value[s.selected])
 export const allBrands = computed(() => [...new Set(picks.value.map((x) => x.brand))].sort())
 export const status = ref(''),
@@ -176,6 +183,7 @@ export function snap() {
   return JSON.parse(
     JSON.stringify({
       pref: o,
+      appearance: appearanceOf(appearance),
       manual: manual.value,
       locks: locks.value,
       own: own.value,
@@ -185,7 +193,9 @@ export function snap() {
   )
 }
 export function restore(b) {
+  s.lastRequest = ''
   Object.assign(o, initial, b.pref)
+  Object.assign(appearance, appearanceOf(b.appearance))
   manual.value = { ...b.manual }
   locks.value = { ...b.locks }
   own.value = { ...b.own }
@@ -251,7 +261,9 @@ export async function replaceDesk(next) {
   // Reload only after the whole replacement has committed to SQLite.
   location.reload()
 }
-watch(() => [desk, o, manual.value, locks.value, own.value, s.edit, s.quoted], queue, { deep: true })
+watch(() => [desk, o, appearance, manual.value, locks.value, own.value, s.edit, s.quoted], queue, {
+  deep: true,
+})
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) flush()
 })
@@ -299,7 +311,7 @@ window.addEventListener('hashchange', () => {
 })
 export function openBudget(change = 2000) {
   s.simTab = '预算变化'
-  s.sim = Math.min(100000 - o.budget, Math.max(budgetFloor.value - o.budget, change))
+  s.sim = Math.min(MAX_BUDGET - o.budget, Math.max(budgetFloor.value - o.budget, change))
   go('sim')
 }
 export function go(page) {
@@ -317,11 +329,27 @@ export const front = computed(() => {
       .map((k) => [k, o[k]])
   )
   return frontier(
-    prefs.ram > 32 || locks.value.ram?.endsWith('-x2') ? [...picks.value, ...pairs.value] : picks.value,
+    (prefs.use !== 0 && prefs.workload !== 'daily') || prefs.ram > 32 || locks.value.ram?.endsWith('-x2')
+      ? [...picks.value, ...pairs.value]
+      : picks.value,
     prefs,
     locks.value,
     own.value
   )
+})
+// A size-only preview never enters the bill, export or price history.
+export const feTrial = computed(() => {
+  const prefs = Object.fromEntries(
+    Object.keys(o)
+      .filter((k) => k !== 'budget')
+      .map((k) => [k, o[k]])
+  )
+  return frontier(
+    picks.value,
+    { ...prefs, integrated: false, gpuMemory: 32, modelGPU: FE, gpuBrand: 'RTX' },
+    { ...locks.value, gpu: FE_ID },
+    { ...own.value, gpu: FE_ID }
+  ).list[0]
 })
 export const result = computed(() => choose(front.value, +o.budget, o.style))
 export const parts = computed(() => (s.edit ? decode(manual.value) : result.value?.parts || {}))
@@ -426,7 +454,18 @@ export function unlockAll() {
   locks.value = {}
   own.value = {}
 }
+export function chooseNotebook(text = '') {
+  const options = readNotebook(text, +o.budget || 8000)
+  if (options.error) return note(options.error)
+  if (text.trim() || !desk.books.visited) Object.assign(desk.books.filters, options)
+  desk.books.visited = true
+  s.guide = false
+  s.q = ''
+  go('notebooks')
+}
 export async function start() {
+  if (portableRequest(s.q)) return chooseNotebook(s.q)
+
   const change = s.q.trim() ? parseWish(s.q) : {}
   if (change.unsupported) return note(change.unsupported)
   if (s.explicitBudget && change.budget != null && change.budget !== o.budget)
@@ -434,8 +473,8 @@ export async function start() {
   if (s.q.trim() && !Object.keys(change).length)
     return note('没有识别出条件。请改写需求，或清空文字后使用表单。')
   const budget = change.budget ?? o.budget
-  if (!validUnit(budget, true) || budget < budgetFloor.value || budget > 100000)
-    return note('请设置 ' + budgetFloor.value + ' 到 100,000 元之间的预算，最多两位小数')
+  if (!validUnit(budget, true) || budget < budgetFloor.value || budget > MAX_BUDGET)
+    return note('请设置 ' + budgetFloor.value + ' 到 ' + BUDGET_LABEL + ' 元之间的预算，最多两位小数')
   const text = s.q.trim()
   const missed = unhandled(text)
   if (
@@ -449,9 +488,14 @@ export async function start() {
     ))
   )
     return
-  if (text) s.lastRequest = text
+  s.lastRequest = text
   remember()
   if (change.use != null) selectUse(change.use)
+  if (change.modelGPU === FE) {
+    o.gpuBrand = 'RTX'
+    o.integrated = false
+    change.gpuMemory = 32
+  }
   Object.assign(o, change)
   s.q = ''
   s.explicitBudget = false
@@ -471,6 +515,7 @@ export function blank() {
 export function reset() {
   s.lastRequest = ''
   remember()
+  Object.assign(appearance, appearanceOf())
   s.reserveCash = 0
   s.simTab = '预算变化'
   s.sim = 2000
@@ -521,9 +566,19 @@ export function download(content, name, type = 'text/plain') {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 3000)
 }
-export function share(items, pref, owned = {}) {
+export function share(items, pref, owned = {}, look = appearance) {
   const existing = Object.fromEntries(Object.entries(owned).filter(([k, v]) => items[k] === v))
-  return { version: 1, items, budget: +pref.budget, use: pref.use, res: pref.res, owned: existing }
+  return {
+    version: 1,
+    items,
+    budget: +pref.budget,
+    use: pref.use,
+    res: pref.res,
+    owned: existing,
+    ...(JSON.stringify(appearanceOf(look)) === JSON.stringify(appearanceOf())
+      ? {}
+      : { appearance: appearanceOf(look) }),
+  }
 }
 export function exportParts(fmt) {
   if (fmt === 'card') {
@@ -536,7 +591,7 @@ export function exportParts(fmt) {
       names[k],
       v.name,
       v.id,
-      v.custom ? '个人报价' : '未税渠道参考',
+      v.custom ? '个人报价' : v.specOnly ? '公版规格，待核价' : '未税渠道参考',
       own.value[k] === v.id ? '已有' : v.price || '缺价',
       rawURL(v),
     ])
@@ -633,6 +688,7 @@ export function replaceObservations(doc) {
     observed[id] = doc.rules[id]?.priceHold ? [] : series
 }
 export async function fillHistory(id, silent = false) {
+  if (byId.value[id]?.specOnly) return note('公版仅有规格与个人价，没有渠道历史。')
   if (byId.value[id]?.priceHold) return note('本型号需要复核，暂停趋势分析。')
   if (s.seriesBusy) return
   s.seriesBusy = true
@@ -710,10 +766,12 @@ export function importBuild(x) {
     Object.entries(held).some(([k, v]) => !cats.includes(k) || !v || x.items[k] !== v)
   )
     throw Error('已有配件与型号不符，未改动清单。')
+  if (x.items.gpu === FE_ID && !held.gpu && !byId.value[FE_ID]?.price)
+    throw Error('分享文件不含私人价格。请先在装机工作台填写 RTX 5090 FE 个人报价，再导入。')
   const min = Object.keys(held).length ? 0 : 500
   if (
     x.budget !== undefined &&
-    (!Number.isFinite(x.budget) || !validUnit(x.budget, true) || x.budget < min || x.budget > 100000)
+    (!Number.isFinite(x.budget) || !validUnit(x.budget, true) || x.budget < min || x.budget > MAX_BUDGET)
   )
     throw Error('分享文件的预算无效，未改动清单。')
   blank()
@@ -723,6 +781,8 @@ export function importBuild(x) {
   if ([0, 1, 2].includes(x.res)) o.res = x.res
   locks.value = { ...held }
   own.value = { ...held }
+  Object.assign(appearance, appearanceOf(x.appearance))
+  s.lastRequest = ''
   manual.value = { ...x.items }
   o.monitor = !!x.items.monitor
   if (x.budget !== undefined) o.budget = x.budget
