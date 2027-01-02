@@ -3,7 +3,7 @@ import { appearance, feTrial } from './state';
 
 import { FE_ID } from './flagship';
 import Flagship from './Flagship.vue';
-import { portableRequest } from './notebooks';
+import { portableRequest } from './bookFilters';
 
 import { MAX_BUDGET } from './budget.js';
 import BudgetSlider from './BudgetSlider.vue';

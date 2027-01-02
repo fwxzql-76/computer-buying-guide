@@ -23,6 +23,8 @@
 !pickpc/public/*.svg
 !pickpc/public/*.png
 !pickpc/data/
+!pickpc/data/notebook-market.json
+!pickpc/data/notebook-ids.json
 !pickpc/data/quotes.json
 !pickpc/data/receipt.json
 !pickpc/data/crosscheck.json

@@ -17,6 +17,9 @@ import {
   readNotebook,
   portableRequest,
   rankNotebooks,
+  quoteBook,
+  findBook,
+  brands,
   notebookDefaults,
   notebooks,
 } from '../src/notebooks.js'
@@ -31,26 +34,83 @@ test('办公本、办公主机和游戏本走各自流程', () => {
   const f = readNotebook('我预算25000配办公本')
   assert.equal(f.budget, 25000)
   assert.equal(f.job, 0)
-  assert.ok(rankNotebooks(f).ok[0].paid > 15000)
+  const office = rankNotebooks(f).ok[0]
+  assert.ok(office.paid <= f.budget && office.ram >= 48 && office.disk >= 1024)
+  assert.notEqual(office.id, rankNotebooks({ ...f, budget: 8000 }).ok[0].id)
+  const closest = rankNotebooks({ ...f, sort: 'near' }).ok[0]
+  assert.ok(closest.paid >= 24000 && closest.paid <= f.budget)
   assert.equal(readNotebook('预算八千，游戏本').job, 2)
   assert.ok(readNotebook('预算20000到25000，办公本').error)
 })
 test('笔记本筛选、预算边界、个人价与空状态', () => {
   assert.equal(new Set(notebooks.map((x) => x.id)).size, notebooks.length)
+  assert.ok(notebooks.length > 600 && brands.length >= 28)
   for (const x of notebooks) {
-    assert.ok(x.url.startsWith('https://') && x.price > 0 && x.size && x.cpu && x.ram && x.disk)
+    assert.ok(x.url.startsWith('https://') && x.size && x.cpu && x.ram && x.disk)
+    if (x.snapshot) assert.equal(x.snapshot.id, x.id)
   }
-  const f = { ...notebookDefaults, job: 2, budget: 50000, gpu: '5090' }
-  assert.equal(rankNotebooks(f).ok.length, 0)
-  f.allowEdu = true
+  const f = { ...notebookDefaults, job: 2, budget: 50000, gpu: '5090', sort: 'price' }
   const top = rankNotebooks(f).ok[0]
-  assert.ok(top.gpu.includes('5090') && top.gpu.includes('24GB'))
-  f.budget = top.price - 1
+  assert.ok(top.gpu.includes('5090') && top.gpu.includes('24GB') && top.selected)
+  f.budget = top.paid - 1
   assert.equal(rankNotebooks(f).above.id, top.id)
   assert.equal(rankNotebooks(f, { [top.id]: f.budget }).ok[0].paid, f.budget)
-  assert.equal(top.price, 49999)
+  assert.equal(quoteBook(findBook('neo')).paid, null)
+  assert.equal(quoteBook(findBook('neo'), { neo: 4200 }).paid, 4200)
   const a = rankNotebooks({ ...notebookDefaults, budget: 25000, weight: 1.6, os: 'Windows' }).ok
   assert.ok(a.length > 0 && a.every((x) => x.os === 'Windows' && x.kg <= 1.6 && x.specs))
+})
+test('同配置核价只在有效期内标新，撤价不回填，核价失败明确标记存档', () => {
+  const x = notebooks.find((b) => b.snapshot?.offers[0]?.kind === 'dealer')
+  const checked = '2027-01-01T00:00:00+08:00'
+  const now = Date.parse(checked)
+  const live = { [x.id]: { ...x.snapshot, checked } }
+  assert.equal(quoteBook(x, {}, live, { now }).fresh, true)
+  assert.equal(quoteBook(x, {}, live, { now: now + 900000 }).fresh, false)
+  assert.equal(quoteBook(x, {}, live, { now: now - 1 }).fresh, false)
+  assert.equal(quoteBook(x, {}, {}).fresh, false)
+  assert.equal(quoteBook(x, {}, { [x.id]: { checked, offers: [] } }).paid, null)
+  const fail = quoteBook(x, {}, { [x.id]: { checked, failed: true } }, { now })
+  assert.ok(!fail.fresh && fail.paid > 0 && fail.basis.includes('失败'))
+  const f = { ...notebookDefaults, budget: 500000 }
+  assert.deepEqual(
+    rankNotebooks(f, {}, live, { freshOnly: true, now }).ok.map((b) => b.id),
+    [x.id]
+  )
+  assert.equal(rankNotebooks(f, { [x.id]: 2100 }, live, { freshOnly: true, now }).ok.length, 0)
+})
+test('平台卡需要主动选择，商家报价、未报价和个人价互不冒充', () => {
+  const f = { ...notebookDefaults, budget: 500000 }
+  const { ok, pending } = rankNotebooks(f)
+  assert.ok(ok.length > 120 && ok.every((x) => ['dealer', 'direct'].includes(x.selected.kind) && x.paid > 0))
+  assert.equal(ok.length + pending.length, notebooks.length)
+  assert.ok(pending.every((x) => x.paid === null))
+  const card = pending.find((x) => x.offers.length)
+  assert.equal(quoteBook(card, {}, {}, { platform: true }).selected.kind, 'platform')
+  assert.ok(rankNotebooks(f, { [card.id]: 5999 }).ok.some((b) => b.id === card.id && b.personal))
+})
+test('价位、型号与品牌筛选始终约束结果，换档后预算生效', () => {
+  const f = { ...notebookDefaults }
+  const ids = new Set()
+  for (const [minPrice, budget] of [
+    [0, 4000],
+    [4000, 6000],
+    [6000, 8000],
+    [8000, 12000],
+    [12000, 20000],
+    [20000, 50000],
+  ]) {
+    const { ok } = rankNotebooks({ ...f, minPrice, budget })
+    assert.ok(ok.length && ok.every((b) => b.paid >= minPrice && b.paid <= budget))
+    ids.add(ok[0].id)
+  }
+  assert.equal(ids.size, 6)
+  assert.equal(readNotebook('联想游戏本预算30000，RTX 5090').brand, '联想')
+  assert.equal(rankNotebooks({ ...f, budget: 50000, search: 'DA14260_REG_01' }).ok[0].id, 'x14')
+  const list = rankNotebooks({ ...f, budget: 50000, brand: '华硕', gpu: 'integrated' })
+  assert.ok(
+    [...list.ok, ...list.pending].every((b) => !/(RTX|GTX|MX|待核)/.test(b.gpu) && b.brand === '华硕')
+  )
 })
 test('预算不能把 5090 当金额，桌面公版不能替代 D 版或移动版', () => {
   for (const text of ['5090', '预算50000，5090，4K游戏', '预算25万，我要RTX 5090 32G']) {

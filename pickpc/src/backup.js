@@ -1,5 +1,7 @@
 import { MAX_BUDGET } from './budget.js'
-import { notebookDefaults, notebooks } from './notebooks.js'
+import { notebookDefaults } from './bookFilters.js'
+import { archive } from './bookArchive.js'
+import bookIds from '../data/notebook-ids.json' with { type: 'json' }
 import { appearanceOf } from './appearance.js'
 import { cats, initial } from './engine.js'
 import { validUnit } from './input.js'
@@ -156,7 +158,7 @@ export function readBackup(text) {
     )
     desk.extra = raw.extra
   }
-  const ids = new Set(notebooks.map((x) => x.id))
+  const ids = new Set([...bookIds, ...archive.map((x) => x.id)])
   const b = raw.books
   const filters = { ...notebookDefaults }
   if (record(b?.filters))

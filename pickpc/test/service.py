@@ -16,6 +16,122 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server
 
 
+class NotebookPriceTests(unittest.TestCase):
+    def test_catalog_identity_and_source_allowlist(self):
+        import notebook_prices as p
+
+        rows = p.catalog()
+        self.assertEqual(list(rows), json.loads(p.DATA.with_name("notebook-ids.json").read_text("utf8")))
+        self.assertEqual(len(rows), len(json.loads(p.DATA.read_text("utf8"))["models"]))
+        for row in rows.values():
+            self.assertTrue(p.source_url(row).startswith((p.APPLE, p.DELL, p.ZOL)))
+            for offer in row.get("snapshot", {}).get("offers", []):
+                self.assertTrue(p.amount(offer["price"]))
+                self.assertIn(offer["kind"], ("direct", "dealer", "platform"))
+                self.assertTrue(offer["link"].startswith("https://"))
+        for invalid in ["https://example.com", None, "../", []]:
+            with self.assertRaises(ValueError):
+                p.prices.lookup(invalid)
+
+    def test_seller_scope_timestamp_and_cross_year(self):
+        import notebook_prices as p
+
+        now = p.datetime(2027, 1, 1, 12, tzinfo=p.CN)
+        page = (
+            '<span>￥1500</span><div id="js_merchantList">价格更新时间：12-31 23:50'
+            '<div class="clearfix merchant__item" data-mid="77">'
+            '<h3><a href="//s.zol.com.cn/shop_77/23.html">测试商户</a></h3>'
+            '<a href="//s.zol.com.cn/shop_77/23.html" class="price-href buy-btn">￥6200</a>'
+        )
+        self.assertEqual(p.local_offers(page, now)[0]["price"], 6200)
+        for a, b in [
+            ("12-31", "12-30"),
+            ("12-31", "01-01"),
+            ("shop_77", "shop_11"),
+            ("23.html", "999.html"),
+            ("测试商户", "二手店"),
+        ]:
+            self.assertFalse(p.local_offers(page.replace(a, b, 1), now))
+        with self.assertRaises(ValueError):
+            p.observe(p.catalog()["z-2127515"], page, now)
+
+    def test_dell_selected_sku_price_stock_and_cache(self):
+        import notebook_prices as p
+
+        row = {**p.catalog()["x14"], "proof": p.fingerprint("16GB")}
+        obj = {
+            "@type": "Product",
+            "sku": row["sku"],
+            "offers": {
+                "priceCurrency": "CNY",
+                "price": "24500",
+                "url": p.source_url(row),
+                "availability": "https://schema.org/InStock",
+                "itemCondition": "https://schema.org/NewCondition",
+            },
+        }
+        html = (
+            '<script type="application/ld+json">' + json.dumps(obj) + "</script>"
+            '<span class="sale-price">￥24,500</span><span class="option-title-collapsed d-none">16GB</span>'
+        )
+        self.assertEqual(p.dell_offer(row, html)[0]["price"], 24500)
+        for a, b in [("InStock", "OutOfStock"), ("CNY", "USD"), ("24,500", "21,500")]:
+            self.assertFalse(p.dell_offer(row, html.replace(a, b)))
+        with self.assertRaises(ValueError):
+            p.dell_offer(row, html.replace("16GB", "32GB"))
+        book = p.PriceBook()
+        with patch.dict(p.catalog(), {"x14": row}):
+            orig = book.lookup("x14", read=lambda _: html)
+            self.assertEqual(orig["offers"][0]["price"], 24500)
+            self.assertEqual(book.lookup("x14", True, read=lambda _: None), {**orig, "cached": True})
+            self.assertEqual(len(book.recent()), 1)
+
+    def test_apple_retail_part_and_full_price(self):
+        import notebook_prices as p
+
+        r = next(v for v in p.catalog().values() if v["provider"] == "apple")
+        item = {"partNumber": r["sku"] + "CH/A", "sku": r["sku"], "price": {"fullPrice": 10000}}
+        opt = {
+            "type": "PRECONFIGURED_BTR",
+            "priceKey": r["option"],
+            "btrOrFdPartNumber": item["partNumber"],
+            "isComingSoon": False,
+        }
+        html = (
+            '<link rel="canonical" href="' + p.source_url(r) + '" />'
+            '<script type="application/json" id="metrics">'
+            + json.dumps({"data": {"products": [item], "currency": "CNY"}})
+            + "</script>"
+            "productSelectionData: "
+            + json.dumps({"products": [opt]})
+            + ";"
+            + json.dumps(
+                {r["option"]: {"amount": 10000, "currentPrice": {"raw_amount": "10000.00"}}},
+                separators=(",", ":"),
+            )
+        )
+        self.assertEqual(p.apple_offer(r, html)[0]["price"], 10000)
+        self.assertFalse(p.apple_offer(r, html.replace("10000.00", "9900.00")))
+        self.assertFalse(p.apple_offer(r, html.replace("PRECONFIGURED_BTR", "CONFIGURABLE")))
+        with self.assertRaises(ValueError):
+            p.apple_offer(r, html.replace("CH/A", "US/A"))
+
+    def test_platform_needs_review_and_abnormal_price_withheld(self):
+        import notebook_prices as p
+
+        r = {"provider": "zol", "id": "test", "sku": "1234567", "title": "样本", "anchor": 5000}
+        page = (
+            '<h1 class="product-model__name">样本比价</h1>/1234567/price.shtml'
+            '<div id="brand-seller-jd"><p class="info-link"><a href="https://union-click.jd.com/jdc?e=jd_12345678&x">型号甲</a></p><span class="price">￥5400</span>'
+        )
+        now = p.datetime.now(p.CN)
+        self.assertFalse(p.observe(r, page, now)["offers"])
+        r["jd"] = {"12345678": p.fingerprint("型号甲")}
+        self.assertEqual(len(p.observe(r, page, now)["offers"]), 1)
+        self.assertFalse(p.observe(r, page.replace("型号甲", "型号乙"), now)["offers"])
+        self.assertEqual(p.observe(r, page.replace("5400", "8900"), now)["held"], 1)
+
+
 class Tests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="机选测试 ")

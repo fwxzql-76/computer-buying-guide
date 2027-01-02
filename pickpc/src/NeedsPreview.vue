@@ -1,5 +1,5 @@
 <script setup>
-import { portableRequest, readNotebook, jobs } from './notebooks';
+import { portableRequest, readNotebook, jobs } from './bookFilters';
 import { computed } from 'vue';
 import { s, o, go } from './state';
 import { parseWish, money } from './engine';

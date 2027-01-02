@@ -1,10 +1,14 @@
 # 装机雷达
 
+[下载笔记本核价版（Windows x64）](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/radar-notebooks-20270102)　[查看选购与实价统计](docs/SELECTION.md)
+
+笔记本目录有 29 个品牌与系列的 765 个配置。2027 年 1 月 2 日复核后，131 个配置有官网或具名经销商报价，另有 14 个仅平台商品卡。联网核价可展开商家明细，缺价机型单列。使用本机版可点“只看刚核价”。
+
 [第 09 组答辩材料](course/g09/README.md)　[下载线下答辩工作包](https://github.com/fwxzql-76/computer-buying-guide/releases/tag/course-09-choice-20270102)　[答辩演示文档](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩演示文档.pdf)　[答辩报告](course/g09/defense/答辩报告/09_阮如意_电脑diy选购自助系统_答辩报告.pdf)
 
-> 新版为第 09 组待录工作包，应用版本 2027.01.02。24 页演示、18 页报告和 32 段视频讲解使用同一批课堂案例。公开版已脱敏，尚需本人或组员录音。
+> 上一期课堂材料为第 09 组待录工作包，应用版本 2027.01.02。24 页演示、18 页报告和 32 段视频讲解使用同一批课堂案例。公开版已脱敏，尚需本人或组员录音。
 
-[网页评估复验与操作截图](docs/WEB_REVIEW.md)　[本轮测试明细](docs/choice-verification.json)
+[网页评估复验与操作截图](docs/WEB_REVIEW.md)　[上期课堂测试明细](docs/choice-verification.json)
 
 [查看整机选购与预算复验](docs/SELECTION.md)　[本机笔记本入口](http://127.0.0.1:8456/#notebooks)
 

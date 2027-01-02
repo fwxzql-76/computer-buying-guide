@@ -1,5 +1,5 @@
 import { MAX_BUDGET, BUDGET_LABEL } from './budget.js'
-import { notebookDefaults, portableRequest, readNotebook } from './notebooks'
+import { notebookDefaults, portableRequest, readNotebook } from './bookFilters'
 import { referenceCard, FE_ID, FE } from './flagship'
 import { appearanceOf } from './appearance.js'
 import { ask } from './confirmation'

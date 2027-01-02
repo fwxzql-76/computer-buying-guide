@@ -1,7 +1,7 @@
 <script setup>
 import Flagship from './Flagship.vue';
 import { chooseNotebook } from './state';
-import { portableRequest } from './notebooks';
+import { portableRequest } from './bookFilters';
 
 import { MAX_BUDGET } from './budget.js';
 import BudgetSlider from './BudgetSlider.vue';

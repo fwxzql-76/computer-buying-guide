@@ -5,7 +5,17 @@ import { desk, go, note, download, queue, flush } from './state';
 import { money } from './engine';
 import { validUnit } from './input';
 import { MAX_BUDGET } from './budget';
-import { notebooks, jobs, rankNotebooks, notebookDefaults } from './notebooks';
+import {
+  notebooks,
+  jobs,
+  rankNotebooks,
+  notebookDefaults,
+  findBook,
+  quoteBook,
+  brands,
+  sourceType,
+} from './notebooks';
+import { useNotebookPrices } from './useNotebookPrices';
 import BudgetSlider from './BudgetSlider.vue';
 import { Heart, Check, ArrowUpRight, SlidersHorizontal, Scale, RotateCcw, Download } from 'lucide-vue-next';
 const store = desk.books,
@@ -13,22 +23,56 @@ const store = desk.books,
 store.visited = true;
 const narrow = useNarrow();
 const filtersVisible = ref(
-  !!(f.search || f.os || f.gpu || f.size || f.weight || f.ram || f.disk || f.allowPast || f.allowEdu)
+  !!(f.search || f.os || f.gpu || f.size || f.weight || f.ram || f.disk || f.platform || f.minPrice)
 );
-const saved = ref(false);
-const personalRows = computed(() => notebooks.filter((x) => prices[x.id]));
+const tab = ref('match'),
+  freshOnly = ref(false),
+  limit = ref(12);
+const saved = computed(() => tab.value === 'saved');
+const pending = computed(() => tab.value === 'pending');
+const { live, now, enabled, progress, active, batch, stop, refresh } = useNotebookPrices(
+  [f, tab],
+  () => targets.value
+);
+const options = computed(() => ({ now: now.value, platform: f.platform, freshOnly: freshOnly.value }));
+const counts = computed(() => {
+  const stats = Object.fromEntries(brands.map((b) => [b, [0, 0]]));
+  for (const x of notebooks) {
+    stats[x.brand][1]++;
+    if (withPrice(x).offers.some((o) => o.kind !== 'platform')) stats[x.brand][0]++;
+  }
+  return stats;
+});
+const merchantCount = computed(() => Object.values(counts.value).reduce((n, p) => n + p[0], 0));
+const stamp = (s) => (s ? s.slice(0, 10) + ' ' + s.slice(11, 16) : '—');
+const label = (x) => (x.paid ? money(x.paid) : '待核价');
+const ranges = [
+  [0, 4000],
+  [4000, 6000],
+  [6000, 8000],
+  [8000, 12000],
+  [12000, 20000],
+  [20000, 50000],
+];
+function band(a, b) {
+  f.minPrice = a;
+  f.budget = b;
+  tab.value = 'match';
+}
+
+const personalRows = computed(() => Object.keys(prices).map(findBook).filter(Boolean));
 function undoPrice(x) {
   delete prices[x.id];
   queue();
   flush();
-  note('已恢复原参考价。');
+  note('已取消个人报价。');
 }
 function weight(x) {
   return x.kg ? x.kg + ' kg' + (x.weightFrom ? ' 起' : '') : '未核实';
 }
 function pickJob(i) {
   f.job = i;
-  saved.value = false;
+  tab.value = 'match';
 }
 const nearby = computed(
   () =>
@@ -39,7 +83,8 @@ const nearby = computed(
           x.paid < first.value.paid &&
           x.os === first.value.os &&
           x.ram >= first.value.ram &&
-          x.disk >= first.value.disk
+          x.disk >= first.value.disk &&
+          (![2, 4].includes(f.job) || x.gpu === first.value.gpu)
       )
       .sort((a, b) => a.paid - b.paid)[0]
 );
@@ -52,26 +97,41 @@ function comparePair() {
 
 const prices = store.prices;
 const budgetOk = computed(() => validUnit(f.budget) && f.budget <= MAX_BUDGET);
-const result = computed(() => rankNotebooks(f, prices));
+const result = computed(() => rankNotebooks(f, prices, live.value, options.value));
+const targets = computed(() => {
+  const arr = saved.value || pending.value ? rows.value : budgetOk.value ? result.value.matching : [];
+  const checks = arr.filter((x) => !x.personal && x.provider);
+  if (!checks.length && !saved.value && !pending.value && budgetOk.value)
+    checks.push(...[result.value.above, ...result.value.pending].filter(Boolean).slice(0, 4));
+  return checks.slice(0, Math.min(24, limit.value)).map((x) => x.id);
+});
+watch(
+  [f, tab, freshOnly],
+  () => {
+    limit.value = 12;
+    edit.value = '';
+  },
+  { deep: true }
+);
+const currentCount = computed(() => result.value.matching.filter((x) => x.fresh && !x.personal).length);
+
 const rows = computed(() =>
   saved.value
-    ? notebooks.filter((x) => store.favorites.includes(x.id)).map(withPrice)
-    : budgetOk.value
-      ? result.value.ok
-      : []
+    ? store.favorites.map(findBook).filter(Boolean).map(withPrice)
+    : pending.value
+      ? result.value.pending
+      : budgetOk.value
+        ? result.value.ok
+        : []
 );
 const first = computed(() => rows.value[0]);
-const compare = computed(() =>
-  store.compared
-    .map((id) => notebooks.find((x) => x.id === id))
-    .filter(Boolean)
-    .map(withPrice)
-);
+const closest = computed(() => rows.value.reduce((a, x) => (!a || x.paid > a.paid ? x : a), null));
+const compare = computed(() => store.compared.map(findBook).filter(Boolean).map(withPrice));
 const edit = ref(''),
   amount = ref(''),
   warning = ref('');
 function withPrice(x) {
-  return { ...x, paid: prices[x.id] || x.price, personal: !!prices[x.id] };
+  return quoteBook(x, prices, live.value, options.value);
 }
 function toggle(list, x) {
   const i = list.indexOf(x.id);
@@ -82,6 +142,7 @@ function toggle(list, x) {
   flush();
 }
 function startPrice(x) {
+  stop();
   edit.value = x.id;
   amount.value = prices[x.id] || '';
   warning.value = '';
@@ -89,18 +150,23 @@ function startPrice(x) {
 function savePrice(x) {
   if (amount.value === '') delete prices[x.id];
   else if (!validUnit(amount.value)) {
-    warning.value = '请填写正数，最多两位小数，或留空恢复参考价。';
+    warning.value = '请填写正数，最多两位小数，或留空取消个人价。';
     return;
   } else prices[x.id] = Number(amount.value);
   queue();
   flush();
   edit.value = '';
+  if (!saved.value) {
+    tab.value = 'match';
+    freshOnly.value = false;
+  }
   note('已按本机报价重新筛选。');
 }
 function clear() {
   const budget = budgetOk.value ? f.budget : 8000;
+  freshOnly.value = false;
   Object.assign(f, notebookDefaults, { budget, job: f.job });
-  saved.value = false;
+  tab.value = 'match';
   edit.value = '';
 }
 function explain(x) {
@@ -115,13 +181,15 @@ function explain(x) {
 }
 function trade(x) {
   if (x.ram < 16) return '内存不足 16 GB，多开需谨慎';
-  if (x.key === 'past') return '旧款活动样本，请先确认是否仍有货';
-  if (x.key === 'edu') return '教育活动须核对资格和库存';
+  if (x.os === '鸿蒙' || x.os === '其他/待核') return '先核对常用软件是否支持此系统';
   if (x.os === 'macOS') return '先确认专业软件支持 macOS';
   return x.gpu.startsWith('RTX') ? '关注满载噪音和适配器重量' : '大型游戏及 GPU 渲染需另核显卡';
 }
 const specs = [
-  ['预算参考', (x) => money(x.paid)],
+  ['当前选价', label],
+  ['配置编号', (x) => x.sku || '旧版'],
+  ['商家 / 平台', (x) => (x.personal ? '个人填写' : x.selected?.shop || '—')],
+  ['采集时间（北京）', (x) => (x.personal ? '—' : stamp(x.checked))],
   ['价格类型', (x) => (x.personal ? '本人填写' : x.basis)],
   ['系统', (x) => x.os],
   ['处理器', (x) => x.cpu],
@@ -134,7 +202,7 @@ const specs = [
 ];
 const disk = (x) => (x.disk >= 1024 ? x.disk / 1024 + ' TB' : x.disk + ' GB');
 const extra = computed(() =>
-  compare.value.length > 1
+  compare.value.length > 1 && compare.value.every((x) => x.paid)
     ? Math.max(...compare.value.map((x) => x.paid)) - Math.min(...compare.value.map((x) => x.paid))
     : 0
 );
@@ -142,18 +210,24 @@ function exportList() {
   const arr = compare.value.length ? compare.value : rows.value;
   const lines = arr
     .map((x) =>
-      [x.name, ...specs.map(([k, show]) => k + ' ' + show(x)), x.url, x.specs].filter(Boolean).join('\n')
+      [x.title, ...specs.map(([k, show]) => k + ' ' + show(x)), x.url, x.specs].filter(Boolean).join('\n')
     )
     .join('\n\n');
   download(
-    '装机雷达 · 笔记本选购\n公开样本核对日 2027-01-02。活动及首发价格仅供对照。\n\n' + lines,
+    '装机雷达 · 笔记本选购\n商家公示价不保证库存及成交条件。时间为北京时间，平台商品卡需另核。\n\n' + lines,
     '笔记本选购对照.txt'
   );
 }
 watch(
+  () => f.budget,
+  () => {
+    if (f.minPrice && f.budget < f.minPrice) f.minPrice = 0;
+  }
+);
+watch(
   () => f.job,
   () => {
-    saved.value = false;
+    tab.value = 'match';
   }
 );
 </script>
@@ -162,7 +236,10 @@ watch(
     <div class="row pagehead">
       <div>
         <h1>笔记本选购</h1>
-        <p>按整机筛选，直接比较你要带走的那一台。</p>
+        <p>
+          {{ brands.length }} 个品牌与系列 · {{ notebooks.length }} 个配置 ·
+          {{ merchantCount }} 个有商家报价记录
+        </p>
       </div>
       <button class="outline push" @click="go('home')">返回台式机装机</button>
     </div>
@@ -183,6 +260,32 @@ watch(
         /></label>
         <BudgetSlider v-model="f.budget" :min="1" label="调整笔记本预算" />
         <p class="warning" v-if="!budgetOk">请输入 1 至 500,000 元，最多两位小数。</p>
+        <div class="bookBands">
+          <button
+            v-for="[a, b] in ranges"
+            class="text"
+            :aria-pressed="f.minPrice === a && f.budget === b"
+            @click="band(a, b)"
+          >
+            {{ a ? a / 1000 + '–' + b / 1000 + ' 千' : '4 千内' }}
+          </button>
+        </div>
+        <button class="text lower" v-if="f.minPrice" @click="f.minPrice = 0">
+          清除下限 {{ money(f.minPrice) }} ×
+        </button>
+        <label class="bookBrand"
+          >品牌与系列 <small>商家有价 / 全部</small>
+          <select aria-label="笔记本品牌" v-model="f.brand">
+            <option value="">全部品牌</option>
+            <option v-for="b in brands" :value="b">{{ b }}　{{ counts[b][0] }} / {{ counts[b][1] }}</option>
+          </select></label
+        >
+        <input
+          type="search"
+          v-model.trim="f.search"
+          placeholder="搜索型号、处理器、商品编号"
+          aria-label="搜索笔记本"
+        />
         <div class="row pills bookJobs">
           <button
             v-for="(job, i) in jobs"
@@ -209,6 +312,8 @@ watch(
                 <option value="">不限系统</option>
                 <option>Windows</option>
                 <option>macOS</option>
+                <option>鸿蒙</option>
+                <option>其他/待核</option>
               </select></label
             >
             <label
@@ -236,7 +341,9 @@ watch(
               >显卡<select aria-label="笔记本显卡" v-model="f.gpu">
                 <option value="">按用途选择</option>
                 <option value="rtx">RTX 独显</option>
-                <option value="5090">RTX 5090 移动版</option>
+                <option v-for="c in [5050, 5060, 5070, 5080, 5090]" :value="String(c)">
+                  RTX {{ c }} 系列
+                </option>
                 <option value="integrated">集成显卡</option>
               </select></label
             >
@@ -250,41 +357,41 @@ watch(
           <p v-if="f.weight" class="fine">
             按厂商标注的机身重量或起始重量筛选。具体配置需复核，未核重量的机型已排除。
           </p>
-          <input
-            type="search"
-            v-model.trim="f.search"
-            placeholder="品牌、型号或处理器"
-            aria-label="搜索笔记本"
-          />
-          <label class="bookCheck"><input type="checkbox" v-model="f.allowEdu" />纳入教育活动价</label>
-          <label class="bookCheck"><input type="checkbox" v-model="f.allowPast" />纳入往期促销机型</label>
+          <label class="bookCheck"
+            ><input type="checkbox" v-model="f.platform" />纳入已核型号的京东商品卡</label
+          >
           <details v-if="personalRows.length">
             <summary>管理个人价（{{ personalRows.length }}）</summary>
             <div v-for="x in personalRows" class="bookRestore">
               {{ x.name }} · {{ money(prices[x.id]) }}
-              <button class="text" @click="undoPrice(x)">恢复参考价</button>
+              <button class="text" @click="undoPrice(x)">取消个人价</button>
             </div>
           </details>
           <details>
             <summary>如何挑选和核价？</summary>
             <p>
-              按用途比较内存、硬盘、屏幕、便携和图形能力。相近条件下考虑预算利用率。游戏限 RTX 机型，本地 AI
-              还允许 24 GB 起的 Mac。具体软件、显存、功耗、接口与库存请逐项确认。
+              按用途比较内存、硬盘、屏幕、便携和图形能力。同分优先低价，想用足预算可选“最接近预算”。游戏限 RTX
+              机型，本地 AI 还允许 24 GB 起的 Mac。具体软件、显存、功耗、接口与库存请逐项确认。
             </p>
             <p>
-              重量缺失时按尺寸粗分便携性，不推算重量。官方标价、活动价与首发起价均为公开样本，不能保证现在有货。可按本人报价重算。
+              重量缺失时按尺寸粗分便携性，不推算重量。默认使用戴尔或 Apple
+              官网同配置标价或中关村在线同配置商家列表中的最低合格报价。经销商按页面默认地区展示，库存、发货地、运费和税费请先问店。京东商品卡来自比价页，未直连京东，不能保证结算价。
             </p>
           </details>
         </div>
       </aside>
       <section class="bookResult">
         <div class="bookHead row">
-          <button class="text" :aria-pressed="!saved" @click="saved = false">
-            符合条件 {{ budgetOk ? result.ok.length : 0 }}</button
-          ><button class="text" :aria-pressed="saved" @click="saved = true">
+          <button class="text" :aria-pressed="tab === 'match'" @click="tab = 'match'">
+            符合条件 {{ budgetOk ? result.ok.length : 0 }}
+          </button>
+          <button class="text" :aria-pressed="pending" @click="tab = 'pending'">
+            待核价 {{ result.pending.length }}
+          </button>
+          <button class="text" :aria-pressed="saved" @click="tab = 'saved'">
             <Heart />收藏 {{ store.favorites.length }}
           </button>
-          <select v-if="!saved" v-model="f.sort" class="push" aria-label="笔记本排序">
+          <select v-if="tab === 'match'" v-model="f.sort" class="push" aria-label="笔记本排序">
             <option value="fit">用途优先</option>
             <option value="price">价格从低到高</option>
             <option value="near">最接近预算</option>
@@ -293,17 +400,34 @@ watch(
             <Download />导出{{ compare.length ? '对比' : '清单' }}
           </button>
         </div>
-        <p v-if="!saved && f.gpu === '5090' && !f.allowEdu && !rows.length" class="fine">
-          仅筛选笔记本移动版。桌面 RTX 5090 FE 请返回台式机装机页，自行核实显卡报价。
-        </p>
-        <p class="fine">
-          2027-01-02 核对的 {{ notebooks.length }} 个公开配置 · 价格以各项注明的口径为准，未含个人优惠。
-        </p>
+        <div class="marketBar">
+          <div class="row" v-if="enabled">
+            <button
+              class="outline"
+              @click="batch ? stop() : refresh(targets)"
+              :disabled="!batch && !targets.length"
+            >
+              {{ batch ? '停止核价' : '刷新报价' + (targets.length ? ' · ' + targets.length + ' 款' : '') }}
+            </button>
+            <label class="bookCheck" v-if="tab === 'match'"
+              ><input type="checkbox" v-model="freshOnly" />只看刚核价 {{ currentCount }}</label
+            >
+          </div>
+          <p class="fine" v-if="enabled">
+            {{ progress || '自动核对前 4 款，每次可刷新前 24 款。' }}　15 分钟内标记刚核价，1
+            分钟内重复刷新复用缓存。
+          </p>
+          <p class="fine" v-else>当前环境已关闭联网核价。以下商家存档只反映采集时的标价。</p>
+          <p class="fine" v-if="pending">
+            以下配置无符合条件的价格，不按预算过滤。可打开原页询价或填入自己的报价。
+          </p>
+        </div>
         <div v-if="compare.length" class="surface bookComparison">
           <div class="row">
             <h3><Scale /> 对比 {{ compare.length }} / 3</h3>
-            <strong v-if="compare.length > 1">最大差价 {{ money(extra) }}</strong
-            ><small v-else>再选一台查看差异</small
+            <strong v-if="compare.length > 1 && compare.every((x) => x.paid)"
+              >最大差价 {{ money(extra) }}</strong
+            ><small v-else>{{ compare.length > 1 ? '有待核价机型，暂不计算差价' : '再选一台查看差异' }}</small
             ><button class="text push" @click="store.compared = []">清空对比</button>
           </div>
           <div class="bookScroll" tabindex="0" role="region" aria-label="笔记本参数对比">
@@ -325,7 +449,8 @@ watch(
             </table>
           </div>
         </div>
-        <div v-if="saved" class="fine">正在查看全部已收藏机型，含筛选范围之外的配置。</div>
+        <div v-if="saved && rows.length" class="fine">正在查看全部已收藏机型，含筛选范围之外的配置。</div>
+        <div v-else-if="pending && rows.length" class="fine">按品牌与硬件条件列出，未计入推荐。</div>
         <div v-else-if="first" class="bookPick">
           <div>
             <small
@@ -339,7 +464,18 @@ watch(
             <div class="bookPrice">
               {{ money(first.paid) }} <small>余 {{ money(f.budget - first.paid) }}</small>
             </div>
-            <small>{{ first.personal ? '本机个人报价' : first.source + ' · ' + first.basis }}</small>
+            <small>{{
+              first.personal
+                ? '本机个人报价'
+                : first.basis + ' · ' + first.source + ' · ' + stamp(first.checked)
+            }}</small>
+            <button
+              v-if="closest && closest.paid > first.paid && f.budget - first.paid > f.budget * 0.12"
+              class="text bookPair"
+              @click="f.sort = 'near'"
+            >
+              看最接近预算的 {{ closest.name }} · {{ money(closest.paid) }} <ArrowUpRight />
+            </button>
             <button v-if="nearby" class="text bookPair" @click="comparePair">
               同系统同容量起，便宜 {{ money(first.paid - nearby.paid) }} 的选择 <ArrowUpRight />
             </button>
@@ -372,9 +508,19 @@ watch(
           </svg>
         </div>
         <div v-else class="surface bookEmpty">
-          <h2>{{ saved ? '还没有收藏笔记本' : '当前条件下没有整机样本' }}</h2>
+          <h2>
+            {{
+              saved
+                ? '还没有收藏笔记本'
+                : pending
+                  ? '没有待核价配置'
+                  : freshOnly
+                    ? '暂无刚核实的预算内报价'
+                    : '当前条件下没有可用报价'
+            }}
+          </h2>
           <p v-if="saved">返回符合条件的列表，点击心形即可收藏。</p>
-          <p v-else-if="result.above && budgetOk">
+          <p v-else-if="!pending && result.above && budgetOk">
             最接近的是 {{ result.above.name }}，还差 {{ money(result.above.paid - f.budget) }}。<button
               class="text"
               @click="f.budget = result.above.paid"
@@ -383,31 +529,59 @@ watch(
             </button>
           </p>
           <p v-else>请核对系统与显卡条件，或放宽尺寸与内存要求。</p>
-          <p v-if="!saved && f.gpu === '5090' && !f.allowEdu">
-            本批 5090 移动版仅有教育活动样本，需符合活动条件。
-          </p>
-          <button v-if="!saved && !f.allowPast" class="text" @click="f.allowPast = true">
-            查看往期促销样本
+          <button class="text" v-if="!saved && !pending && result.pending.length" @click="tab = 'pending'">
+            查看 {{ result.pending.length }} 个待核价配置
+          </button>
+          <button class="text" v-if="freshOnly && !pending && !saved" @click="freshOnly = false">
+            显示存档与个人价
           </button>
           <button class="outline" @click="clear">重置筛选</button>
-          <button v-if="!saved && !f.allowEdu" class="text" @click="f.allowEdu = true">
-            查看教育活动样本
-          </button>
         </div>
-        <article v-for="x in rows" :key="x.id" class="surface bookRow">
+        <article v-for="x in rows.slice(0, limit)" :key="x.id" class="surface bookRow">
           <div>
             <small
-              >{{ x.source }}　{{ x.os }}　{{ x.size }}″ {{ x.display }}
+              >{{ x.brand || x.source }}　{{ x.os }}　{{ x.size }}″ {{ x.display }}
               {{ x.kg ? ' · ' + weight(x) : '' }}</small
             >
             <h3>{{ x.name }}</h3>
             <p>{{ x.cpu }}　{{ x.ram }} GB 内存　{{ disk(x) }} SSD　{{ x.gpu }}</p>
-            <a :href="x.url" target="_blank" rel="noreferrer"
-              >{{ x.basis }} {{ money(x.price) }} <ArrowUpRight /></a
-            >　<a v-if="x.specs" :href="x.specs" target="_blank" rel="noreferrer">规格</a>
+            <p class="byline">
+              {{ x.basis }} {{ x.selected ? ' · ' + x.selected.shop : '' }}
+              {{ !x.personal && x.checked ? ' · ' + stamp(x.checked) : '' }}
+            </p>
+            <div class="row links">
+              <button
+                class="text"
+                v-if="enabled && x.provider"
+                :disabled="active === x.id"
+                @click="refresh([x.id])"
+              >
+                {{ active === x.id ? '核价中…' : '查现价' }}
+              </button>
+              <a :href="x.url" target="_blank" rel="noreferrer"
+                >{{ x.provider && x.provider !== 'zol' ? '官网商品' : '报价原页' }} <ArrowUpRight
+              /></a>
+              <a v-if="x.specs && x.specs !== x.url" :href="x.specs" target="_blank" rel="noreferrer">规格</a>
+            </div>
+            <details class="offerList">
+              <summary>配置编号 {{ x.sku || x.id }} · {{ x.offers.length }} 条报价</summary>
+              <p>{{ x.title }} · {{ stamp(x.checked) }}</p>
+              <p v-if="x.failed">来源未能核实，存档不代表现价。</p>
+              <p v-if="x.held">{{ x.held }} 条价格偏差过大，已暂缓采用。</p>
+              <div v-for="item in x.offers" :key="item.link">
+                <a :href="item.link" target="_blank" rel="noreferrer">{{ item.shop }} <ArrowUpRight /></a>　{{
+                  money(item.price)
+                }}
+                · {{ sourceType[item.kind] }}
+                <small v-if="item.updated">列表更新 {{ stamp(item.updated) }}</small
+                ><small v-if="item.kind === 'platform'">　需在京东核对版本和到手价</small>
+              </div>
+              <p v-if="!x.offers.length">暂未取得可信的同配置报价。</p>
+            </details>
           </div>
           <div class="bookActions">
-            <strong>{{ money(x.paid) }}</strong><small v-if="x.personal">我的报价</small>
+            <strong>{{ label(x) }}</strong>
+            <small v-if="x.personal">我的报价</small>
             <div class="row">
               <button class="text" @click="startPrice(x)">改价</button
               ><button
@@ -432,18 +606,86 @@ watch(
               v-model="amount"
               type="number"
               step="0.01"
-              placeholder="留空恢复参考价"
+              placeholder="留空取消个人价"
               aria-label="笔记本到手价"
             /><button class="soft">应用个人价</button
             ><button type="button" class="text" @click="edit = ''">取消</button
             ><span role="alert">{{ warning }}</span>
           </form>
         </article>
+        <button class="outline" v-if="limit < rows.length" @click="limit += 12">
+          继续查看 · 还有 {{ rows.length - limit }} 款
+        </button>
       </section>
     </div>
   </div>
 </template>
 <style scoped>
+.bookBands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.bookBands button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: var(--t-sm);
+  min-height: 34px;
+  padding: 3px;
+}
+.bookBands [aria-pressed='true'] {
+  background: var(--signal-soft);
+  border-color: var(--signal);
+}
+.bookBrand,
+.offerList {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.bookFilter label.bookBrand {
+  display: block;
+  min-width: 0;
+}
+.bookBrand small {
+  float: right;
+}
+.bookBrand select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.marketBar {
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  display: grid;
+  gap: 6px;
+}
+.marketBar .row,
+.links {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.links {
+  margin-block: 5px;
+}
+.offerList summary {
+  cursor: pointer;
+}
+.offerList div {
+  margin-top: 6px;
+  line-height: 1.6;
+}
+.offerList,
+.bookRow,
+.bookPick {
+  overflow-wrap: anywhere;
+}
+.bookRow .byline {
+  margin-top: 6px;
+  color: var(--signal);
+}
+
 .bookFilter .bookFields label,
 .bookFilter .bookMoney {
   display: block;

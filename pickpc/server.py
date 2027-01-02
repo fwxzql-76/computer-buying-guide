@@ -825,6 +825,16 @@ class Page(BaseHTTPRequestHandler):
             if self.path == "/api/close":
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return self.send_data({"ok": True})
+            if self.path == "/api/notebook-prices":
+                if CONTAINER or OFFLINE or os.getenv("PICKPC_LIVE_QUOTES") == "0":
+                    return self.send_data({"disabled": True})
+                import notebook_prices
+
+                if b == {"action": "recent"}:
+                    return self.send_data({"recent": notebook_prices.prices.recent()})
+                if set(b) - {"id", "refresh"} or not isinstance(b.get("refresh", False), bool):
+                    raise ValueError("仅接受目录编号和刷新开关")
+                return self.send_data(notebook_prices.prices.lookup(b.get("id"), b.get("refresh", False)))
             if self.path == "/api/batch-prices":
                 disabled = CONTAINER or OFFLINE or os.getenv("PICKPC_LIVE_QUOTES") == "0"
                 with book_lock:
